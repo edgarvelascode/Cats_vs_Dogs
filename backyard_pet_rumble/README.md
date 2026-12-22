@@ -46,5 +46,5 @@ The second one also plays 600 computer matches at each difficulty and prints who
 ## Art and sound
 
 - The pets are original drawings made for this game.
-- The yard picture and the bark, growl, hiss and meow come from Cats vs Dogs. Check that they may be sold before a store release.
+- The bark, growl, hiss and meow come from Cats vs Dogs. Check that they may be sold before a store release.
 - The font is Lilita One, under the SIL Open Font License (`art/lilita_one_license.txt`).

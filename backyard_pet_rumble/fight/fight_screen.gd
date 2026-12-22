@@ -7,9 +7,14 @@ signal menu_wanted
 signal rematch_wanted
 
 const GROUND := 610.0
-const CAMERA := Vector2(640, 360)
-## Lifts the pets clear of the on-screen buttons.
-const TOUCH_SHIFT := Vector2(0, 90)
+## How far below the middle of the screen the pets stand. The on-screen buttons
+## need them higher up.
+const FEET := 225.0
+const FEET_WITH_BUTTONS := 140.0
+## The camera pulls back as the pets move apart. Even up close they stay small
+## against the yard.
+const NEAR_ZOOM := 0.92
+const FAR_ZOOM := 0.72
 const PET_SIZE := 0.66
 const MIDDLE := (Fighter.YARD + Fighter.BODY) / 2.0
 
@@ -47,7 +52,8 @@ func _ready() -> void:
 
 	add_child(Style.yard())
 	_camera = Camera2D.new()
-	_camera.position = CAMERA
+	_camera.position = Vector2(640, GROUND - FEET)
+	_camera.zoom = Vector2.ONE * NEAR_ZOOM
 	_camera.limit_left = Style.YARD_LEFT
 	_camera.limit_right = Style.YARD_RIGHT
 	_camera.limit_top = Style.YARD_TOP
@@ -119,14 +125,13 @@ func _remember_places() -> void:
 		_last_places[i] = Vector2(fight.pets[i].x, fight.pets[i].y)
 
 
-## The camera drifts with the pets and moves in when they are close.
+## The camera follows the pets across the yard and keeps both in view.
 func _follow(delta: float) -> void:
 	var middle := (_rigs[0].position.x + _rigs[1].position.x) / 2.0
 	var apart := absf(_rigs[0].position.x - _rigs[1].position.x)
-	var zoom := remap(clampf(apart, 200.0, 620.0), 200.0, 620.0, 1.16, 1.0)
-	var goal := Vector2(lerpf(CAMERA.x, middle, 0.45), CAMERA.y + (zoom - 1.0) * 380.0)
-	if _touch.visible:
-		goal += TOUCH_SHIFT
+	var zoom := clampf(get_viewport_rect().size.x / (apart + 900.0), FAR_ZOOM, NEAR_ZOOM)
+	var feet := FEET_WITH_BUTTONS if _touch.visible else FEET
+	var goal := Vector2(middle, GROUND - feet / zoom)
 	var share := 1.0 - exp(-4.0 * delta)
 	_camera.position = _camera.position.lerp(goal, share)
 	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * zoom, share)

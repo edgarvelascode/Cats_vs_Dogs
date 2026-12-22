@@ -5,7 +5,7 @@ extends RefCounted
 
 enum State { READY, DASH, HOP, GUARD, WINDUP, LUNGE, RECOVER, STUNNED, KNOCKED_OUT, WON }
 
-const YARD := 100.0
+const YARD := 170.0
 ## Width of a pet's body. Distances between pets are measured from body to body.
 const BODY := 20.0
 const HOP_FRAMES := 32

@@ -13,10 +13,10 @@ const TOSS := Color("9c6b3f")
 const BIG := Color("e08a12")
 
 ## Edges of the yard picture during a fight.
-const YARD_TOP := -240
-const YARD_BOTTOM := 840
-const YARD_LEFT := -224
-const YARD_RIGHT := 1504
+const YARD_TOP := -190
+const YARD_BOTTOM := 930
+const YARD_LEFT := -480
+const YARD_RIGHT := 1760
 
 
 static func box(fill: Color, radius := 18, border := 5) -> StyleBoxFlat:
@@ -67,5 +67,5 @@ static func yard() -> Sprite2D:
 	result.texture = preload("res://art/yard.jpg")
 	result.centered = false
 	result.position = Vector2(YARD_LEFT, YARD_TOP)
-	result.scale = Vector2.ONE * 0.9
+	result.scale = Vector2.ONE * 0.8
 	return result
