@@ -29,7 +29,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 
 - `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
 - `pets/` has one folder per pet. Edit `biscuit.tres` or `marmalade.tres` in Godot to tune life, speed and attacks.
-  `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` draws a leg that bends.
+  `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
 - `fight/` shows a fight: movement, effects and sound.
 - `ui/` has the menu, life bars and touch buttons.
 - `input/controls.gd` lists every key and gamepad button.

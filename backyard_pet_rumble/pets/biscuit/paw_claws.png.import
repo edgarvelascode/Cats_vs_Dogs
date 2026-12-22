@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cri1bncliyjj3"
-path="res://.godot/imported/head_attack.svg-7d8617e600a96a762fcf5d312b4fb4a1.ctex"
+uid="uid://b2gdr2h8288qm"
+path="res://.godot/imported/paw_claws.png-97b46aea46de531d5dd5e41eafa81f09.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/marmalade/head_attack.svg"
-dest_files=["res://.godot/imported/head_attack.svg-7d8617e600a96a762fcf5d312b4fb4a1.ctex"]
+source_file="res://pets/biscuit/paw_claws.png"
+dest_files=["res://.godot/imported/paw_claws.png-97b46aea46de531d5dd5e41eafa81f09.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

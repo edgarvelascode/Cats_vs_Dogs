@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/marmalade/marmalade_rig.tscn" id="rig"]
-[ext_resource type="Texture2D" path="res://pets/marmalade/head.svg" id="portrait"]
+[ext_resource type="Texture2D" path="res://pets/marmalade/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/meow.mp3" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.svg" id="fishbone_picture"]
@@ -105,6 +105,7 @@ special_1 = SubResource("special_1")
 special_2 = SubResource("special_2")
 big_move = SubResource("big_move")
 color = Color(0.94, 0.54, 0.17, 1)
+element = 2
 rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")

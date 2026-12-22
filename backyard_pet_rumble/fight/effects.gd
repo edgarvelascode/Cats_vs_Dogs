@@ -1,6 +1,6 @@
 class_name Effects
 extends Node2D
-## Short-lived bursts, rings, dust and words drawn over the pets.
+## Short-lived bursts, rings, dust, sparks, flames and words drawn over the pets.
 
 const FONT: Font = preload("res://art/lilita_one.woff2")
 
@@ -17,6 +17,23 @@ class Effect:
 
 
 var _effects: Array[Effect] = []
+
+
+func _init() -> void:
+	z_index = 2 # Above paws, which rise in front of faces.
+
+
+## A few sparks or flames, depending on the pet's element.
+func add_element(element: PetData.Element, at: Vector2, size: float, count := 1) -> void:
+	for i in count:
+		var spread := Vector2.from_angle(randf() * TAU) * 26.0 * size * minf(1.0, count - 1.0)
+		match element:
+			PetData.Element.LIGHTNING:
+				add("bolt", at + spread * 0.5, Color("6fe4ff"), size * randf_range(0.7, 1.2), 0.2)
+			PetData.Element.FIRE:
+				for tongue in 2:
+					add("flame", at + spread + Vector2(randf_range(-20.0, 20.0), randf_range(-8.0, 8.0)) * size,
+						Color("ff4a1c"), size * randf_range(0.4, 1.0), randf_range(0.25, 0.45))
 
 
 func add(kind: String, at: Vector2, color: Color, size := 1.0, life := 0.3, words := "") -> void:
@@ -58,6 +75,18 @@ func _draw() -> void:
 						var turn := -1.5 + 0.9 * t + 1.9 * j / 8.0
 						points.append(effect.at + Vector2((cos(turn) * radius - 40.0) * way, sin(turn) * radius))
 					draw_polyline(points, Color(effect.color, fade * 0.9), 9.0 * (1.0 - t) + 1.0, true)
+			"bolt":
+				var points := _bolt(effect)
+				draw_polyline(points, Color(effect.color, fade * 0.35), 15.0 * effect.size, true)
+				draw_polyline(points, Color(effect.color, fade), 7.0 * effect.size, true)
+				draw_polyline(points, Color(1, 1, 1, fade), 3.0 * effect.size, true)
+			"flame":
+				var place := effect.at + Vector2(sin(effect.turn + t * 5.0) * 6.0, -58.0 * t * effect.size)
+				var radius := effect.size * 20.0 * (1.0 - t * 0.75)
+				draw_circle(place, radius * 2.2, Color(effect.color, fade * 0.1))
+				draw_colored_polygon(_flame(place, radius, effect.turn + t * 6.0), Color(effect.color, fade))
+				draw_colored_polygon(_flame(place, radius * 0.68, effect.turn + t * 6.0), Color(1.0, 0.62, 0.12, fade))
+				draw_colored_polygon(_flame(place, radius * 0.36, effect.turn + t * 6.0), Color(1.0, 0.95, 0.6, fade))
 			"ring":
 				draw_arc(effect.at, effect.size * (30.0 + 160.0 * t), 0, TAU, 48,
 					Color(effect.color, fade), 14.0 * (1.0 - t) + 2.0, true)
@@ -71,6 +100,31 @@ func _draw() -> void:
 				var place := effect.at + Vector2(-width / 2.0, -46.0 * t)
 				draw_string_outline(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 12, Color(Style.INK, fade))
 				draw_string(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(effect.color, fade))
+
+
+## A jagged line that changes shape a few times before it goes out.
+func _bolt(effect: Effect) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var way := Vector2.from_angle(effect.turn)
+	for i in 7:
+		var jolt := sin(effect.turn * 97.0 + i * 41.0 + floorf(effect.age * 24.0) * 13.0)
+		points.append(effect.at + (way * i * 11.0 + way.orthogonal() * jolt * 11.0 * signf(i)) * effect.size)
+	return points
+
+
+## A tongue of fire that curls as it rises.
+func _flame(at: Vector2, radius: float, sway: float) -> PackedVector2Array:
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		var middle := at + Vector2(sin(sway + t * 3.4) * radius * 0.9 * t, radius * (0.8 - 4.6 * t))
+		var half := radius * 0.85 * sqrt(sin(PI * minf(1.0, 0.12 + t * 0.5))) * (1.0 - t) * (0.55 + 1.6 * minf(t, 0.35))
+		left.append(middle - Vector2(half, 0))
+		if i < 8: # Both sides meet at the tip.
+			right.append(middle + Vector2(half, 0))
+	right.reverse()
+	return left + right
 
 
 func _star(at: Vector2, radius: float, turn: float) -> PackedVector2Array:

@@ -38,6 +38,8 @@ var _overlay: CanvasLayer
 var _banner: Label
 var _panel: Control
 var _shake := 0.0
+## Counts down to the next flicker of each pet's element.
+var _flicker := 0.0
 
 
 func _ready() -> void:
@@ -110,6 +112,7 @@ func _process(delta: float) -> void:
 		# Hold the pose while a hit freezes the action.
 		_rigs[i].show_fighter(fighter, place.x, place.y, delta if fight.freeze == 0 else delta * 0.2)
 	_show_tosses(delta, blend)
+	_show_elements(delta)
 	_follow(delta)
 	_shake = maxf(0.0, _shake - delta * 60.0)
 	_camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake))
@@ -141,12 +144,31 @@ func _to_screen(x: float, y: float) -> Vector2:
 	return Vector2(640.0 + (x - MIDDLE) * PetRig.STEP, GROUND - y * PetRig.STEP)
 
 
+## Lightning or fire plays over a pet during its stronger attacks.
+func _show_elements(delta: float) -> void:
+	_flicker -= delta
+	if _flicker > 0.0 or fight.freeze > 0:
+		return
+	_flicker = 0.045
+	for i in 2:
+		var fighter := fight.pets[i]
+		var pet := fighter.pet
+		if fighter.state not in [Fighter.State.WINDUP, Fighter.State.LUNGE]:
+			continue
+		if fighter.move in [pet.quick, pet.toss]:
+			continue
+		var big := fighter.move == pet.big_move
+		_effects.add_element(pet.element, _rigs[i].spot_on_back(), 1.3 if big else 0.85, 2 if big else 1)
+	for toss in fight.tosses:
+		_effects.add_element(toss.owner.pet.element, _to_screen(toss.x, toss.y), 0.5)
+
+
 func _show_tosses(delta: float, blend: float) -> void:
 	for toss in fight.tosses:
 		if toss not in _toss_sprites:
 			var sprite := Sprite2D.new()
 			sprite.texture = toss.move.texture
-			sprite.scale = Vector2.ONE * 0.25 * toss.move.size
+			sprite.scale = Vector2.ONE * 0.2 * toss.move.size
 			add_child(sprite)
 			_toss_sprites[toss] = sprite
 		var behind := toss.direction * toss.move.flight_speed * (1.0 - blend)
@@ -183,15 +205,20 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_play_stream(who.pet.attack_sound, 0.85 if move == who.pet.big_move else 1.0,
 					-6.0 if move == who.pet.toss else 0.0)
 			if move.motion in [MoveData.Motion.SWIPE, MoveData.Motion.SWAT]:
-				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0), Color.WHITE,
+				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0), Color("ffd9a0"),
 					(1.25 if move.motion == MoveData.Motion.SWIPE else 0.8) * who.facing, 0.18)
 			if move.kind == MoveData.Kind.LUNGE:
 				_effects.add("dust", feet, sand, 1.3, 0.45)
 			elif move.motion == MoveData.Motion.ROAR:
-				_effects.add("ring", feet + Vector2(who.facing * 70.0, -120.0), Color.WHITE, 1.0, 0.4)
+				_effects.add("ring", feet + Vector2(who.facing * 70.0, -120.0), Color("ffb13c"), 1.0, 0.4)
+				for i in 3:
+					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (95.0 + i * 38.0), -105.0), 1.0 + i * 0.25, 4)
 		"hit", "guard_broken", "knockout":
 			var weight := clampf(move.damage / 12.0, 0.6, 1.8)
 			_effects.add("star", chest, Style.SUN if weight < 1.2 else Color("ff7a3c"), weight, 0.28)
+			if move.damage >= 9.0:
+				var rival := fight.pets[1 - fight.pets.find(who)]
+				_effects.add_element(rival.pet.element, chest, weight, 7)
 			_play("smack.wav" if weight > 0.8 else "thump.wav", randf_range(0.92, 1.1), 0.0)
 			_shake = maxf(_shake, 9.0 * weight)
 			rig.flash()

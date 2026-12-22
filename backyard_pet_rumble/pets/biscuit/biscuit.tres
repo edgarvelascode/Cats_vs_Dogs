@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/biscuit/biscuit_rig.tscn" id="rig"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/head.svg" id="portrait"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/bark.mp3" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/bone.svg" id="bone_picture"]
@@ -108,6 +108,7 @@ special_1 = SubResource("special_1")
 special_2 = SubResource("special_2")
 big_move = SubResource("big_move")
 color = Color(0.91, 0.63, 0.3, 1)
+element = 1
 rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")

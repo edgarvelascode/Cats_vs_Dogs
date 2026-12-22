@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfv00yr4jdllk"
-path="res://.godot/imported/head.svg-d2bab4be3b823464ce7120ba37d97608.ctex"
+uid="uid://dupsugkosrpev"
+path="res://.godot/imported/head_hurt.png-9886567463970647f49d62de6fc80615.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/biscuit/head.svg"
-dest_files=["res://.godot/imported/head.svg-d2bab4be3b823464ce7120ba37d97608.ctex"]
+source_file="res://pets/marmalade/head_hurt.png"
+dest_files=["res://.godot/imported/head_hurt.png-9886567463970647f49d62de6fc80615.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

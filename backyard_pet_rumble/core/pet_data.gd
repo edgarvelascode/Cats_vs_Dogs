@@ -9,6 +9,9 @@ enum Specialty {
 	STALK, ## After 2 seconds without landing a hit, the next one does 30% more.
 }
 
+## The power that shows in this pet's attacks. It changes looks, not damage.
+enum Element { NONE, LIGHTNING, FIRE }
+
 @export var name := ""
 @export var species := ""
 @export_multiline var about := ""
@@ -34,6 +37,7 @@ enum Specialty {
 
 @export_group("Looks and sounds")
 @export var color := Color.WHITE
+@export var element := Element.NONE
 @export var rig: PackedScene
 @export var portrait: Texture2D
 @export var attack_sound: AudioStream

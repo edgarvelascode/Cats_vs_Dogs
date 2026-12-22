@@ -57,12 +57,14 @@ class Pose:
 
 @onready var _parts: Node2D = $Parts
 @onready var _body: Sprite2D = $Parts/Body
+@onready var _chest: Sprite2D = $Parts/Chest
 @onready var _head: Sprite2D = $Parts/Head
 @onready var _tail: Sprite2D = $Parts/Tail
 @onready var _legs: Array[PetLimb] = [
 	$Parts/LegBackFar, $Parts/LegFrontFar, $Parts/LegBackNear, $Parts/LegFrontNear,
 ]
 @onready var _body_home := _body.position
+@onready var _chest_home := _chest.position
 @onready var _head_home := _head.position
 @onready var _tail_home := _tail.position
 
@@ -83,6 +85,12 @@ func _ready() -> void:
 	_held = Sprite2D.new()
 	_held.visible = false
 	_parts.add_child(_held)
+
+
+## A spot somewhere along the back, in the same space as this rig's position.
+func spot_on_back() -> Vector2:
+	var along := randf()
+	return transform * _parts.transform * Vector2(lerpf(-110.0, 60.0, along), lerpf(-138.0, -170.0, along) + _pose.shift.y)
 
 
 func flash() -> void:
@@ -257,7 +265,7 @@ func _windup_pose(motion: MoveData.Motion, ready: float, pose: Pose) -> void:
 			pose.shift = Vector2(-16, 4) * pull
 			pose.pitch = -0.5 * pull
 			pose.head_turn = 0.2 * pull
-			pose.paws[FRONT_NEAR] = Vector2(-10, -196) * pull
+			pose.paws[FRONT_NEAR] = Vector2(-36, -250) * pull
 			pose.paws[FRONT_FAR] = Vector2(24, -62) * pull
 			pose.claws = pull
 		MoveData.Motion.ROAR:
@@ -308,13 +316,13 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 		MoveData.Motion.SWAT:
 			pose.shift = Vector2(20, 0) * hold
 			pose.pitch = 0.03 * hold
-			pose.paws[FRONT_NEAR] = Vector2(92, -92) * hold
+			pose.paws[FRONT_NEAR] = Vector2(128, -104) * hold
 			pose.claws = hold
 		MoveData.Motion.SWIPE:
 			pose.shift = Vector2(38, 2) * hold
 			pose.pitch = 0.1 * hold
 			pose.head_turn = 0.1 * hold
-			pose.paws[FRONT_NEAR] = Vector2(84, -34) * hold
+			pose.paws[FRONT_NEAR] = Vector2(122, -48) * hold
 			pose.paws[FRONT_FAR] = Vector2(26, 0) * hold
 			pose.claws = hold
 		MoveData.Motion.ROAR:
@@ -340,8 +348,8 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 		MoveData.Motion.FLURRY:
 			pose.shift = Vector2(20, 0) * hold
 			pose.pitch = -0.3 * hold
-			pose.paws[FRONT_NEAR] = Vector2(94, -110) * hold
-			pose.paws[FRONT_FAR] = Vector2(80, -60) * hold
+			pose.paws[FRONT_NEAR] = Vector2(128, -120) * hold
+			pose.paws[FRONT_FAR] = Vector2(92, -66) * hold
 			pose.claws = hold
 
 
@@ -354,7 +362,7 @@ func _lunge_pose(fighter: Fighter, pose: Pose) -> void:
 			pose.shift = Vector2(10, -6)
 			pose.head = Vector2(12, 0)
 			pose.squash = 0.94
-			pose.paws[FRONT_NEAR] = Vector2(74, -74)
+			pose.paws[FRONT_NEAR] = Vector2(106, -80)
 			pose.paws[FRONT_FAR] = Vector2(66, -52)
 			pose.paws[BACK_NEAR] = Vector2(-58, -20)
 			pose.paws[BACK_FAR] = Vector2(-48, -8)
@@ -365,8 +373,8 @@ func _lunge_pose(fighter: Fighter, pose: Pose) -> void:
 			pose.pitch = -0.38
 			pose.shift = Vector2(12, 0)
 			pose.head_turn = 0.2
-			pose.paws[FRONT_NEAR] = Vector2(64 + 40 * beat, -120 + 40 * beat)
-			pose.paws[FRONT_FAR] = Vector2(64 - 40 * beat, -120 - 40 * beat)
+			pose.paws[FRONT_NEAR] = Vector2(98 + 40 * beat, -120 + 40 * beat)
+			pose.paws[FRONT_FAR] = Vector2(74 - 40 * beat, -120 - 40 * beat)
 			pose.claws = 1.0
 			pose.gait = 1.0
 		_:
@@ -399,6 +407,7 @@ func _place(fighter: Fighter) -> void:
 		* Transform2D(0.0, Vector2(0, 50))
 	)
 	_body.transform = body * Transform2D(0.0, Vector2(0.5, 0.5), 0.0, _body_home)
+	_chest.transform = body * Transform2D(0.0, Vector2(0.5, 0.5), 0.0, _chest_home)
 	_tail.transform = body * Transform2D(pose.tail + _tail_swing, Vector2(0.5, 0.5), 0.0, _tail_home)
 	var neck := body * _head_home + pose.head
 	var nod := sin(_phase * TAU * 2.0) * 0.03 * minf(1.0, pose.gait)
@@ -415,11 +424,13 @@ func _place(fighter: Fighter) -> void:
 		var hip := body * leg.hip
 		var tilt := ((paw - hip).angle() - PI / 2.0) * raised if i % 2 == 1 else 0.5 * raised
 		leg.claws_out = pose.claws * raised if i % 2 == 1 else 0.0
+		# A paw raised to strike passes in front of the face.
+		leg.z_index = 1 if i == FRONT_NEAR and leg.claws_out > 0.3 else 0
 		leg.reach_for(hip, paw, tilt + (PI / 2.0 * raised if i % 2 == 1 and raised > 0.0 else 0.0))
 
 	# Falling over turns everything around the middle of the body.
 	var middle := Vector2(-10, -96)
-	var drop := Vector2(-10, 12) * clampf(pose.roll / -2.75, 0.0, 1.0)
+	var drop := Vector2(-10, -12) * clampf(pose.roll / -2.75, 0.0, 1.0)
 	_parts.transform = (
 		Transform2D(0.0, middle + drop) * Transform2D(pose.roll, Vector2.ZERO) * Transform2D(0.0, -middle)
 	)
@@ -446,7 +457,7 @@ func _show_held(fighter: Fighter) -> void:
 	_held.visible = move != null and move.kind == MoveData.Kind.TOSS
 	if _held.visible:
 		_held.texture = move.texture
-		_held.scale = Vector2.ONE * 0.33 * move.size
+		_held.scale = Vector2.ONE * 0.25 * move.size
 		_held.position = _head.transform.get_origin() + mouth.rotated(_head.rotation)
 		_held.rotation = _head.rotation
 
