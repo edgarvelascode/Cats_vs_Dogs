@@ -44,10 +44,20 @@ func _draw() -> void:
 		var fade := 1.0 - t * t
 		match effect.kind:
 			"star":
-				var radius := effect.size * (34.0 + 40.0 * sqrt(t))
+				var radius := effect.size * (28.0 + 32.0 * sqrt(t))
 				draw_colored_polygon(_star(effect.at, radius * 1.18, effect.turn), Color(Style.INK, fade))
 				draw_colored_polygon(_star(effect.at, radius, effect.turn), Color(effect.color, fade))
 				draw_colored_polygon(_star(effect.at, radius * 0.5, effect.turn), Color(1, 1, 1, fade))
+			"slash":
+				# Three claw marks sweeping down. A negative size faces left.
+				var way := signf(effect.size)
+				for i in 3:
+					var radius := absf(effect.size) * (62.0 + i * 17.0)
+					var points := PackedVector2Array()
+					for j in 9:
+						var turn := -1.5 + 0.9 * t + 1.9 * j / 8.0
+						points.append(effect.at + Vector2((cos(turn) * radius - 40.0) * way, sin(turn) * radius))
+					draw_polyline(points, Color(effect.color, fade * 0.9), 9.0 * (1.0 - t) + 1.0, true)
 			"ring":
 				draw_arc(effect.at, effect.size * (30.0 + 160.0 * t), 0, TAU, 48,
 					Color(effect.color, fade), 14.0 * (1.0 - t) + 2.0, true)

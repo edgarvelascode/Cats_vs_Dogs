@@ -20,6 +20,8 @@ var _guard_frames := 0
 var _seen_frames := 0
 var _answered := false
 var _walk := 0.0
+## Counts down through the two quick pushes that make a dash.
+var _dash := 0
 
 
 func _init(fight: Fight, side: int, difficulty: Level, seed_value := 0) -> void:
@@ -46,6 +48,9 @@ func read() -> FightInput:
 		_choose(input)
 	if not input.special:
 		input.move = _walk
+	if _dash > 0:
+		_dash -= 1
+		input.move = _me.facing if _dash % 2 == 1 else 0
 	return input
 
 
@@ -57,7 +62,7 @@ func _react(input: FightInput) -> void:
 		if _foe.move.kind != MoveData.Kind.TOSS and gap <= _foe.move.reach + 4.0:
 			threat = "heavy" if _foe.move.breaks_guard else "attack"
 	for toss in _fight.tosses:
-		if toss.owner == _foe and absf(toss.x - _me.x) < 26.0:
+		if toss.owner == _foe and absf(toss.x - _me.x) < 34.0:
 			threat = "toss"
 	if threat == "":
 		_seen_frames = 0
@@ -76,7 +81,9 @@ func _react(input: FightInput) -> void:
 			else:
 				_guard_frames = 24
 		"heavy":
-			if gap <= _me.pet.quick.reach:
+			if _foe.pet.specialty == PetData.Specialty.STUBBORN:
+				input.hop = true # A Quick can't stop it.
+			elif gap <= _me.pet.quick.reach:
 				input.quick = true
 			else:
 				_walk = -_me.facing
@@ -101,6 +108,12 @@ func _choose(input: FightInput) -> void:
 		return
 	if _is_useful(pet.special_1, gap) and _random.randf() < 0.35:
 		input.special = true
+		return
+	if gap > 18.0 and _me.tosses_left > 0 and _random.randf() < 0.3:
+		input.toss = true
+		return
+	if gap > 26.0 and _random.randf() < 0.15:
+		_dash = 4
 		return
 	if gap > pet.heavy.reach:
 		# Now and then, back off or hop in instead of walking straight ahead.

@@ -17,6 +17,9 @@ func _init() -> void:
 	_test_stalk()
 	_test_toss_can_be_hopped()
 	_test_early_press_counts()
+	_test_tosses()
+	_test_dash()
+	_test_hop_attack()
 	_test_special_direction_and_recharge()
 	_test_big_move_needs_meter()
 	_test_pets_stay_apart_and_in_yard()
@@ -111,10 +114,47 @@ func _test_toss_can_be_hopped() -> void:
 	_check("A toss hits a pet that stands still", fight.pets[1].life < _marmalade.life)
 	fight = _fight(_biscuit, _marmalade, 30.0)
 	fight.step(_press("special"), _press())
-	_run(fight, 32)
+	_run(fight, 38)
 	fight.step(_press(), _press("hop"))
 	_run(fight, 60)
 	_check("Hopping clears a toss", fight.pets[1].life == _marmalade.life)
+
+
+func _test_tosses() -> void:
+	var fight := _fight(_marmalade, _biscuit, 80.0)
+	for i in 4:
+		fight.step(_press("toss"), _press("", 1.0))
+		for j in 18:
+			fight.step(_press(), _press("", 1.0))
+		if i == 2:
+			_check("Three tosses, then empty", fight.pets[0].tosses_left == 0)
+	_check("A fourth press does nothing", fight.pets[0].state == Fighter.State.READY)
+	_run(fight, Fighter.TOSS_RELOAD_FRAMES)
+	_check("Tosses reload", fight.pets[0].tosses_left >= 1)
+	fight = _fight(_marmalade, _biscuit, 50.0)
+	fight.step(_press("toss"), _press("toss"))
+	_run(fight, 60)
+	_check("Tosses that meet cancel out",
+		fight.pets[0].life == _marmalade.life and fight.pets[1].life == _biscuit.life)
+
+
+func _test_dash() -> void:
+	var fight := _fight(_biscuit, _marmalade, 60.0)
+	for push in [1.0, 1.0, 0.0, 0.0, 1.0]:
+		fight.step(_press("", push), _press())
+	_check("Two quick pushes dash", fight.pets[0].state == Fighter.State.DASH)
+	_run(fight, 5)
+	fight.step(_press("quick"), _press())
+	_check("A dash turns into an attack", fight.pets[0].state == Fighter.State.WINDUP)
+
+
+func _test_hop_attack() -> void:
+	var fight := _fight(_biscuit, _marmalade, 5.0)
+	fight.step(_press("hop"), _press())
+	_run(fight, 16)
+	fight.step(_press("quick"), _press())
+	_run(fight, 12)
+	_check("A Quick lands from a hop", fight.pets[1].life < _marmalade.life)
 
 
 func _test_early_press_counts() -> void:

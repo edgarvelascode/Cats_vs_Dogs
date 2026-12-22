@@ -65,6 +65,13 @@ func _draw_side(side: int) -> void:
 			Style.SPECIAL.lightened(0.35) if ready >= 1.0 else Color("8d8794"), 12)
 		_words(at + Vector2(0, 6), str(i + 1), 17, Color.WHITE, 0.5, 5)
 
+	var toss: Texture2D = fighter.pet.toss.texture
+	for i in Fighter.MAX_TOSSES:
+		var tint := Color.WHITE if i < fighter.tosses_left else Color(0.1, 0.08, 0.12, 0.45)
+		draw_set_transform(Vector2(_at(side, 118 + i * 46), 152), -0.5, Vector2.ONE * 0.12)
+		draw_texture(toss, -toss.get_size() / 2.0, tint)
+	draw_set_transform(Vector2.ZERO)
+
 
 ## Distance in from this side's edge of the screen.
 func _at(side: int, inset: float) -> float:

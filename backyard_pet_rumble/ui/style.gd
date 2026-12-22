@@ -9,11 +9,14 @@ const QUICK := Color("2f8f5b")
 const HEAVY := Color("c43d3a")
 const SPECIAL := Color("3569c4")
 const GUARD := Color("6d5a86")
+const TOSS := Color("9c6b3f")
 const BIG := Color("e08a12")
 
-## Top and bottom edges of the yard picture during a fight.
+## Edges of the yard picture during a fight.
 const YARD_TOP := -240
 const YARD_BOTTOM := 840
+const YARD_LEFT := -224
+const YARD_RIGHT := 1504
 
 
 static func box(fill: Color, radius := 18, border := 5) -> StyleBoxFlat:
@@ -63,6 +66,6 @@ static func yard() -> Sprite2D:
 	var result := Sprite2D.new()
 	result.texture = preload("res://art/yard.jpg")
 	result.centered = false
-	result.position = Vector2(-224, YARD_TOP)
+	result.position = Vector2(YARD_LEFT, YARD_TOP)
 	result.scale = Vector2.ONE * 0.9
 	return result

@@ -4,6 +4,7 @@ extends RefCounted
 
 ## Something worth showing or hearing. `who` is the pet it happened to.
 signal happened(what: String, who: Fighter, move: MoveData)
+signal tosses_clashed(x: float, y: float)
 signal round_started(number: int)
 ## `winner` is 0 or 1, or -1 for a draw.
 signal round_ended(winner: int)
@@ -16,13 +17,19 @@ const ROUNDS_TO_WIN := 2
 const INTRO_FRAMES := 100
 const ROUND_OVER_FRAMES := 170
 const START_GAP := 40.0
-const TOSS_SPEED := 1.0
+const TOSS_HEIGHT := 11.0
+## How close to the middle of a pet a toss has to be to hit it.
+const TOSS_REACH := 8.5
+## How far a pet's tucked paws can dip into a toss without being hit.
+const CLEARANCE := 3.0
 
 
 class Toss:
 	var owner: Fighter
 	var move: MoveData
 	var x := 0.0
+	var y := 0.0
+	var fall := 0.0
 	var direction := 1
 	var spent := false
 
@@ -127,24 +134,29 @@ func add_toss(owner: Fighter, move: MoveData) -> void:
 	toss.move = move
 	toss.direction = owner.facing
 	toss.x = owner.x + owner.facing * Fighter.BODY / 2.0
+	toss.y = owner.y + TOSS_HEIGHT
+	# Thrown from a hop, it drops towards the ground.
+	toss.fall = 0.45 if owner.y > 2.0 else 0.0
 	tosses.append(toss)
 
 
 func _step_tosses() -> void:
 	for toss in tosses:
-		toss.x += toss.direction * TOSS_SPEED
+		toss.x += toss.direction * toss.move.flight_speed
+		toss.y -= toss.fall
 		var foe := pets[1] if toss.owner == pets[0] else pets[0]
-		if absf(foe.x - toss.x) < Fighter.BODY / 2.0 and foe.y < Fighter.CLEAR_HEIGHT:
+		if absf(foe.x - toss.x) < TOSS_REACH and toss.y > foe.y + CLEARANCE and toss.y < foe.y + Fighter.TALL:
 			toss.spent = true
 			connect_hit(toss.owner, foe, toss.move, toss.direction)
-		elif toss.x < -20.0 or toss.x > Fighter.YARD + Fighter.BODY + 20.0:
+		elif toss.y < 0.0 or toss.x < -20.0 or toss.x > Fighter.YARD + Fighter.BODY + 20.0:
 			toss.spent = true
 	# Tosses that meet in the air knock each other down.
 	for a in tosses:
 		for b in tosses:
-			if a.owner != b.owner and absf(a.x - b.x) < 4.0:
+			if a.owner != b.owner and absf(a.x - b.x) < 4.0 and absf(a.y - b.y) < 5.0:
 				a.spent = true
 				b.spent = true
+				tosses_clashed.emit((a.x + b.x) / 2.0, a.y)
 	tosses = tosses.filter(func(toss: Toss) -> bool: return not toss.spent)
 
 

@@ -26,6 +26,8 @@ enum Specialty {
 @export_group("Attacks")
 @export var quick: MoveData
 @export var heavy: MoveData
+## The pet's own projectile. Up to three can be thrown before reloading.
+@export var toss: MoveData
 @export var special_1: MoveData
 @export var special_2: MoveData
 @export var big_move: MoveData
@@ -34,6 +36,5 @@ enum Specialty {
 @export var color := Color.WHITE
 @export var rig: PackedScene
 @export var portrait: Texture2D
-@export var toss_texture: Texture2D
 @export var attack_sound: AudioStream
 @export var hurt_sound: AudioStream

@@ -7,5 +7,6 @@ var guard := false ## True for as long as Guard is held.
 var hop := false ## These are true only on the frame they are pressed.
 var quick := false
 var heavy := false
+var toss := false
 var special := false
 var big_move := false

@@ -6,10 +6,12 @@
 [ext_resource type="Texture2D" path="res://pets/biscuit/head.svg" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/bark.mp3" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="hurt"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/bone.svg" id="toss"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/bone.svg" id="bone_picture"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
+motion = 0
+step_in = 3.0
 title = "Nip"
 kind = 0
 damage = 6.0
@@ -21,9 +23,11 @@ push = 2.0
 
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
+motion = 1
+step_in = 6.0
 title = "Headbutt"
 kind = 0
-damage = 12.0
+damage = 10.0
 windup = 20
 recovery = 24
 reach = 11.0
@@ -33,18 +37,24 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="special_1"]
 script = ExtResource("move")
-title = "Bone Toss"
+motion = 5
+title = "Giant Bone"
+texture = ExtResource("bone_picture")
+flight_speed = 1.1
+size = 2.0
+spin = 1.2
 kind = 1
 damage = 6.0
 windup = 20
 recovery = 20
 reach = 40.0
 stun = 16
-push = 4.0
+push = 10.0
 recharge = 4.0
 
 [sub_resource type="Resource" id="special_2"]
 script = ExtResource("move")
+motion = 6
 title = "Herding Charge"
 kind = 2
 damage = 12.0
@@ -57,6 +67,7 @@ recharge = 3.0
 
 [sub_resource type="Resource" id="big_move"]
 script = ExtResource("move")
+motion = 6
 title = "Mailman Mode"
 kind = 2
 damage = 23.0
@@ -65,6 +76,21 @@ recovery = 28
 reach = 36.0
 stun = 36
 push = 12.0
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Bone"
+kind = 1
+motion = 5
+damage = 4.0
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+flight_speed = 1.45
+spin = 2.2
+texture = ExtResource("bone_picture")
 
 [resource]
 script = ExtResource("pet")
@@ -77,6 +103,7 @@ speed = 27.0
 damage_taken = 0.95
 quick = SubResource("quick")
 heavy = SubResource("heavy")
+toss = SubResource("toss")
 special_1 = SubResource("special_1")
 special_2 = SubResource("special_2")
 big_move = SubResource("big_move")
@@ -85,4 +112,3 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
-toss_texture = ExtResource("toss")

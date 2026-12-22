@@ -10,8 +10,10 @@ Open this folder in Godot 4.8 or newer and press F5.
 | | Player 1 | Player 2 | Gamepad (Xbox / PlayStation) |
 | --- | --- | --- | --- |
 | Move | A, D | Left, Right | Left stick or D-pad |
+| Dash | tap A or D twice | tap Left or Right twice | tap twice |
 | Hop | W | Up | A / Cross |
 | Guard (hold) | S | Down | RB / R1 |
+| Toss (3, reloads) | T | K | LB / L1 |
 | Quick | F | , | X / Square |
 | Heavy | G | . | Y / Triangle |
 | Special 1 | H | / | B / Circle |
@@ -21,11 +23,13 @@ Open this folder in Godot 4.8 or newer and press F5.
 Esc pauses. On a touchscreen, a thumb stick and buttons appear.
 
 Quick beats Heavy, Heavy beats Guard, and Guard beats Quick.
+Quick and Toss also work during a hop. Tosses that meet knock each other down.
 
 ## Where things are
 
 - `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
 - `pets/` has one folder per pet. Edit `biscuit.tres` or `marmalade.tres` in Godot to tune life, speed and attacks.
+  `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` draws a leg that bends.
 - `fight/` shows a fight: movement, effects and sound.
 - `ui/` has the menu, life bars and touch buttons.
 - `input/controls.gd` lists every key and gamepad button.

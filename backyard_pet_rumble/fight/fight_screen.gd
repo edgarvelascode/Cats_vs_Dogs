@@ -22,6 +22,9 @@ var fight: Fight
 
 var _rigs: Array[PetRig] = []
 var _toss_sprites := {}
+## Places one frame ago. Drawing between the two keeps motion smooth on
+## screens that refresh faster or slower than 60 times a second.
+var _last_places: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _computer: ComputerPlayer
 var _camera: Camera2D
 var _effects: Effects
@@ -35,6 +38,7 @@ var _shake := 0.0
 func _ready() -> void:
 	fight = Fight.new(left, right)
 	fight.happened.connect(_on_happened)
+	fight.tosses_clashed.connect(_on_tosses_clashed)
 	fight.round_started.connect(_on_round_started)
 	fight.round_ended.connect(_on_round_ended)
 	fight.match_ended.connect(_on_match_ended)
@@ -44,6 +48,8 @@ func _ready() -> void:
 	add_child(Style.yard())
 	_camera = Camera2D.new()
 	_camera.position = CAMERA
+	_camera.limit_left = Style.YARD_LEFT
+	_camera.limit_right = Style.YARD_RIGHT
 	_camera.limit_top = Style.YARD_TOP
 	_camera.limit_bottom = Style.YARD_BOTTOM
 	add_child(_camera)
@@ -77,6 +83,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	var inputs: Array[FightInput] = [Controls.read(0), Controls.read(1)]
 	_touch.add_to(inputs[0])
+	_remember_places()
 	if _computer:
 		inputs[1] = _computer.read()
 	fight.step(inputs[0], inputs[1])
@@ -87,13 +94,17 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var blend := Engine.get_physics_interpolation_fraction()
 	for i in 2:
 		var fighter := fight.pets[i]
-		_rigs[i].position = _to_screen(fighter.x, fighter.y)
+		var place := _last_places[i].lerp(Vector2(fighter.x, fighter.y), blend)
+		_rigs[i].position = _to_screen(place.x, place.y)
+		if fight.freeze > 0 and fighter.state == Fighter.State.STUNNED:
+			_rigs[i].position.x += randf_range(-5.0, 5.0)
 		# Hold the pose while a hit freezes the action.
-		_rigs[i].show_fighter(fighter, delta if fight.freeze == 0 else delta * 0.15)
-	_show_tosses(delta)
-	_camera.position = CAMERA + (TOUCH_SHIFT if _touch.visible else Vector2.ZERO)
+		_rigs[i].show_fighter(fighter, place.x, place.y, delta if fight.freeze == 0 else delta * 0.2)
+	_show_tosses(delta, blend)
+	_follow(delta)
 	_shake = maxf(0.0, _shake - delta * 60.0)
 	_camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake))
 
@@ -103,20 +114,39 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pause()
 
 
+func _remember_places() -> void:
+	for i in 2:
+		_last_places[i] = Vector2(fight.pets[i].x, fight.pets[i].y)
+
+
+## The camera drifts with the pets and moves in when they are close.
+func _follow(delta: float) -> void:
+	var middle := (_rigs[0].position.x + _rigs[1].position.x) / 2.0
+	var apart := absf(_rigs[0].position.x - _rigs[1].position.x)
+	var zoom := remap(clampf(apart, 200.0, 620.0), 200.0, 620.0, 1.16, 1.0)
+	var goal := Vector2(lerpf(CAMERA.x, middle, 0.45), CAMERA.y + (zoom - 1.0) * 380.0)
+	if _touch.visible:
+		goal += TOUCH_SHIFT
+	var share := 1.0 - exp(-4.0 * delta)
+	_camera.position = _camera.position.lerp(goal, share)
+	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * zoom, share)
+
+
 func _to_screen(x: float, y: float) -> Vector2:
 	return Vector2(640.0 + (x - MIDDLE) * PetRig.STEP, GROUND - y * PetRig.STEP)
 
 
-func _show_tosses(delta: float) -> void:
+func _show_tosses(delta: float, blend: float) -> void:
 	for toss in fight.tosses:
 		if toss not in _toss_sprites:
 			var sprite := Sprite2D.new()
-			sprite.texture = toss.owner.pet.toss_texture
-			sprite.scale = Vector2.ONE * 0.22
+			sprite.texture = toss.move.texture
+			sprite.scale = Vector2.ONE * 0.25 * toss.move.size
 			add_child(sprite)
 			_toss_sprites[toss] = sprite
-		_toss_sprites[toss].position = _to_screen(toss.x, 9.0)
-		_toss_sprites[toss].rotation += delta * 14.0 * toss.direction
+		var behind := toss.direction * toss.move.flight_speed * (1.0 - blend)
+		_toss_sprites[toss].position = _to_screen(toss.x - behind, toss.y)
+		_toss_sprites[toss].rotation += delta * TAU * toss.move.spin * toss.direction
 	for toss in _toss_sprites.keys():
 		if toss not in fight.tosses:
 			_toss_sprites[toss].queue_free()
@@ -129,17 +159,30 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 	var chest := feet + Vector2(who.facing * 30.0, -95.0)
 	var sand := Color("f0d9a0")
 	match what:
-		"hop", "land":
+		"hop":
 			_effects.add("dust", feet, sand, 0.8, 0.35)
+			_play("whoosh.wav", 1.4, -16.0)
+		"land":
+			_effects.add("dust", feet, sand, 0.9, 0.35)
+			rig.bounce(2.6)
+		"dash":
+			_effects.add("dust", feet, sand, 1.2, 0.4)
+			_play("whoosh.wav", 1.25, -12.0)
+		"air_attack":
+			_play("whoosh.wav", 1.2, -9.0)
 		"attack":
 			_play("whoosh.wav", randf_range(0.9, 1.15), -8.0)
 			if move == who.pet.big_move:
 				_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 0.9, move.title + "!")
 			if move != who.pet.quick:
-				_play_stream(who.pet.attack_sound, 0.85 if move == who.pet.big_move else 1.0)
+				_play_stream(who.pet.attack_sound, 0.85 if move == who.pet.big_move else 1.0,
+					-6.0 if move == who.pet.toss else 0.0)
+			if move.motion in [MoveData.Motion.SWIPE, MoveData.Motion.SWAT]:
+				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0), Color.WHITE,
+					(1.25 if move.motion == MoveData.Motion.SWIPE else 0.8) * who.facing, 0.18)
 			if move.kind == MoveData.Kind.LUNGE:
 				_effects.add("dust", feet, sand, 1.3, 0.45)
-			elif move.kind == MoveData.Kind.STRIKE and move == who.pet.special_1:
+			elif move.motion == MoveData.Motion.ROAR:
 				_effects.add("ring", feet + Vector2(who.facing * 70.0, -120.0), Color.WHITE, 1.0, 0.4)
 		"hit", "guard_broken", "knockout":
 			var weight := clampf(move.damage / 12.0, 0.6, 1.8)
@@ -154,6 +197,11 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 		"blocked":
 			_effects.add("ring", chest, Color.WHITE, 0.35, 0.2)
 			_play("block.wav", randf_range(0.95, 1.1), -4.0)
+
+
+func _on_tosses_clashed(x: float, y: float) -> void:
+	_effects.add("star", _to_screen(x, y), Color.WHITE, 0.6, 0.22)
+	_play("block.wav", 1.2, -4.0)
 
 
 func _play(file: String, pitch: float, volume := 0.0) -> void:
@@ -253,8 +301,8 @@ func _controls_help() -> Control:
 	grid.add_theme_constant_override("h_separation", 36)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var rows := {
-		"Move": ["left", "right"], "Hop": ["hop"], "Guard (hold)": ["guard"],
-		"Quick": ["quick"], "Heavy, breaks Guard": ["heavy"],
+		"Move, tap twice to dash": ["left", "right"], "Hop": ["hop"], "Guard (hold)": ["guard"],
+		"Toss, up to 3": ["toss"], "Quick": ["quick"], "Heavy, breaks Guard": ["heavy"],
 	}
 	for pair in [["Special", "special"], ["Toward + Special", "special"], ["Big Move, full meter", "big_move"]]:
 		rows[pair[0]] = [pair[1]]

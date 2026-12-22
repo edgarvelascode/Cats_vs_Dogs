@@ -8,11 +8,12 @@ const DEAD_ZONE := 0.28
 const HOP_ZONE := 0.62
 ## Name, colour, radius and distance from the bottom right corner.
 const BUTTONS := {
-	"quick": ["Quick", Style.QUICK, 62.0, Vector2(300, 100)],
-	"heavy": ["Heavy", Style.HEAVY, 62.0, Vector2(140, 100)],
-	"special": ["Special", Style.SPECIAL, 62.0, Vector2(220, 226)],
-	"guard": ["Guard", Style.GUARD, 54.0, Vector2(82, 236)],
-	"big_move": ["BIG", Style.BIG, 54.0, Vector2(362, 236)],
+	"toss": ["Toss", Style.TOSS, 56.0, Vector2(424, 88)],
+	"quick": ["Quick", Style.QUICK, 62.0, Vector2(286, 92)],
+	"heavy": ["Heavy", Style.HEAVY, 62.0, Vector2(142, 92)],
+	"special": ["Special", Style.SPECIAL, 60.0, Vector2(212, 216)],
+	"guard": ["Guard", Style.GUARD, 52.0, Vector2(78, 224)],
+	"big_move": ["BIG", Style.BIG, 52.0, Vector2(344, 220)],
 }
 
 var fighter: Fighter
@@ -114,9 +115,13 @@ func _draw() -> void:
 		if button == "special":
 			_draw_special(at, radius, color)
 		else:
-			draw_circle(at, radius, Color(color, 0.78))
+			var empty: bool = button == "toss" and fighter.tosses_left == 0
+			draw_circle(at, radius, Color(color.darkened(0.55) if empty else color, 0.78))
 		draw_arc(at, radius, 0, TAU, 48, Color.WHITE, 5.0, true)
 		_draw_words(at, BUTTONS[button][0], 26)
+		if button == "toss":
+			for i in fighter.tosses_left:
+				draw_circle(at + Vector2((i - 1) * 18.0, 27.0), 6.0, Color.WHITE)
 
 
 ## The Special button fills up like a clock. It shows whichever special the

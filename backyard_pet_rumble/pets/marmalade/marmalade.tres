@@ -6,9 +6,12 @@
 [ext_resource type="Texture2D" path="res://pets/marmalade/head.svg" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/meow.mp3" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.svg" id="fishbone_picture"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
+motion = 2
+step_in = 3.0
 title = "Swat"
 kind = 0
 damage = 6.0
@@ -20,10 +23,12 @@ push = 2.0
 
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
+motion = 3
+step_in = 6.0
 title = "Claw Swipe"
 kind = 0
 damage = 19.0
-windup = 22
+windup = 21
 recovery = 24
 reach = 12.0
 stun = 30
@@ -32,6 +37,7 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="special_1"]
 script = ExtResource("move")
+motion = 4
 title = "Mighty Roar"
 kind = 0
 damage = 10.0
@@ -44,6 +50,7 @@ recharge = 7.5
 
 [sub_resource type="Resource" id="special_2"]
 script = ExtResource("move")
+motion = 7
 title = "Pounce"
 kind = 2
 damage = 17.0
@@ -57,6 +64,7 @@ leap = 12.0
 
 [sub_resource type="Resource" id="big_move"]
 script = ExtResource("move")
+motion = 8
 title = "King of the Yard"
 kind = 2
 damage = 25.0
@@ -65,6 +73,21 @@ recovery = 28
 reach = 36.0
 stun = 36
 push = 12.0
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Fish Bone"
+kind = 1
+motion = 5
+damage = 3.0
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+flight_speed = 1.8
+spin = 1.6
+texture = ExtResource("fishbone_picture")
 
 [resource]
 script = ExtResource("pet")
@@ -77,6 +100,7 @@ speed = 28.0
 damage_taken = 1.05
 quick = SubResource("quick")
 heavy = SubResource("heavy")
+toss = SubResource("toss")
 special_1 = SubResource("special_1")
 special_2 = SubResource("special_2")
 big_move = SubResource("big_move")
