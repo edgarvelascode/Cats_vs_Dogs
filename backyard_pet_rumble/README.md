@@ -1,0 +1,46 @@
+# Backyard Pet Rumble
+
+A one-on-one pet fighting game for PC and phones, grown out of Cats vs Dogs.
+This first version has one full match: Biscuit the corgi against Marmalade the tiger.
+
+Open this folder in Godot 4.8 or newer and press F5.
+
+## Controls
+
+| | Player 1 | Player 2 | Gamepad (Xbox / PlayStation) |
+| --- | --- | --- | --- |
+| Move | A, D | Left, Right | Left stick or D-pad |
+| Hop | W | Up | A / Cross |
+| Guard (hold) | S | Down | RB / R1 |
+| Quick | F | , | X / Square |
+| Heavy | G | . | Y / Triangle |
+| Special 1 | H | / | B / Circle |
+| Special 2 | toward the rival + H | toward the rival + / | toward the rival + B / Circle |
+| Big Move (full meter) | R | L | RT / R2 |
+
+Esc pauses. On a touchscreen, a thumb stick and buttons appear.
+
+Quick beats Heavy, Heavy beats Guard, and Guard beats Quick.
+
+## Where things are
+
+- `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
+- `pets/` has one folder per pet. Edit `biscuit.tres` or `marmalade.tres` in Godot to tune life, speed and attacks.
+- `fight/` shows a fight: movement, effects and sound.
+- `ui/` has the menu, life bars and touch buttons.
+- `input/controls.gd` lists every key and gamepad button.
+
+## Tests
+
+```
+godot --headless -s tests/run_tests.gd
+godot --headless -s tests/run_tests.gd -- balance
+```
+
+The second one also plays 600 computer matches at each difficulty and prints who wins.
+
+## Art and sound
+
+- The pets are original drawings made for this game.
+- The yard picture and the bark, growl, hiss and meow come from Cats vs Dogs. Check that they may be sold before a store release.
+- The font is Lilita One, under the SIL Open Font License (`art/lilita_one_license.txt`).

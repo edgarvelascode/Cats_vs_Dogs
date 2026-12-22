@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/marmalade/marmalade_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/marmalade/head.svg" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/meow.mp3" id="hurt"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Swat"
+kind = 0
+damage = 6.0
+windup = 8
+recovery = 12
+reach = 9.0
+stun = 18
+push = 2.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Claw Swipe"
+kind = 0
+damage = 19.0
+windup = 22
+recovery = 24
+reach = 12.0
+stun = 30
+push = 8.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Mighty Roar"
+kind = 0
+damage = 10.0
+windup = 14
+recovery = 22
+reach = 18.0
+stun = 30
+push = 14.0
+recharge = 7.5
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Pounce"
+kind = 2
+damage = 17.0
+windup = 18
+recovery = 28
+reach = 34.0
+stun = 28
+push = 8.0
+recharge = 5.5
+leap = 12.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "King of the Yard"
+kind = 2
+damage = 25.0
+windup = 16
+recovery = 28
+reach = 36.0
+stun = 36
+push = 12.0
+
+[resource]
+script = ExtResource("pet")
+name = "Marmalade"
+species = "Tiger"
+about = "Stalk: after 2 seconds without landing a hit, the next one does 30% more."
+specialty = 2
+life = 94.0
+speed = 28.0
+damage_taken = 1.05
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.94, 0.54, 0.17, 1)
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

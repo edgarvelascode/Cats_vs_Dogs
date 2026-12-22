@@ -1,0 +1,39 @@
+class_name PetData
+extends Resource
+## Everything that makes one pet different from another.
+## Edit the .tres files in res://pets to tune a pet.
+
+enum Specialty {
+	NONE,
+	STUBBORN, ## Only a Heavy or a Big Move can interrupt this pet's Heavy.
+	STALK, ## After 2 seconds without landing a hit, the next one does 30% more.
+}
+
+@export var name := ""
+@export var species := ""
+@export_multiline var about := ""
+@export var specialty := Specialty.NONE
+
+@export_group("Numbers")
+@export var life := 100.0
+## Steps walked in one second.
+@export var speed := 27.0
+## Multiplies all damage this pet takes. 0.95 means 5% less.
+@export var damage_taken := 1.0
+## Share of the damage that gets through Guard.
+@export var guard_leak := 0.2
+
+@export_group("Attacks")
+@export var quick: MoveData
+@export var heavy: MoveData
+@export var special_1: MoveData
+@export var special_2: MoveData
+@export var big_move: MoveData
+
+@export_group("Looks and sounds")
+@export var color := Color.WHITE
+@export var rig: PackedScene
+@export var portrait: Texture2D
+@export var toss_texture: Texture2D
+@export var attack_sound: AudioStream
+@export var hurt_sound: AudioStream
