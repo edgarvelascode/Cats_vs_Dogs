@@ -20,6 +20,8 @@ func _init() -> void:
 	_test_tosses()
 	_test_dash()
 	_test_hop_attack()
+	_test_a_long_hop_passes_a_pet()
+	_test_levels_get_harder()
 	_test_special_direction_and_recharge()
 	_test_big_move_needs_meter()
 	_test_pets_stay_apart_and_in_yard()
@@ -114,7 +116,7 @@ func _test_toss_can_be_hopped() -> void:
 	_check("A toss hits a pet that stands still", fight.pets[1].life < _marmalade.life)
 	fight = _fight(_biscuit, _marmalade, 30.0)
 	fight.step(_press("special"), _press())
-	_run(fight, 38)
+	_run(fight, 41)
 	fight.step(_press(), _press("hop"))
 	_run(fight, 60)
 	_check("Hopping clears a toss", fight.pets[1].life == _marmalade.life)
@@ -206,9 +208,27 @@ func _test_time_out() -> void:
 	_check("The pet with more life left wins on time", fight.wins == ([1, 0] as Array[int]))
 
 
-func _play(level: ComputerPlayer.Level, seed_value: int) -> Dictionary:
+func _test_levels_get_harder() -> void:
+	for level: ComputerPlayer.Level in [ComputerPlayer.Level.NORMAL, ComputerPlayer.Level.HARD]:
+		var wins := 0
+		for i in 20:
+			wins += 1 if _play(level - 1, i + 1, level).winner == 0 else 0
+		_check("%s beats the level below" % ComputerPlayer.Level.keys()[level], wins >= 15)
+
+
+func _test_a_long_hop_passes_a_pet() -> void:
+	var fight := _fight(_biscuit, _marmalade, 5.0)
+	var start := fight.pets[0].x
+	fight.step(_press("hop", 1.0), _press())
+	for i in Fighter.HOP_FRAMES:
+		fight.step(_press("", 1.0), _press())
+	_check("A forward hop travels two pet lengths", fight.pets[0].x - start >= Fighter.BODY * 2.0)
+
+
+## Both sides play at `level`, unless the left one has a level of its own.
+func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1) -> Dictionary:
 	var fight := Fight.new(_biscuit, _marmalade)
-	var left := ComputerPlayer.new(fight, 0, level, seed_value)
+	var left := ComputerPlayer.new(fight, 0, (level if left_level < 0 else left_level) as ComputerPlayer.Level, seed_value)
 	var right := ComputerPlayer.new(fight, 1, level, seed_value + 100000)
 	fight.start_round()
 	var frames := 0

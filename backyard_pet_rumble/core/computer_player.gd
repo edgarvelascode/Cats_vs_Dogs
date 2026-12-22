@@ -5,9 +5,18 @@ extends RefCounted
 
 enum Level { EASY, NORMAL, HARD }
 
-const REACTION := { Level.EASY: 20, Level.NORMAL: 13, Level.HARD: 8 }
-const ALERTNESS := { Level.EASY: 0.25, Level.NORMAL: 0.5, Level.HARD: 0.75 }
-const PAUSE := { Level.EASY: 34, Level.NORMAL: 18, Level.HARD: 9 }
+## Frames before it notices an attack.
+const REACTION := { Level.EASY: 28, Level.NORMAL: 17, Level.HARD: 10 }
+## How often it answers an attack it has noticed.
+const ALERTNESS := { Level.EASY: 0.15, Level.NORMAL: 0.4, Level.HARD: 0.65 }
+## Longest wait between two decisions, in frames.
+const PAUSE := { Level.EASY: 56, Level.NORMAL: 28, Level.HARD: 15 }
+## How often a decision is to attack instead of wandering about.
+const BOLDNESS := { Level.EASY: 0.5, Level.NORMAL: 0.75, Level.HARD: 0.9 }
+## How often it uses a full meter when the rival is close enough.
+const BIG_MOVES := { Level.EASY: 0.1, Level.NORMAL: 0.35, Level.HARD: 0.6 }
+## Rest after landing a hit, so the rival can get away or hit back.
+const MERCY := { Level.EASY: 60, Level.NORMAL: 24, Level.HARD: 6 }
 
 var level: Level
 
@@ -39,6 +48,9 @@ func read() -> FightInput:
 		return input
 	_guard_frames -= 1
 	_pause -= 1
+	if _me.frames_since_hit == 1 and _foe.state == Fighter.State.STUNNED:
+		_pause = maxi(_pause, MERCY[level])
+		_walk = 0.0
 	input.guard = _guard_frames > 0
 	_react(input)
 	if not _me.can_act() or input.guard or input.hop or input.quick:
@@ -98,8 +110,11 @@ func _choose(input: FightInput) -> void:
 	var gap := _me.gap_to(_foe)
 	var toward := float(_me.facing)
 	_walk = toward if gap > pet.quick.reach - 1.0 else 0.0
+	if _random.randf() > BOLDNESS[level]:
+		_walk = [toward, 0.0, -toward][_random.randi_range(0, 2)]
+		return
 
-	if _me.has_big_move() and gap < pet.big_move.reach and _random.randf() < 0.5:
+	if _me.has_big_move() and gap < pet.big_move.reach and _random.randf() < BIG_MOVES[level]:
 		input.big_move = true
 		return
 	if _is_useful(pet.special_2, gap) and _random.randf() < 0.4:

@@ -8,8 +8,11 @@ enum State { READY, DASH, HOP, GUARD, WINDUP, LUNGE, RECOVER, STUNNED, KNOCKED_O
 const YARD := 170.0
 ## Width of a pet's body. Distances between pets are measured from body to body.
 const BODY := 20.0
-const HOP_FRAMES := 32
-const HOP_HEIGHT := 20.0
+const HOP_FRAMES := 27
+const HOP_HEIGHT := 23.0
+## Steps a frame while hopping forward or back. A full hop clears a pet and lands
+## well past it.
+const HOP_SPEED := 1.6
 ## Attacks miss when one pet is this much higher than the other.
 const CLEAR_HEIGHT := 9.0
 const LUNGE_SPEED := 2.4
@@ -170,7 +173,7 @@ func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 		State.LUNGE:
 			_lunge(foe, fight)
 		State.HOP:
-			speed = lerpf(speed, input.move * _pace() * 1.2, AIR_GRIP)
+			speed = lerpf(speed, input.move * HOP_SPEED, AIR_GRIP)
 			x += speed
 			_act_in_air(foe, fight)
 			y += _rise
@@ -204,7 +207,7 @@ func _act(input: FightInput, foe: Fighter, fight: Fight) -> void:
 			_pressed = ""
 			state = State.HOP
 			_rise = 4.0 * HOP_HEIGHT / HOP_FRAMES
-			speed = input.move * maxf(absf(speed), _pace())
+			speed = input.move * maxf(absf(speed), HOP_SPEED)
 			fight.report("hop", self)
 			return
 		"quick":
