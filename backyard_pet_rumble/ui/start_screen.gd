@@ -225,7 +225,7 @@ func _show_cups() -> void:
 	_clear_tiles()
 	var notes: Array[String] = [
 		"Five pets and the boss. Every win brings somebody new out of hiding.",
-		"Every fighter in the game, one after the other. Legend says the last one is made of gold.",
+		"Everyone in the yard, one after the other. Legend says the last one is made of gold.",
 	]
 	for i in 2:
 		_add_tile(CUP_PICTURES[i], "%s: %d fights" % [Ladder.NAMES[i], Ladder.FIGHTS[i]], notes[i],

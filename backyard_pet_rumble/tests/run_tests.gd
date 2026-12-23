@@ -467,21 +467,20 @@ func _test_grand_rumble() -> void:
 	var file := "user://test_grand.cfg"
 	DirAccess.remove_absolute(file)
 	var hidden := ([_pet("bandit")] as Array[PetData]) + _legends()
-	var everyone := _all_pets() + hidden
-	for pet in everyone:
+	for pet in _all_pets() + hidden:
 		var ladder := Ladder.new(pet, _all_pets(), _pet("bandit"), Ladder.Cup.GRAND, hidden)
 		var met := {}
 		for rival in ladder.rivals:
 			met[rival.name] = true
-		var missing := everyone.filter(func(other: PetData) -> bool:
-			return other.name != pet.name and other.name not in met)
-		_check("%s meets everyone else in the Grand Rumble" % pet.name, ladder.rivals.size() == 16 and met.size() == 16 and missing.is_empty() and pet.name not in met)
+		_check("%s meets 12 others in the Grand Rumble" % pet.name, ladder.rivals.size() == 12 and met.size() == 12 and pet.name not in met)
+		var secrets := ladder.rivals.slice(0, 11).filter(func(other: PetData) -> bool: return other not in _all_pets())
+		_check("%s meets nobody who is in hiding on the way" % pet.name, secrets.is_empty())
 		_check("%s finds the best one last" % pet.name, ladder.rivals[-1].name == ("Bandit" if pet.name == "Midas" else "Midas"))
 	var ladder := Ladder.new(_biscuit, _all_pets(), _pet("bandit"), Ladder.Cup.GRAND, hidden)
 	ladder.file = file
 	var last_level := -1.0
 	var harder := true
-	for i in 15:
+	for i in 11:
 		harder = harder and ladder.level() > last_level
 		last_level = ladder.level()
 		ladder.record(true)
@@ -490,10 +489,16 @@ func _test_grand_rumble() -> void:
 	again.file = file
 	again.load_progress()
 	var names := func(pet: PetData) -> String: return pet.name
-	_check("The Grand Rumble goes on where it stopped", again.step == 15 and again.rivals.map(names) == ladder.rivals.map(names))
+	_check("The Grand Rumble goes on where it stopped", again.step == 11 and again.rivals.map(names) == ladder.rivals.map(names))
 	var files: Array[String] = ["user://nothing.cfg", file]
 	_check("Midas hides until the very end", Ladder.wins_missing("Midas", files) == 1)
 	again.record(true)
+	_check("The champion is remembered", Ladder.champion(file) == "Biscuit")
+	_check("Nobody has met Midas yet", not Ladder.has_met("Midas", file))
+	Ladder.meet("Midas", file)
+	_check("Midas comes out of hiding once", Ladder.has_met("Midas", file) and not Ladder.has_met("Tiny", file))
+	for pet in hidden:
+		_check("%s has something to say when it is unlocked" % pet.name, pet.unlock_lines.size() == 6)
 	_check("Winning the Grand Rumble unlocks Midas", Ladder.wins_missing("Midas", files) == 0)
 	_check("And nobody else", Ladder.wins_missing("Twinkle", files) == 1 and Ladder.wins_missing("Bandit", files) == 1)
 	files = [file, "user://nothing.cfg"]

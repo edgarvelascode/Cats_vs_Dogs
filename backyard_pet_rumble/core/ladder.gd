@@ -1,14 +1,14 @@
 class_name Ladder
 extends RefCounted
 ## One pet's climb through a tournament. There are two: the Backyard Cup, with
-## six fights, and the Grand Rumble against everyone in the game. Progress is
+## six fights, and the Grand Rumble, with twelve and a legend at the end. Progress is
 ## saved after every fight, separately for each pet and each tournament.
 
 enum Cup { BACKYARD, GRAND }
 enum Collar { NONE, SILVER, GOLD }
 
 const NAMES: Array[String] = ["Backyard Cup", "Grand Rumble"]
-const FIGHTS: Array[int] = [6, 16]
+const FIGHTS: Array[int] = [6, 12]
 const FILES: Array[String] = ["user://tournament.cfg", "user://grand_rumble.cfg"]
 ## Added to the level of every fight when the player picks Normal or Hard. The
 ## first fight is always the easiest, and the last is one level up from there.
@@ -54,7 +54,7 @@ var _robbed := 0
 var _robbed_second := false
 
 
-## `legends` are only needed for the Grand Rumble. The boss can be among them.
+## `legends` are only needed for the Grand Rumble, which ends with one of them.
 func _init(climber: PetData, pets: Array[PetData], boss: PetData, which := Cup.BACKYARD, legends: Array[PetData] = []) -> void:
 	pet = climber
 	cup = which
@@ -81,20 +81,14 @@ func start_over() -> void:
 		_robbed = randi() % rivals.size()
 		rivals.append(_bandit())
 		return
+	# Everybody from the yard. Pets that are still in hiding never show up here,
+	# apart from the one that this tournament is about.
 	if old_rival:
 		rivals.append(old_rival)
+	rivals.resize(fights() - 1)
 	_robbed = randi() % rivals.size()
-	var others := _legends.filter(func(other: PetData) -> bool: return other != pet and other.name != GRAND_PRIZE)
-	others.shuffle()
-	if pet.name == GRAND_PRIZE:
-		# Nobody is left above Midas, so Bandit wants the collar back.
-		rivals.append_array(others)
-		rivals.append(_bandit())
-		return
-	if pet.name != _boss.name:
-		rivals.append(_bandit())
-	rivals.append_array(others)
-	rivals.append_array(_legends.filter(func(other: PetData) -> bool: return other.name == GRAND_PRIZE))
+	# Nobody is left above Midas, so there Bandit wants the collar back.
+	rivals.append(_bandit() if pet.name == GRAND_PRIZE else _find(GRAND_PRIZE))
 
 
 func fights() -> int:
@@ -147,6 +141,7 @@ func _count_win() -> void:
 	var saved := ConfigFile.new()
 	saved.load(file)
 	saved.set_value(EVERYONE, "wins", total)
+	saved.set_value(EVERYONE, "champion", pet.name)
 	saved.save(file)
 
 
@@ -207,6 +202,27 @@ static func wins_missing(id: String, files := FILES) -> int:
 	if id == GRAND_PRIZE:
 		return maxi(0, 1 - wins(files[Cup.GRAND]))
 	return maxi(0, WINS_NEEDED.get(id, 0) - wins(files[Cup.BACKYARD]))
+
+
+## Name of the last pet to finish a climb, or nothing.
+static func champion(from: String) -> String:
+	var saved := ConfigFile.new()
+	saved.load(from)
+	return saved.get_value(EVERYONE, "champion", "")
+
+
+## Whether the player has seen this pet come out of hiding.
+static func has_met(id: String, from := FILES[Cup.BACKYARD]) -> bool:
+	var saved := ConfigFile.new()
+	saved.load(from)
+	return id in saved.get_value(EVERYONE, "met", [])
+
+
+static func meet(id: String, from := FILES[Cup.BACKYARD]) -> void:
+	var saved := ConfigFile.new()
+	saved.load(from)
+	saved.set_value(EVERYONE, "met", saved.get_value(EVERYONE, "met", []) + [id])
+	saved.save(from)
 
 
 func _find(id: String) -> PetData:

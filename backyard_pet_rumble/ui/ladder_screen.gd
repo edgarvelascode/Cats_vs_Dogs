@@ -7,6 +7,7 @@ extends CanvasLayer
 signal fight_wanted
 signal menu_wanted
 signal new_climb_wanted
+signal meeting_wanted
 
 const GOLD := Color("ffc93c")
 const SILVER := Color("cfd6e6")
@@ -18,8 +19,8 @@ const POSTS := 8
 var ladder: Ladder
 ## True right after a win, so the pet hops up from the post before.
 var just_won := false
-## Pets that this win lets out of hiding.
-var newcomers: Array[PetData] = []
+## How many pets are about to come out of hiding.
+var newcomers := 0
 
 ## The first fight on this stretch of the fence, and how many there are.
 var _first := 0
@@ -67,8 +68,11 @@ func _show_climb() -> void:
 		if i < ladder.step:
 			face.modulate = Color(0.55, 0.55, 0.62, 0.85)
 		elif i > ladder.step:
-			# Who comes later stays a secret.
+			# Who comes later stays a secret, and a hidden pet even its shape.
 			face.modulate = Color(0.12, 0.08, 0.16, 0.9)
+			if Ladder.wins_missing(ladder.rivals[i].name):
+				face.texture = null
+				_add_label("?", 84, Style.SUN, Rect2(_on_post(i).x - 50, _on_post(i).y - 104, 100, 100), 24)
 		_add_label(str(i + 1), 28, Style.PAPER, Rect2(_post(i).x - 40, _post(i).y + 22, 80, 40), 12)
 
 	_climber = _add_face(ladder.pet, _beside(ladder.step), FACE)
@@ -140,7 +144,7 @@ func _show_champion() -> void:
 	column.add_theme_constant_override("separation", 12)
 	column.add_child(page)
 	if newcomers:
-		column.add_child(_make_welcome())
+		column.add_child(_make_hint())
 	_scene.add_child(column)
 	_dancer = Fighter.new(ladder.pet)
 	_dancer.act_out(Fighter.State.WON)
@@ -154,6 +158,12 @@ func _show_champion() -> void:
 	_add_label(("All %d beaten without a loss. That earns the gold collar!" if gold else
 		"All %d beaten! Do it without a loss for the gold collar.") % ladder.fights(),
 		26, Style.PAPER, Rect2(0, 118, 1280, 40), 12)
+	if newcomers:
+		var meet := Style.button("Who's there?", Style.HEAVY, 36)
+		meet.pressed.connect(meeting_wanted.emit)
+		_add_buttons([meet])
+		meet.grab_focus()
+		return
 	var again := Style.button("Climb again", Style.HEAVY, 36)
 	again.pressed.connect(new_climb_wanted.emit)
 	var menu := Style.button("Menu", Style.PAPER, 26)
@@ -162,28 +172,15 @@ func _show_champion() -> void:
 	again.grab_focus()
 
 
-## Tells which hidden pets came out, with their faces.
-func _make_welcome() -> PanelContainer:
+## Hints that somebody is about to come out of hiding, but not who.
+func _make_hint() -> PanelContainer:
 	var result := PanelContainer.new()
 	result.add_theme_stylebox_override("panel", Style.box(Style.SUN, 22, 5))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	result.add_child(row)
-	var names: Array[String] = []
-	for pet in newcomers:
-		var face := TextureRect.new()
-		face.texture = pet.portrait
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		face.custom_minimum_size = Vector2(84, 76)
-		row.add_child(face)
-		names.append("%s the %s" % [pet.name, pet.species.to_lower()])
-	var text := Style.label("Out of hiding, and ready to fight:\n%s!" % " and ".join(names), 22)
+	var text := Style.label("Somebody saw you win, and wants to meet you." if newcomers == 1 else
+		"%d others saw you win, and want to meet you." % newcomers, 24)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(text)
+	text.custom_minimum_size.x = 500
+	result.add_child(text)
 	return result
 
 

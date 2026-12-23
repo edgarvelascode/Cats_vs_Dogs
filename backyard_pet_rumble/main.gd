@@ -65,6 +65,10 @@ func show_start() -> void:
 
 
 func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
+	# Somebody may still be waiting, when the player left right after winning.
+	if _newcomers():
+		_welcome(_pick_pets.bind(mode, cup))
+		return
 	var screen := PetSelect.new()
 	screen.mode = mode
 	screen.cup = cup
@@ -96,6 +100,34 @@ func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int
 	_show(screen)
 
 
+## Pets that were unlocked but haven't come out of hiding yet.
+func _newcomers() -> Array[PetData]:
+	return HIDDEN.filter(func(pet: PetData) -> bool:
+		return Ladder.wins_missing(pet.name) == 0 and not Ladder.has_met(pet.name))
+
+
+## Visits the newcomers at home, one after the other, and then goes on.
+func _welcome(then: Callable) -> void:
+	var waiting := _newcomers()
+	if waiting.is_empty():
+		then.call()
+		return
+	var pet := waiting[0]
+	var cup := Ladder.Cup.GRAND if pet.name == Ladder.GRAND_PRIZE else Ladder.Cup.BACKYARD
+	var champion := Ladder.champion(Ladder.FILES[cup])
+	var screen := UnlockScreen.new()
+	screen.newcomer = pet
+	screen.winner = PETS[0]
+	for other in PETS + HIDDEN:
+		if other.name == champion and other != pet:
+			screen.winner = other
+	screen.finished.connect(func() -> void:
+		Ladder.meet(pet.name)
+		_welcome(then))
+	_show(screen)
+	Sound.play_music(Location.MUSIC[Location.home(pet)])
+
+
 ## Goes on with this pet's climb, or starts one.
 func _climb(pet: PetData, cup: Ladder.Cup, difficulty: int) -> void:
 	var ladder := Ladder.new(pet, PETS, BANDIT, cup, HIDDEN)
@@ -108,11 +140,8 @@ func _show_ladder(ladder: Ladder, just_won := false) -> void:
 	var screen := LadderScreen.new()
 	screen.ladder = ladder
 	screen.just_won = just_won
-	if just_won and ladder.is_finished():
-		screen.newcomers.assign(HIDDEN.filter(func(pet: PetData) -> bool:
-			if ladder.cup == Ladder.Cup.GRAND:
-				return pet.name == Ladder.GRAND_PRIZE and Ladder.wins(ladder.file) == 1
-			return Ladder.WINS_NEEDED.get(pet.name, 0) == Ladder.wins()))
+	screen.newcomers = _newcomers().size()
+	screen.meeting_wanted.connect(_welcome.bind(_show_ladder.bind(ladder)))
 	screen.menu_wanted.connect(show_start)
 	screen.fight_wanted.connect(_start_ladder_fight.bind(ladder))
 	screen.new_climb_wanted.connect(func() -> void:

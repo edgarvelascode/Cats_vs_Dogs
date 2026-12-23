@@ -100,8 +100,7 @@ func _make_grid() -> GridContainer:
 		var card := Style.card(CARD, 18)
 		_fill(card, _fighters[i], _fighters[i].name)
 		if Ladder.wins_missing(_fighters[i].name):
-			(card.get_node("Picture") as TextureRect).modulate = Color(0.12, 0.08, 0.16)
-			(card.get_node("Title") as Label).text = "Locked"
+			card.visible = false # Nothing gives away that somebody is missing.
 		card.pressed.connect(_choose_pet.bind(i))
 		grid.add_child(card)
 		_cards.append(card)
@@ -199,14 +198,6 @@ func _choose_surprise() -> void:
 
 
 func _choose_pet(index: int) -> void:
-	var id := _fighters[index].name
-	var missing := Ladder.wins_missing(id)
-	if missing:
-		_about.text = "Something golden is hiding here.\nWin the Grand Rumble to meet it."
-		if id != Ladder.GRAND_PRIZE:
-			_about.text = "Someone is hiding here.\nWin %s with any pet to let them out." % (
-				"a Backyard Cup" if missing == 1 else "%d Backyard Cups" % missing)
-		return
 	chosen[_side] = index
 	_refresh()
 
@@ -236,7 +227,7 @@ func _show_progress(ladder: Ladder) -> void:
 	elif ladder.collar == Ladder.Collar.SILVER:
 		_progress.text = "Win without a loss for the gold collar"
 	elif cup == Ladder.Cup.GRAND:
-		_progress.text = "Everyone in the game, and something golden at the end"
+		_progress.text = "Everyone in the yard, and something golden at the end"
 	else:
 		_progress.text = "Five pets, then the boss of the backyard"
 

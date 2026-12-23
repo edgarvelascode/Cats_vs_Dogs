@@ -81,6 +81,9 @@ enum Finisher {
 ## Said instead when meeting the pet's set rival.
 @export var rival_line := ""
 @export var win_line := ""
+## Only for hidden pets: the talk when they come out of hiding. The pet that
+## won speaks first, then they take turns.
+@export var unlock_lines: Array[String] = []
 ## What happens after this pet wins the tournament.
 @export_multiline var ending := ""
 @export var entrance := Entrance.WALK

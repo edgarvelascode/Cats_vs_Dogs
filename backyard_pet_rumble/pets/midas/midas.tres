@@ -124,6 +124,7 @@ nickname = "The Last One Standing"
 intro_lines = Array[String](["I have been beaten before. It didn't take.", "Bow. Or don't. You'll be lying down soon.", "Every feather is real gold. Hands off."])
 rival_line = "I was a legend before your egg was laid."
 win_line = "Ashes to ashes. Not mine, though."
+unlock_lines = Array[String](["Twelve fights, and all I get is a cracked egg?", "Careful. That egg is me.", "But I just beat you!", "You did. Nobody ever has. It was so refreshing that I burst into flames.", "So what happens now?", "Now I rise, I shine, and I fight on your side. Try not to stare at the gold."])
 ending = "Midas put the collar on, admired it for a while and then burst into flames out of habit. The next morning a very small, very cross chick was sitting in the ashes, already wearing it. It has asked everyone to start again from fight one."
 entrance = 4
 finisher_title = "Second Place Statue"

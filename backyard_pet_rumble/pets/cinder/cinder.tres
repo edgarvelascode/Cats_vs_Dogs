@@ -124,6 +124,7 @@ nickname = "The Smoke Alarm"
 intro_lines = Array[String](["I had a nap. It lasted a thousand years.", "That collar is shiny. I collect shiny.", "I don't bark. I don't bite. I barbecue."])
 rival_line = "You're real too? Great. There goes my storybook."
 win_line = "Medium rare. Perfect."
+unlock_lines = Array[String](["Something in here is snoring. And smoking.", "Five more minutes. Or five more centuries.", "You're a dragon!", "And you're standing on my spoon collection. Name's Cinder. Mind the tail.", "Sorry. I only came to show off my cup.", "A shiny cup? Now I'm awake. Put me in the next fight. I'm starving."])
 ending = "Cinder dragged the collar home to the hoard: nine spoons, a hubcap, half a trophy and a very worried garden gnome. Then the whole yard came by with marshmallows. It was the first time anyone had ever knocked."
 entrance = 4
 finisher_title = "Into the Hoard"

@@ -123,6 +123,7 @@ nickname = "The Last Big Thing"
 intro_lines = Array[String](["Sixty-six million years. Still not over it.", "My arms are short. So is my temper.", "You call that a bite? Aw. Hold still."])
 rival_line = "Horn, wings, who cares. I was here first."
 win_line = "Extinct. How does it feel?"
+unlock_lines = Array[String](["Why is the ground shaking?", "That's me. I'm tiptoeing.", "A T. rex? You're supposed to be extinct!", "I was taking a break. The name is Tiny. Go on, laugh. I dare you.", "Nobody's laughing. High five?", "Very funny. With these arms? Now I'm definitely joining in."])
 ending = "Tiny won everything, and then nobody could work out how to get the collar on, least of all Tiny. In the end the whole yard helped with the buckle. It took an hour. Nobody has mentioned the arms since."
 entrance = 0
 finisher_title = "Fossilized"

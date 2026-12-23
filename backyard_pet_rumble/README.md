@@ -8,8 +8,9 @@ pets, and a map unless it is a tournament, which goes to each rival's home.
 There are two tournaments. The Backyard Cup has six fights and ends with Bandit
 the raccoon. Each win lets somebody out of hiding: Bandit and Twinkle the unicorn
 after the first, Cinder the dragon after the second and Tiny the T. rex after the
-third. The Grand Rumble is a climb of 16 fights against everyone in the game.
-Winning it unlocks its last rival, Midas the golden phoenix.
+third. The Grand Rumble is a climb of 12 fights: everyone in the yard, then Midas
+the golden phoenix, who is unlocked by winning. Until then the game shows nothing of
+a hidden pet. Each one comes out in a scene at its own home (`ui/unlock_screen.gd`).
 
 Open this folder in Godot 4.8 or newer and press F5.
 
