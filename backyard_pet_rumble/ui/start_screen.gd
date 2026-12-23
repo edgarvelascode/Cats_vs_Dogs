@@ -1,0 +1,279 @@
+class_name StartScreen
+extends CanvasLayer
+## The first thing the player sees: two pets squaring up in the ring at
+## sundown, then a tile for every way to play.
+
+signal tournament_chosen(cup: Ladder.Cup)
+signal single_chosen
+signal duel_chosen
+signal friends_chosen
+signal training_chosen
+
+const CUP_PICTURES: Array[Texture2D] = [
+	preload("res://art/modes/tournament.png"), preload("res://art/modes/grand.png"),
+]
+const MODES: Array[Array] = [
+	["tournament", "Tournament", "Climb to the top of the backyard", Color("ffb84a")],
+	["fight", "Single fight", "You against one rival, wherever you like", Color("ff8a8a")],
+	["duel", "2 players", "Two people, one screen", Color("8ab8ff")],
+	["friends", "Friends cup", "A knockout cup for up to eight", Color("8fdc9a")],
+	["training", "Training", "Learn the moves with nothing to lose", Color("e0a8f0")],
+	["settings", "Settings", "Music, sounds and credits", Color("c8d0e4")],
+]
+const TILE := Vector2(188, 186)
+## Where the two pets stand, on a page of 1280 x 720.
+const FEET := 474.0
+const APART := 172.0
+## Seconds before the next two pets step into the ring.
+const SHOW_SECONDS := 7.0
+
+## The title only waits for a tap once.
+static var _has_started := false
+
+## Pets that can turn up in the ring.
+var pets: Array[PetData] = []
+
+var _page: Control
+var _title: Control
+var _prompt: Label
+var _hint: Label
+var _tiles: Control
+var _effects: Effects
+var _actors: Array[Fighter] = []
+var _rigs: Array[PetRig] = []
+var _clock := 0.0
+var _show_age := 0.0
+var _is_picking_cup := false
+
+
+func _ready() -> void:
+	add_child(Style.backdrop(preload("res://art/start.jpg")))
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	_page = Control.new()
+	_page.custom_minimum_size = Vector2(1280, 720)
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(_page)
+	_effects = Effects.new()
+	_effects.z_index = 0 # Settings open on top.
+	_page.add_child(_effects)
+	_bring_on_pets()
+	_title = _make_title()
+	_page.add_child(_title)
+	_hint = Style.label("", 24, Style.PAPER, 12)
+	_hint.position = Vector2(0, 680)
+	_hint.size = Vector2(1280, 36)
+	_page.add_child(_hint)
+	if _has_started:
+		_show_modes()
+	else:
+		_prompt = Style.label("Tap or press any key", 42, Style.PAPER, 16)
+		_prompt.position = Vector2(0, 580)
+		_prompt.size = Vector2(1280, 60)
+		_page.add_child(_prompt)
+		_drop_title()
+
+
+func _input(event: InputEvent) -> void:
+	if _has_started:
+		return
+	var pressed := event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton or event is InputEventScreenTouch
+	if pressed and event.is_pressed() and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		_start()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _is_picking_cup:
+		get_viewport().set_input_as_handled()
+		_show_modes()
+
+
+## The phone's back button. Returns false when there is nowhere left to go.
+func go_back() -> bool:
+	if _is_picking_cup:
+		_show_modes()
+		return true
+	return false
+
+
+func _start() -> void:
+	_has_started = true
+	_prompt.queue_free()
+	_prompt = null
+	Sound.play(preload("res://sounds/bell.wav"), 1.0, -4.0)
+	_rush()
+	_show_modes()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	_show_age += delta
+	if _prompt:
+		_prompt.modulate.a = 0.65 + 0.35 * sin(_clock * 4.0)
+	_title.rotation = sin(_clock * 1.3) * 0.008
+	if _show_age > SHOW_SECONDS:
+		_bring_on_pets()
+	for i in 2:
+		_act(i)
+		_rigs[i].show_fighter(_actors[i], 0.0, 0.0, delta)
+	# Whatever each pet is made of comes off it now and then.
+	if randf() < delta * 7.0:
+		var i := randi() % 2
+		_effects.add_element(_actors[i].pet.element, _rigs[i].spot_around_body(), 0.6)
+
+
+## Two pets walk on, glare at each other, and one of them shows off.
+func _bring_on_pets() -> void:
+	for rig in _rigs:
+		rig.queue_free()
+	_rigs.clear()
+	_actors.clear()
+	_show_age = 0.0
+	var pair := pets.duplicate()
+	pair.shuffle()
+	for i in 2:
+		var actor := Fighter.new(pair[i])
+		actor.facing = 1 if i == 0 else -1
+		_actors.append(actor)
+		var rig: PetRig = pair[i].rig.instantiate()
+		rig.scale = Vector2.ONE * 0.72
+		_page.add_child(rig)
+		_page.move_child(rig, 0)
+		_rigs.append(rig)
+		_act(i)
+
+
+func _act(index: int) -> void:
+	var actor := _actors[index]
+	var way := actor.facing
+	var come := clampf(_show_age / 0.9, 0.0, 1.0)
+	var leave := clampf((_show_age - SHOW_SECONDS + 0.7) / 0.7, 0.0, 1.0)
+	_rigs[index].position = Vector2(640.0 - way * (APART + 560.0 * (1.0 - come) + 560.0 * leave), FEET)
+	_rigs[index].modulate.a = minf(come * 2.0, 2.0 - leave * 2.0)
+	# They take turns, a little apart.
+	var turn := _show_age - 2.0 - index * 1.9
+	if come < 1.0:
+		actor.act_out(Fighter.State.DASH, MoveData.Motion.BITE, 0.0, 2.0 * way)
+	elif leave > 0.0:
+		actor.act_out(Fighter.State.DASH, MoveData.Motion.BITE, 0.0, -2.0 * way)
+	elif turn > 0.0 and turn < 0.35:
+		actor.act_out(Fighter.State.WINDUP, actor.pet.special_1.motion)
+		actor.move.windup = 20
+		actor.frames = int(20.0 * (1.0 - turn / 0.35))
+	elif turn > 0.35 and turn < 0.85:
+		if actor.state == Fighter.State.WINDUP:
+			_effects.add_element(actor.pet.element, _rigs[index].position + Vector2(way * 90.0, -90.0), 1.0, 7)
+		actor.act_out(Fighter.State.RECOVER, actor.pet.special_1.motion)
+		actor.move.recovery = 100
+		actor.frames = 100
+	else:
+		actor.act_out(Fighter.State.READY)
+
+
+func _rush() -> void:
+	_show_age = maxf(_show_age, 1.95) if _show_age < 4.0 else _show_age
+	_effects.add("ring", Vector2(640, 380), Style.SUN, 1.6, 0.5)
+
+
+## The name of the game on a plank, with a paw print for good measure.
+func _make_title() -> Control:
+	var result := Control.new()
+	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result.size = Vector2(1280, 220)
+	result.pivot_offset = Vector2(640, 0)
+	var top := Style.label("Backyard", 62, Style.PAPER, 22)
+	top.position = Vector2(0, 6)
+	top.size = Vector2(1280, 70)
+	top.rotation = -0.03
+	top.pivot_offset = Vector2(640, 35)
+	var main := Style.label("Pet Rumble", 128, Style.SUN, 38)
+	main.position = Vector2(0, 50)
+	main.size = Vector2(1280, 140)
+	main.add_theme_color_override("font_shadow_color", Style.HEAVY)
+	main.add_theme_constant_override("shadow_offset_x", 0)
+	main.add_theme_constant_override("shadow_offset_y", 11)
+	main.add_theme_constant_override("shadow_outline_size", 38)
+	result.add_child(main)
+	result.add_child(top)
+	return result
+
+
+func _drop_title() -> void:
+	_title.position.y = -260.0
+	var drop := create_tween()
+	drop.tween_property(_title, "position:y", 0.0, 0.9).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT).set_delay(0.2)
+
+
+func _show_modes() -> void:
+	_is_picking_cup = false
+	_clear_tiles()
+	var actions: Array[Callable] = [
+		_show_cups, single_chosen.emit, duel_chosen.emit, friends_chosen.emit, training_chosen.emit, _show_settings,
+	]
+	var step := TILE.x + 18.0
+	for i in MODES.size():
+		var mode: Array = MODES[i]
+		var x := 640.0 + (i - (MODES.size() - 1) / 2.0) * step - TILE.x / 2.0
+		_add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], Rect2(x, 490, TILE.x, TILE.y), i, actions[i])
+
+
+func _show_cups() -> void:
+	_is_picking_cup = true
+	_clear_tiles()
+	var notes: Array[String] = [
+		"Five pets and the boss. Every win brings somebody new out of hiding.",
+		"Every fighter in the game, one after the other. Legend says the last one is made of gold.",
+	]
+	for i in 2:
+		_add_tile(CUP_PICTURES[i], "%s: %d fights" % [Ladder.NAMES[i], Ladder.FIGHTS[i]], notes[i],
+			[Color("ffb84a"), Color("ffe07a")][i], Rect2(150 + i * 400, 490, 380, TILE.y), i, tournament_chosen.emit.bind(i))
+	var back := Style.button("Back", Style.PAPER, 28)
+	back.position = Vector2(958, 554)
+	back.pressed.connect(_show_modes)
+	_tiles.add_child(back)
+
+
+func _clear_tiles() -> void:
+	if _tiles:
+		_tiles.queue_free()
+	_hint.text = ""
+	_tiles = Control.new()
+	_tiles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(_tiles)
+
+
+## A big button that hops into place and grows a little when it is the one.
+func _add_tile(picture: Texture2D, title: String, note: String, color: Color, area: Rect2, index: int, action: Callable) -> void:
+	var tile := Style.card(area.size, 25)
+	Style.mark(tile, false, color)
+	(tile.get_node("Picture") as TextureRect).texture = picture
+	(tile.get_node("Title") as Label).text = title
+	tile.position = area.position
+	tile.size = area.size
+	tile.pivot_offset = area.size / 2.0
+	_tiles.add_child(tile)
+	tile.pressed.connect(func() -> void:
+		Sound.play(preload("res://sounds/smack.wav"), 1.2, -4.0)
+		action.call())
+	tile.focus_entered.connect(func() -> void:
+		_hint.text = note
+		tile.z_index = 1
+		create_tween().tween_property(tile, "scale", Vector2.ONE * 1.07, 0.1))
+	tile.focus_exited.connect(func() -> void:
+		tile.z_index = 0
+		create_tween().tween_property(tile, "scale", Vector2.ONE, 0.1))
+	tile.mouse_entered.connect(tile.grab_focus)
+	tile.position.y += 300.0
+	var hop := tile.create_tween()
+	hop.tween_property(tile, "position:y", area.position.y, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(index * 0.05)
+	if index == 0:
+		tile.grab_focus()
+
+
+func _show_settings() -> void:
+	var page := SettingsPanel.new()
+	page.closed.connect(func() -> void: (_tiles.get_child(MODES.size() - 1) as Button).grab_focus())
+	add_child(page)

@@ -1,22 +1,21 @@
 class_name Ladder
 extends RefCounted
-## One pet's climb through the tournament: eight fights, from five warm-ups to
-## the set rival, the reigning Top Dog and Bandit the raccoon. Progress is saved
-## after every fight, separately for each pet.
+## One pet's climb through a tournament. There are two: the Backyard Cup, with
+## six fights, and the Grand Rumble against everyone in the game. Progress is
+## saved after every fight, separately for each pet and each tournament.
 
+enum Cup { BACKYARD, GRAND }
 enum Collar { NONE, SILVER, GOLD }
 
-const FIGHTS := 8
-const TITLES: Array[String] = [
-	"Fight 1", "Fight 2", "Fight 3", "Fight 4", "Fight 5", "The rival", "Top Dog", "The boss",
-]
-## Computer level of each fight: 0 is Easy, 1 is Normal and 2 is Hard.
-const LEVELS: Array[float] = [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]
-## Added to all eight when the player picks Normal or Hard in the menu.
+const NAMES: Array[String] = ["Backyard Cup", "Grand Rumble"]
+const FIGHTS: Array[int] = [6, 16]
+const FILES: Array[String] = ["user://tournament.cfg", "user://grand_rumble.cfg"]
+## Added to the level of every fight when the player picks Normal or Hard. The
+## first fight is always the easiest, and the last is one level up from there.
 const HARDER := 0.4
 ## Bandit's twin, who takes over as the boss when Bandit does the climbing.
 const TWIN := "Rascal"
-## The pet waiting in fight 6.
+## The pet waiting just before the finish.
 const RIVALS := {
 	"Biscuit": "Marmalade", "Marmalade": "Biscuit",
 	"Monty": "Peanut", "Peanut": "Monty",
@@ -26,14 +25,17 @@ const RIVALS := {
 	"Matilda": "Petunia", "Petunia": "Matilda",
 }
 
-## Tournaments to win, with any pets, before these can be played. Rivals never
-## include the legends, so meeting one stays a surprise.
+## Backyard Cups to win, with any pets, before these can be played.
 const WINS_NEEDED := { "Bandit": 1, "Twinkle": 1, "Cinder": 2, "Tiny": 3 }
-const LEGENDS: Array[String] = ["Twinkle", "Cinder", "Tiny"]
+## Waits at the end of the Grand Rumble, and joins whoever wins it.
+const GRAND_PRIZE := "Midas"
+## They have no set rival. Meeting each other is special enough.
+const LEGENDS: Array[String] = ["Twinkle", "Cinder", "Tiny", GRAND_PRIZE]
 ## Where the file keeps what belongs to no single pet.
 const EVERYONE := "Everyone"
 
 var pet: PetData
+var cup := Cup.BACKYARD
 var rivals: Array[PetData] = []
 ## How many rivals are beaten, which is also the index of the next one.
 var step := 0
@@ -42,40 +44,69 @@ var losses := 0
 var collar := Collar.NONE
 ## A ComputerPlayer.Level chosen in the menu.
 var difficulty := 0
-var file := "user://tournament.cfg"
+var file := ""
 
 var _pets: Array[PetData]
 var _boss: PetData
+var _legends: Array[PetData]
 ## Who Bandit robbed, and which of the two specials went missing.
 var _robbed := 0
 var _robbed_second := false
 
 
-func _init(climber: PetData, pets: Array[PetData], boss: PetData) -> void:
+## `legends` are only needed for the Grand Rumble. The boss can be among them.
+func _init(climber: PetData, pets: Array[PetData], boss: PetData, which := Cup.BACKYARD, legends: Array[PetData] = []) -> void:
 	pet = climber
+	cup = which
+	file = FILES[cup]
 	_pets = pets
 	_boss = boss
+	_legends = legends.filter(func(other: PetData) -> bool: return other != boss)
 	start_over()
 
 
 func start_over() -> void:
 	step = 0
 	losses = 0
-	rivals.clear()
-	var others := _pets.filter(func(other: PetData) -> bool:
-		return other != pet and other.name != RIVALS.get(pet.name, ""))
-	others.shuffle()
-	for i in 6:
-		rivals.append(others[i])
-	# Bandit and the legends have no old rival, so a seventh pet waits there.
-	rivals.insert(5, _find(RIVALS[pet.name]) if pet.name in RIVALS else others[6])
-	_robbed = randi_range(0, 6)
 	_robbed_second = randf() < 0.5
-	rivals.append(_bandit())
+	var old_rival := _find(RIVALS.get(pet.name, ""))
+	rivals = _pets.filter(func(other: PetData) -> bool: return other != pet and other != old_rival)
+	rivals.shuffle()
+	if cup == Cup.BACKYARD:
+		# Three warm-ups, the rival, the reigning Top Dog and Bandit. Without
+		# an old rival, one more pet waits there.
+		rivals.resize(4 if old_rival else 5)
+		if old_rival:
+			rivals.insert(3, old_rival)
+		_robbed = randi() % rivals.size()
+		rivals.append(_bandit())
+		return
+	if old_rival:
+		rivals.append(old_rival)
+	_robbed = randi() % rivals.size()
+	var others := _legends.filter(func(other: PetData) -> bool: return other != pet and other.name != GRAND_PRIZE)
+	others.shuffle()
+	if pet.name == GRAND_PRIZE:
+		# Nobody is left above Midas, so Bandit wants the collar back.
+		rivals.append_array(others)
+		rivals.append(_bandit())
+		return
+	if pet.name != _boss.name:
+		rivals.append(_bandit())
+	rivals.append_array(others)
+	rivals.append_array(_legends.filter(func(other: PetData) -> bool: return other.name == GRAND_PRIZE))
+
+
+func fights() -> int:
+	return FIGHTS[cup]
 
 
 func is_finished() -> bool:
-	return step >= FIGHTS
+	return step >= fights()
+
+
+func is_final() -> bool:
+	return step == fights() - 1
 
 
 func rival() -> PetData:
@@ -83,7 +114,20 @@ func rival() -> PetData:
 
 
 func level() -> float:
-	return LEVELS[step] + HARDER * difficulty
+	return step / float(fights() - 1) + HARDER * difficulty
+
+
+## Who the next rival is to the climbing pet.
+func note() -> String:
+	if rival().name == GRAND_PRIZE:
+		return "Nobody has ever beaten this one"
+	if rival().name in [_boss.name, TWIN]:
+		return "The boss of the backyard"
+	if rival().name == RIVALS.get(pet.name):
+		return "%s's old rival" % pet.name
+	if cup == Cup.BACKYARD and step == 4:
+		return "The reigning Top Dog"
+	return "The %s" % rival().species.to_lower()
 
 
 ## Call this after each match. A loss costs nothing but the gold collar.
@@ -109,7 +153,7 @@ func _count_win() -> void:
 func save_progress() -> void:
 	var saved := ConfigFile.new()
 	saved.load(file) # Fails the first time, when there is nothing to keep.
-	var names := rivals.slice(0, 7).map(func(other: PetData) -> String: return other.name)
+	var names := rivals.map(func(other: PetData) -> String: return other.name)
 	saved.set_value(pet.name, "rivals", names)
 	saved.set_value(pet.name, "step", step)
 	saved.set_value(pet.name, "losses", losses)
@@ -124,23 +168,26 @@ func load_progress() -> void:
 	if saved.load(file) != OK or not saved.has_section(pet.name):
 		return
 	collar = saved.get_value(pet.name, "collar", Collar.NONE)
+	var names: Array = saved.get_value(pet.name, "rivals", [])
 	var known: Array[PetData] = []
-	for id: String in saved.get_value(pet.name, "rivals", []):
-		var other := _find(id)
+	for id: String in names:
+		var other := _boss if id in [_boss.name, TWIN] else _find(id)
 		if other:
 			known.append(other)
-	if known.size() != 7:
-		return # Saved by a version with other pets. Start a new climb.
-	step = clampi(saved.get_value(pet.name, "step", 0), 0, FIGHTS)
+	var boss_at := known.find(_boss)
+	if known.size() != fights():
+		return # Saved by a version with other pets or fights. Start a new climb.
+	step = clampi(saved.get_value(pet.name, "step", 0), 0, fights())
 	losses = saved.get_value(pet.name, "losses", 0)
-	_robbed = clampi(saved.get_value(pet.name, "robbed", 0), 0, 6)
-	_robbed_second = saved.get_value(pet.name, "robbed_second", false)
 	rivals = known
-	rivals.append(_bandit())
+	if boss_at > 0:
+		_robbed = clampi(saved.get_value(pet.name, "robbed", 0), 0, boss_at - 1)
+		_robbed_second = saved.get_value(pet.name, "robbed_second", false)
+		rivals[boss_at] = _bandit()
 
 
-## Finished climbs, over all pets.
-static func wins(from := "user://tournament.cfg") -> int:
+## Finished climbs in one tournament, over all pets.
+static func wins(from := FILES[Cup.BACKYARD]) -> int:
 	var saved := ConfigFile.new()
 	if saved.load(from) != OK:
 		return 0
@@ -154,19 +201,22 @@ static func wins(from := "user://tournament.cfg") -> int:
 	return collars
 
 
-## How many more climbs it takes before this pet can be played.
-static func wins_missing(id: String, from := "user://tournament.cfg") -> int:
-	return maxi(0, WINS_NEEDED.get(id, 0) - wins(from))
+## How many more climbs it takes before this pet can be played. Midas asks for
+## a Grand Rumble, the others for Backyard Cups.
+static func wins_missing(id: String, files := FILES) -> int:
+	if id == GRAND_PRIZE:
+		return maxi(0, 1 - wins(files[Cup.GRAND]))
+	return maxi(0, WINS_NEEDED.get(id, 0) - wins(files[Cup.BACKYARD]))
 
 
 func _find(id: String) -> PetData:
-	for other in _pets:
+	for other: PetData in _pets + _legends:
 		if other.name == id:
 			return other
 	return null
 
 
-## The boss, with a special stolen from one of the seven pets before.
+## The boss, with a special stolen from one of the pets before.
 func _bandit() -> PetData:
 	var result := steal(_boss, rivals[_robbed], _robbed_second)
 	if pet.name == _boss.name:

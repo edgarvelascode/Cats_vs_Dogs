@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1sod3ny61ds3"
-path="res://.godot/imported/horseshoe.png-9dff4d2f68621b901db062010a639d7f.ctex"
+uid="uid://cq5bko0xyhet7"
+path="res://.godot/imported/friends.png-22d0f1fea42d55f786f916f7abb07f2b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/twinkle/horseshoe.png"
-dest_files=["res://.godot/imported/horseshoe.png-9dff4d2f68621b901db062010a639d7f.ctex"]
+source_file="res://art/modes/friends.png"
+dest_files=["res://.godot/imported/friends.png-22d0f1fea42d55f786f916f7abb07f2b.ctex"]
 
 [params]
 

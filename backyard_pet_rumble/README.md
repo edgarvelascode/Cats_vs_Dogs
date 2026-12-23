@@ -1,11 +1,15 @@
 # Backyard Pet Rumble
 
 A one-on-one pet fighting game for PC and phones, grown out of Cats vs Dogs.
-Pick one of 12 pets for a single fight, a fight between two people, a cup for
-4 or 8, or the tournament: a climb of eight fights that ends with Bandit the
-raccoon. Every tournament win lets somebody out of hiding: Bandit and Twinkle the
-unicorn after the first, Cinder the dragon after the second and Tiny the T. rex
-after the third. Practice teaches the moves.
+The start screen has a tile for each way to play: a tournament, a single fight, a
+fight between two people, a cup for 4 or 8, and training. Then you pick from 12
+pets, and a map unless it is a tournament, which goes to each rival's home.
+
+There are two tournaments. The Backyard Cup has six fights and ends with Bandit
+the raccoon. Each win lets somebody out of hiding: Bandit and Twinkle the unicorn
+after the first, Cinder the dragon after the second and Tiny the T. rex after the
+third. The Grand Rumble is a climb of 16 fights against everyone in the game.
+Winning it unlocks its last rival, Midas the golden phoenix.
 
 Open this folder in Godot 4.8 or newer and press F5.
 
@@ -32,13 +36,13 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 ## Where things are
 
 - `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
-  `ladder.gd` holds the tournament: who waits on each post, how hard they fight, which wins unlock whom and what is saved.
+  `ladder.gd` holds both tournaments: who waits on each post, how hard they fight, which wins unlock whom and what is saved.
   `bracket.gd` holds the friends cup.
 - `pets/` has one folder per pet. Edit a pet's `.tres` file in Godot to tune its life, speed and attacks, or to change what it says.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
 - `fight/` shows a fight: movement, effects and sound, plus the introductions, entrances, finishers and practice lessons.
   `location.gd` lists the places to fight in: a home for every pet (`art/homes/`), where its ladder fight takes place, and four shared ones.
-- `ui/` has the menu, the tournament ladder, the friends cup, settings, life bars and touch buttons.
+- `ui/` has the start screen, picking pets (`pet_select.gd`) and maps (`place_select.gd`), the tournament ladder, the friends cup, settings, life bars and touch buttons.
   `sound.gd` plays all music and sounds and remembers the settings.
 - `store/` has the big app icon. It stays out of the game itself.
 - `input/controls.gd` lists every key and gamepad button.

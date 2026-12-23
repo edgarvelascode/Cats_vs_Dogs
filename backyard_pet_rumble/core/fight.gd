@@ -36,6 +36,8 @@ const RETURN_FRAMES := 40
 const FLOAT_FRAMES := 170
 ## How close a pet has to step to a trap to set it off.
 const TRAP_REACH := 11.0
+## How far a phoenix's return pushes the other pet.
+const REBORN_PUSH := 34.0
 const CLOUD_REACH := 17.0
 ## Frames before something on the ground becomes dangerous.
 const TRAP_DELAY := 18
@@ -52,6 +54,8 @@ class Toss:
 	var direction := 1
 	var age := 0
 	var spent := false
+	## Which throw it was, for moves with several pictures.
+	var number := 0
 	## Already hit someone on this leg of a boomerang's trip.
 	var has_hit := false
 	var slices_left := 0
@@ -225,6 +229,8 @@ func throw(owner: Fighter, move: MoveData) -> void:
 		toss.move = move
 		toss.direction = owner.facing
 		toss.slices_left = 1 if move.slices else 0
+		toss.number = owner.throws
+		owner.throws += 1
 		var trail := 0.0 if move.spread > 0.0 else i * 7.0
 		toss.x = owner.x + owner.facing * (Fighter.BODY / 2.0 - trail)
 		toss.y = owner.y + TOSS_HEIGHT
@@ -354,6 +360,10 @@ func _apply_hits() -> void:
 			continue
 		if result == "blocked":
 			freeze = maxi(freeze, 3)
+		elif result == "reborn":
+			freeze = 14
+			tosses.clear()
+			hit.attacker.shove(signf(hit.attacker.x - target.x) * REBORN_PUSH)
 		else:
 			freeze = maxi(freeze, clampi(roundi(move.damage * 0.6), 4, 12))
 		happened.emit(result, target, move)

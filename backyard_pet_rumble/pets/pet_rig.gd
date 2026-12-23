@@ -53,6 +53,9 @@ class Pose:
 
 @onready var _parts: Node2D = $Parts
 
+## Holds the pose it is in, whatever happens.
+var is_frozen := false
+
 var _pose := Pose.new()
 var _phase := 0.0
 var _clock := 0.0
@@ -91,6 +94,8 @@ func bounce(strength: float) -> void:
 
 ## `x` and `y` are in steps and may lie between two frames of the fight.
 func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
+	if is_frozen:
+		return
 	_clock += delta
 	var moved := 0.0 if _last_x == INF else (x - _last_x) * fighter.facing * STEP / absf(scale.y)
 	_last_x = x
@@ -273,7 +278,7 @@ func _show_held(fighter: Fighter) -> void:
 		move = fighter.air_move
 	_held.visible = move != null and move.kind == MoveData.Kind.TOSS
 	if _held.visible:
-		_held.texture = move.texture
+		_held.texture = move.picture(fighter.throws)
 		_held.scale = Vector2.ONE * 0.5 * move.size
 		_held.position = _hold_at() + Vector2(-4, -20.0 * move.size)
 		_held.rotation = -0.5

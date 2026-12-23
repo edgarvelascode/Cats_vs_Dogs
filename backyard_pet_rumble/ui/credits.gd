@@ -8,6 +8,8 @@ A game by Edgar
 Grown out of Cats vs Dogs
 
 MUSIC
+Sideways City by Zane Little Music
+Hope Orchestral Battle Music by MintoDog
 Children's March Theme, Buy Something! and Battle RPG Theme by CleytonKauffman
 Wacky Workings by Fupi
 Banana Track by skrjablin
@@ -27,6 +29,7 @@ dinoroki (Petunia), JarredGibb (Petunia)
 h_sylvan (Bandit), foxen10 (Twinkle)
 bevibeldesign (Cinder), NearTheAtmoshphere (Cinder)
 Nerdwizard78 (Tiny), Aegersum (Tiny)
+GrayEpic (Midas), tuxedojeff (Midas)
 
 Music and voices were given to everyone under CC0,
 on OpenGameArt.org and Freesound.org. Thank you!

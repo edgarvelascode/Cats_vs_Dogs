@@ -59,3 +59,50 @@ static func label(text: String, size := 28, color := INK, outline := 0) -> Label
 		result.add_theme_constant_override("outline_size", outline)
 		result.add_theme_color_override("font_outline_color", INK)
 	return result
+
+
+## A button with room for a picture and a name under it.
+static func card(size: Vector2, font_size: int) -> Button:
+	var result := button("", PAPER)
+	result.custom_minimum_size = size
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	picture.offset_bottom = -font_size * 1.6
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result.add_child(picture)
+	var title := label("", font_size)
+	title.name = "Title"
+	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	title.offset_top = -font_size * 1.6
+	title.offset_bottom = -6
+	result.add_child(title)
+	var question := label("?", 170, SUN, 24)
+	question.name = "Question"
+	question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	question.visible = false
+	result.add_child(question)
+	return result
+
+
+## Gives a card a colour, and a thick border when it is the chosen one.
+static func mark(on: Button, picked: bool, fill: Color) -> void:
+	var style := box(SUN if picked else fill, 18, 8 if picked else 4)
+	on.add_theme_stylebox_override("normal", style)
+	on.add_theme_stylebox_override("hover", style)
+
+
+## A picture that covers the whole screen, whatever its shape.
+static func backdrop(texture: Texture2D, tint := Color.WHITE) -> TextureRect:
+	var result := TextureRect.new()
+	result.texture = texture
+	result.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	result.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	result.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result.modulate = tint
+	return result

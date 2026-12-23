@@ -104,10 +104,10 @@ func _show_setup(focus := "") -> void:
 	count.pressed.connect(func() -> void:
 		size = 12 - size
 		_show_setup())
-	var level := Style.button("Computer: %s" % Menu.LEVEL_NAMES[Menu.chosen_level], Style.PAPER, 26)
+	var level := Style.button("Computer: %s" % PetSelect.LEVEL_NAMES[PetSelect.chosen_level], Style.PAPER, 26)
 	level.pressed.connect(func() -> void:
-		Menu.chosen_level = (Menu.chosen_level + 1) % 3
-		level.text = "Computer: %s" % Menu.LEVEL_NAMES[Menu.chosen_level])
+		PetSelect.chosen_level = (PetSelect.chosen_level + 1) % 3
+		level.text = "Computer: %s" % PetSelect.LEVEL_NAMES[PetSelect.chosen_level])
 	var menu := Style.button("Menu", Style.PAPER, 26)
 	menu.pressed.connect(menu_wanted.emit)
 	_add_buttons([start, count, level, menu])
@@ -143,7 +143,7 @@ func _start() -> void:
 			number += 1
 		entrants.append(Bracket.Entrant.new(pets[picks[i]], "Player %d" % number if people[i] else ""))
 	bracket = Bracket.new(entrants)
-	bracket.level = Menu.chosen_level
+	bracket.level = PetSelect.chosen_level
 	_clear()
 	_show_bracket()
 

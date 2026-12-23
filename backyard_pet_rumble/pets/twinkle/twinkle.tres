@@ -6,8 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/twinkle/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/twinkle_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/twinkle_hurt.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/twinkle/charm_clover.png" id="charm_clover_picture"]
+[ext_resource type="Texture2D" path="res://pets/twinkle/charm_heart.png" id="charm_heart_picture"]
+[ext_resource type="Texture2D" path="res://pets/twinkle/charm_moon.png" id="charm_moon_picture"]
 [ext_resource type="Texture2D" path="res://pets/twinkle/cloud.png" id="cloud_picture"]
-[ext_resource type="Texture2D" path="res://pets/twinkle/horseshoe.png" id="horseshoe_picture"]
 [ext_resource type="Texture2D" path="res://pets/twinkle/star.png" id="star_picture"]
 
 [sub_resource type="Resource" id="quick"]
@@ -39,7 +41,7 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="toss"]
 script = ExtResource("move")
-title = "Lucky Horseshoe"
+title = "Rainbow Charms"
 motion = 5
 kind = 1
 damage = 2.9
@@ -48,9 +50,11 @@ recovery = 9
 reach = 60.0
 stun = 10
 push = 1.5
-texture = ExtResource("horseshoe_picture")
+texture = ExtResource("charm_heart_picture")
 flight_speed = 1.45
-spin = 2.0
+spin = 0.45
+size = 1.15
+more_textures = Array[Texture2D]([ExtResource("charm_moon_picture"), ExtResource("charm_clover_picture")])
 
 [sub_resource type="Resource" id="special_1"]
 script = ExtResource("move")

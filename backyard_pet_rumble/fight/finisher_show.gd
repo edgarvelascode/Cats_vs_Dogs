@@ -8,6 +8,7 @@ signal boom(at: Vector2, strength: float)
 ## Moments in the show, as shares of its length.
 const STRIKE := 0.2
 const LANDED := 0.36
+const GOLD: Shader = preload("res://fight/gold.gdshader")
 
 var winner: PetRig
 var loser: PetRig
@@ -21,6 +22,7 @@ var _prop: Sprite2D
 var _has_landed := false
 var _bottom := 0.0
 var _clock := 0.0
+var _gold: ShaderMaterial
 
 
 func start(fight: Fight, rigs: Array[PetRig]) -> void:
@@ -65,6 +67,8 @@ func play(share: float, delta: float) -> void:
 			_drop(ground, fall, share)
 		PetData.Finisher.LAUNCH:
 			_launch(ground, share)
+		PetData.Finisher.GILD:
+			_gild(ground, fall, share)
 		_:
 			_wrap(ground, fall, share)
 
@@ -159,6 +163,41 @@ func _wrap(ground: Vector2, grow: float, share: float) -> void:
 			var up := Vector2(sin(_clock * 2.0) * 26.0 * leave, -820.0 * leave * leave)
 			_prop.position += up
 			loser.position += up
+
+
+## A golden light runs up the rival, which freezes, and a pedestal pushes it up.
+func _gild(ground: Vector2, fall: float, share: float) -> void:
+	if _gold == null:
+		_gold = ShaderMaterial.new()
+		_gold.shader = GOLD
+		var parts := loser.get_node("Parts") as Node2D
+		parts.material = _gold
+		_paint(parts)
+	var rise := smoothstep(LANDED + 0.06, LANDED + 0.22, share)
+	var tall := absf(loser.scale.y)
+	_gold.set_shader_parameter("line", lerpf(ground.y + 20.0, ground.y - 420.0 * tall, fall))
+	if fall > 0.0:
+		suffering.act_out(Fighter.State.WON) # Beaten, but what a pose.
+	if fall >= 1.0:
+		_gold.set_shader_parameter("line", -10000.0) # Gold all over, wherever it goes.
+		loser.is_frozen = true
+	var high := 146.0 * rise
+	_prop.visible = rise > 0.0
+	_prop.scale = Vector2.ONE * 1.1
+	_prop.position = ground + Vector2(0, 6.0 - _bottom_of_prop() * 1.1 + 150.0 * (1.0 - rise))
+	_prop.region_enabled = true
+	# Only the part above the grass shows while it comes up.
+	var shown := _prop.texture.get_height() / 2.0 + _bottom_of_prop() - 136.0 * (1.0 - rise)
+	_prop.region_rect = Rect2(0, 0, _prop.texture.get_width(), shown)
+	_prop.offset.y = (shown - _prop.texture.get_height()) / 2.0
+	loser.position = ground + Vector2(0, -high)
+
+
+func _paint(node: Node) -> void:
+	for child in node.get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).use_parent_material = true
+		_paint(child)
 
 
 ## Distance from the middle of the prop's picture down to where it ends.

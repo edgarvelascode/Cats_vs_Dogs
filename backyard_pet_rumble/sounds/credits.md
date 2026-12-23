@@ -33,6 +33,8 @@ cut short, cleaned up and, for some, shifted in pitch.
 | cinder_hurt | [Beast 9](https://freesound.org/s/676482/) | NearTheAtmoshphere |
 | tiny_attack | [T-rex roar -KingofTheForest](https://freesound.org/s/643747/) | Nerdwizard78 |
 | tiny_hurt | [Monster - deep growl](https://freesound.org/s/344903/) | Aegersum |
+| midas_attack | [Eagle s](https://freesound.org/s/697363/) | GrayEpic |
+| midas_hurt | [hawk](https://freesound.org/s/703013/) | tuxedojeff |
 
 `bell`, `block`, `smack`, `thump` and `whoosh` were made for this game.
 
@@ -42,6 +44,8 @@ All CC0 as well, from OpenGameArt. Volume was evened out.
 
 | File in `music/` | Track | By |
 | --- | --- | --- |
+| start | [Sideways City](https://opengameart.org/content/sideways-city) | Zane Little Music |
+| phoenix | [Hope, orchestral battle music](https://opengameart.org/content/hopeorchestral-battle-music) | MintoDog |
 | menu | [Children's March Theme](https://opengameart.org/content/childrens-march-theme) | CleytonKauffman |
 | ladder | [Buy Something!](https://opengameart.org/content/shop-theme) | CleytonKauffman |
 | fight_1 | [Wacky Workings](https://opengameart.org/content/wacky-workings) | Fupi |

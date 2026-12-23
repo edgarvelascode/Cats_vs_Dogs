@@ -1,0 +1,131 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/midas/midas_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/midas/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/midas_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/midas_hurt.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/midas/feather.png" id="feather_picture"]
+[ext_resource type="Texture2D" path="res://pets/midas/pedestal.png" id="pedestal_picture"]
+[ext_resource type="Texture2D" path="res://pets/midas/sun.png" id="sun_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Peck"
+motion = 0
+kind = 0
+damage = 4.1
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Wing Slash"
+motion = 3
+kind = 0
+damage = 10.0
+windup = 19
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Golden Feather"
+motion = 5
+kind = 1
+damage = 2.8
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("feather_picture")
+flight_speed = 1.7
+spin = 0.0
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Solar Flare"
+motion = 4
+kind = 1
+damage = 3.8
+windup = 16
+recovery = 22
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("sun_picture")
+flight_speed = 1.45
+recharge = 3.6
+shots = 3
+spread = 0.34
+size = 1.15
+spin = 0.8
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Comet Dive"
+motion = 7
+kind = 2
+damage = 8.6
+windup = 12
+recovery = 23
+reach = 36.0
+stun = 26
+push = 13.0
+recharge = 4.6
+leap = 15.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Supernova"
+motion = 8
+kind = 2
+damage = 23.7
+windup = 16
+recovery = 30
+reach = 40.0
+stun = 42
+push = 18.0
+breaks_guard = true
+
+[resource]
+script = ExtResource("pet")
+name = "Midas"
+species = "Golden Phoenix"
+about = "Reborn: once a match, a knocked out Midas bursts back out of the ashes."
+specialty = 16
+life = 83.0
+speed = 27.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(1.0, 0.76, 0.22, 1)
+element = 15
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+nickname = "The Last One Standing"
+intro_lines = Array[String](["I have been beaten before. It didn't take.", "Bow. Or don't. You'll be lying down soon.", "Every feather is real gold. Hands off."])
+rival_line = "I was a legend before your egg was laid."
+win_line = "Ashes to ashes. Not mine, though."
+ending = "Midas put the collar on, admired it for a while and then burst into flames out of habit. The next morning a very small, very cross chick was sitting in the ashes, already wearing it. It has asked everyone to start again from fight one."
+entrance = 4
+finisher_title = "Second Place Statue"
+finisher = 6
+finisher_prop = ExtResource("pedestal_picture")

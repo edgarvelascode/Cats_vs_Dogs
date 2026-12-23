@@ -20,11 +20,13 @@ enum Specialty {
 	MIRROR_HIDE, ## Guarding sends tosses back where they came from.
 	HOT_HEAD, ## Hits 25% harder with less than a third of its life left.
 	BIG_BONES, ## Tosses hurt, but never stun.
+	REBORN, ## Once a match, the first knockout doesn't count.
 }
 
 ## The power that shows in this pet's attacks. It changes looks, not damage.
 enum Element {
 	NONE, LIGHTNING, FIRE, STEEL, WIND, STONE, SOUND, SUNLIGHT, JUNGLE, SHADOW, SAND, WATER, POISON, RAINBOW, AMBER,
+	GOLD,
 }
 
 ## How a pet comes into the yard before the first round.
@@ -38,6 +40,7 @@ enum Finisher {
 	WRAP_STAY, ## The rival ends up packed inside something.
 	WRAP_ROLL, ## The same, and it rolls away.
 	WRAP_FLOAT, ## The same, and it floats away.
+	GILD, ## The rival turns to gold and ends up on a pedestal.
 }
 
 @export var name := ""

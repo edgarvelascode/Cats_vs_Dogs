@@ -28,6 +28,7 @@ var right: PetData
 var computer_level := -1.0
 ## Which tournament fight this is, starting at 1. 0 outside a tournament.
 var ladder_fight := 0
+var is_ladder_final := false
 ## Buttons and words for the end of the match. Set by whoever runs a tournament
 ## between friends.
 var next_button := ""
@@ -255,6 +256,9 @@ func _show_elements(delta: float) -> void:
 			_effects.add("puff", _rigs[i].position + Vector2(randf_range(-40, 40), -6), Color("cfc8e4"), 0.7, 0.4)
 		if (fighter.is_regrowing() or fighter.tucked_frames > 0) and randf() < 0.25:
 			_effects.add("words", spot, Color("8ee06a"), 1.0, 0.5, "+")
+		if pet.element == PetData.Element.GOLD and fighter.state != Fighter.State.KNOCKED_OUT and randf() < 0.5:
+			# Midas never quite stops burning.
+			_effects.add_element(pet.element, spot, 0.9 if fighter.safe_frames else 0.45)
 		if fighter.is_fuming() and randf() < 0.35:
 			_effects.add_element(pet.element, _rigs[i].position + Vector2(randf_range(-45, 45), -150), 0.5)
 		if fighter.state not in [Fighter.State.WINDUP, Fighter.State.LUNGE]:
@@ -264,7 +268,10 @@ func _show_elements(delta: float) -> void:
 		var big := fighter.move == pet.big_move
 		_effects.add_element(pet.element, spot, 1.3 if big else 0.85, 2 if big else 1)
 	for toss in fight.tosses:
-		_effects.add_element(toss.owner.pet.element, _to_screen(toss.x, toss.y), 0.5)
+		var at := _to_screen(toss.x, toss.y)
+		if toss.owner.pet.element == PetData.Element.RAINBOW:
+			_effects.add_rainbow(at, toss.direction * toss.move.flight_speed * PetRig.STEP * 60.0)
+		_effects.add_element(toss.owner.pet.element, at, 0.5)
 	for trap in fight.traps:
 		if trap.move.is_cloud:
 			for i in 3:
@@ -275,7 +282,7 @@ func _show_tosses(delta: float, blend: float) -> void:
 	for toss in fight.tosses:
 		if toss not in _toss_sprites:
 			var sprite := Sprite2D.new()
-			sprite.texture = toss.move.texture
+			sprite.texture = toss.move.picture(toss.number)
 			sprite.scale = Vector2.ONE * 0.34 * toss.move.size
 			sprite.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			add_child(sprite)
@@ -380,6 +387,19 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Dropped the tail!")
 			if what == "guard_broken":
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Guard broken!")
+		"reborn":
+			_effects.add("ring", chest, Color("ffd84a"), 2.2, 0.7)
+			_effects.add("ring", chest, Color.WHITE, 1.3, 0.45)
+			_effects.add("star", chest, Color("ffb02e"), 2.6, 0.45)
+			_effects.add_element(who.pet.element, chest, 2.0, 26)
+			_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 1.4, "Reborn!")
+			_shake = 24.0
+			rig.flash()
+			_play("smack.wav", 0.6)
+			_play_stream(who.pet.attack_sound, 0.8)
+			Sound.duck(1.4)
+			if _crowd:
+				_crowd.cheer(1.0)
 		"mirrored":
 			_effects.add("ring", chest, Color.WHITE, 0.5, 0.25)
 			_effects.add_element(who.pet.element, chest, 0.8, 5)
@@ -443,7 +463,7 @@ func _on_finisher_boom(at: Vector2, _strength: float, pet: PetData) -> void:
 
 func _on_round_started(number: int) -> void:
 	if ladder_fight and number == 1:
-		_banner.text = "Final fight" if ladder_fight == Ladder.FIGHTS else "Fight %d" % ladder_fight
+		_banner.text = "Final fight" if is_ladder_final else "Fight %d" % ladder_fight
 		_play("bell.wav", 1.0, -6.0)
 		return
 	if is_practice:

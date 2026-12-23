@@ -38,6 +38,9 @@ func _init() -> void:
 	_test_every_pet_can_finish_a_match()
 	_test_ladder()
 	_test_ladder_is_remembered()
+	_test_grand_rumble()
+	_test_reborn()
+	_test_charms_take_turns()
 	_test_finishers()
 	_test_practice_goes_on()
 	_test_bandit_climbs()
@@ -397,17 +400,17 @@ func _test_ladder() -> void:
 		var last_level := -1.0
 		var harder := true
 		while not ladder.is_finished():
-			if ladder.step == 5:
-				_check("%s meets the set rival in fight 6" % pet.name, ladder.rival().name == Ladder.RIVALS[pet.name])
+			if ladder.step == 3:
+				_check("%s meets the set rival in fight 4" % pet.name, ladder.rival().name == Ladder.RIVALS[pet.name])
 			harder = harder and ladder.level() > last_level
 			last_level = ladder.level()
 			met.append(ladder.rival().name)
 			ladder.record(true)
-		_check("%s's climb has 8 fights and ends with Bandit" % pet.name, met.size() == 8 and met[-1] == "Bandit")
+		_check("%s's climb has 6 fights and ends with Bandit" % pet.name, met.size() == 6 and met[-1] == "Bandit")
 		var different := {}
 		for id in met:
 			different[id] = true
-		_check("%s meets 8 different rivals" % pet.name, different.size() == 8 and pet.name not in different)
+		_check("%s meets 6 different rivals" % pet.name, different.size() == 6 and pet.name not in different)
 		_check("Each fight is harder than the last", harder)
 		_check("No loss earns a gold collar", ladder.collar == Ladder.Collar.GOLD)
 
@@ -415,10 +418,10 @@ func _test_ladder() -> void:
 	var first := ladder.rival()
 	ladder.record(false)
 	_check("A loss keeps the same rival", ladder.step == 0 and ladder.rival() == first)
-	for i in 7:
+	for i in 5:
 		ladder.record(true)
 	var thief := ladder.rival()
-	var beaten := ladder.rivals.slice(0, 7)
+	var beaten := ladder.rivals.slice(0, 5)
 	_check("Bandit steals a special from a beaten pet", beaten.any(func(pet: PetData) -> bool:
 		return thief.special_1 in [pet.special_1, pet.special_2]))
 	_check("Stealing leaves the original Bandit alone", bandit.special_1 != thief.special_1)
@@ -433,20 +436,102 @@ func _test_ladder_is_remembered() -> void:
 	var pets := _all_pets()
 	var ladder := Ladder.new(_marmalade, pets, _pet("bandit"))
 	ladder.file = file
-	for i in 7:
+	for i in 5:
 		ladder.record(true)
 	ladder.record(false)
 	var again := Ladder.new(_marmalade, pets, _pet("bandit"))
 	again.file = file
 	again.load_progress()
-	_check("The climb goes on where it stopped", again.step == 7 and again.losses == 1)
-	_check("The same rivals wait", again.rivals.slice(0, 7) == ladder.rivals.slice(0, 7))
+	_check("The climb goes on where it stopped", again.step == 5 and again.losses == 1)
+	_check("The same rivals wait", again.rivals.slice(0, 5) == ladder.rivals.slice(0, 5))
 	_check("Bandit keeps the stolen special", again.rival().special_1 == ladder.rival().special_1)
 	var other := Ladder.new(_biscuit, pets, _pet("bandit"))
 	other.file = file
 	other.load_progress()
 	_check("Every pet has a climb of its own", other.step == 0)
+
+	# A climb from when the tournament had eight fights.
+	var old := ConfigFile.new()
+	old.set_value("Echo", "rivals", ["Biscuit", "Monty", "Iggy", "Axel", "Velvet", "Pocket", "Boulder"])
+	old.set_value("Echo", "step", 7)
+	old.set_value("Echo", "collar", Ladder.Collar.GOLD)
+	old.save(file)
+	var moved := Ladder.new(_pet("echo"), pets, _pet("bandit"))
+	moved.file = file
+	moved.load_progress()
+	_check("An old climb starts over but keeps its collar", moved.step == 0 and moved.fights() == 6 and moved.collar == Ladder.Collar.GOLD)
 	DirAccess.remove_absolute(file)
+
+
+func _test_grand_rumble() -> void:
+	var file := "user://test_grand.cfg"
+	DirAccess.remove_absolute(file)
+	var hidden := ([_pet("bandit")] as Array[PetData]) + _legends()
+	var everyone := _all_pets() + hidden
+	for pet in everyone:
+		var ladder := Ladder.new(pet, _all_pets(), _pet("bandit"), Ladder.Cup.GRAND, hidden)
+		var met := {}
+		for rival in ladder.rivals:
+			met[rival.name] = true
+		var missing := everyone.filter(func(other: PetData) -> bool:
+			return other.name != pet.name and other.name not in met)
+		_check("%s meets everyone else in the Grand Rumble" % pet.name, ladder.rivals.size() == 16 and met.size() == 16 and missing.is_empty() and pet.name not in met)
+		_check("%s finds the best one last" % pet.name, ladder.rivals[-1].name == ("Bandit" if pet.name == "Midas" else "Midas"))
+	var ladder := Ladder.new(_biscuit, _all_pets(), _pet("bandit"), Ladder.Cup.GRAND, hidden)
+	ladder.file = file
+	var last_level := -1.0
+	var harder := true
+	for i in 15:
+		harder = harder and ladder.level() > last_level
+		last_level = ladder.level()
+		ladder.record(true)
+	_check("Each fight of the Grand Rumble is harder", harder and ladder.is_final() and is_equal_approx(ladder.level(), 1.0))
+	var again := Ladder.new(_biscuit, _all_pets(), _pet("bandit"), Ladder.Cup.GRAND, hidden)
+	again.file = file
+	again.load_progress()
+	var names := func(pet: PetData) -> String: return pet.name
+	_check("The Grand Rumble goes on where it stopped", again.step == 15 and again.rivals.map(names) == ladder.rivals.map(names))
+	var files: Array[String] = ["user://nothing.cfg", file]
+	_check("Midas hides until the very end", Ladder.wins_missing("Midas", files) == 1)
+	again.record(true)
+	_check("Winning the Grand Rumble unlocks Midas", Ladder.wins_missing("Midas", files) == 0)
+	_check("And nobody else", Ladder.wins_missing("Twinkle", files) == 1 and Ladder.wins_missing("Bandit", files) == 1)
+	files = [file, "user://nothing.cfg"]
+	_check("Backyard Cups don't unlock Midas", Ladder.wins_missing("Midas", files) == 1)
+	DirAccess.remove_absolute(file)
+
+
+func _test_reborn() -> void:
+	var midas := _pet("midas")
+	var fight := _fight(_biscuit, midas, 5.0)
+	var foe := fight.pets[1]
+	foe.life = 1.0
+	fight.connect_hit(fight.pets[0], foe, _biscuit.heavy)
+	fight.step(_press(), _press())
+	_check("Midas comes back from a knockout", fight.phase == Fight.Phase.FIGHTING and foe.life > midas.life * 0.25)
+	var life := foe.life
+	fight.connect_hit(fight.pets[0], foe, _biscuit.heavy)
+	fight.freeze = 0
+	fight.step(_press(), _press())
+	_check("Nothing hurts Midas right after", foe.life == life)
+	for i in 120:
+		fight.step(_press(), _press())
+	_check("The other pet is blown away", fight.pets[0].gap_to(foe) > 20.0)
+	foe.start_round(120.0, -1)
+	foe.life = 1.0
+	fight.connect_hit(fight.pets[0], foe, _biscuit.heavy)
+	fight.freeze = 0
+	fight.step(_press(), _press())
+	_check("It only works once a match", foe.life <= 0.0)
+
+
+func _test_charms_take_turns() -> void:
+	var charms := _pet("twinkle").toss
+	var seen := {}
+	for i in 6:
+		seen[charms.picture(i)] = true
+	_check("Twinkle throws three different charms", seen.size() == 3)
+	_check("Other tosses always look the same", _biscuit.toss.picture(0) == _biscuit.toss.picture(5))
 
 
 ## Ends the round with the right pet knocked out.
@@ -492,7 +577,7 @@ func _test_bandit_climbs() -> void:
 	var bandit := _pet("bandit")
 	var ladder := Ladder.new(bandit, _all_pets(), bandit)
 	var met := ladder.rivals.map(func(pet: PetData) -> String: return pet.name)
-	_check("Bandit's climb has eight rivals", met.size() == 8 and "Bandit" not in met)
+	_check("Bandit's climb has six rivals", met.size() == 6 and "Bandit" not in met)
 	_check("And ends with a twin", met[-1] == Ladder.TWIN)
 
 
@@ -508,24 +593,25 @@ func _test_unlocking() -> void:
 	DirAccess.remove_absolute(file)
 	var ladder := Ladder.new(_biscuit, _all_pets(), _pet("bandit"))
 	ladder.file = file
-	for i in 7:
+	var files: Array[String] = [file, "user://nothing.cfg"]
+	for i in 5:
 		ladder.record(true)
-	_check("Nobody comes out during a climb", Ladder.wins(file) == 0 and Ladder.wins_missing("Bandit", file) == 1)
+	_check("Nobody comes out during a climb", Ladder.wins(file) == 0 and Ladder.wins_missing("Bandit", files) == 1)
 	ladder.record(true)
-	_check("The first win unlocks Bandit and Twinkle", Ladder.wins_missing("Bandit", file) == 0 and Ladder.wins_missing("Twinkle", file) == 0)
-	_check("Cinder and Tiny keep hiding", Ladder.wins_missing("Cinder", file) == 1 and Ladder.wins_missing("Tiny", file) == 2)
+	_check("The first win unlocks Bandit and Twinkle", Ladder.wins_missing("Bandit", files) == 0 and Ladder.wins_missing("Twinkle", files) == 0)
+	_check("Cinder and Tiny keep hiding", Ladder.wins_missing("Cinder", files) == 1 and Ladder.wins_missing("Tiny", files) == 2)
 	ladder.start_over()
 	ladder.save_progress()
 	_check("A new climb keeps them unlocked", Ladder.wins(file) == 1)
-	for i in 8:
+	for i in 6:
 		ladder.record(true)
-	_check("The same pet can win again to unlock Cinder", Ladder.wins_missing("Cinder", file) == 0 and Ladder.wins_missing("Tiny", file) == 1)
+	_check("The same pet can win again to unlock Cinder", Ladder.wins_missing("Cinder", files) == 0 and Ladder.wins_missing("Tiny", files) == 1)
 	var other := Ladder.new(_marmalade, _all_pets(), _pet("bandit"))
 	other.file = file
-	for i in 8:
+	for i in 6:
 		other.record(true)
-	_check("The third win unlocks Tiny", Ladder.wins_missing("Tiny", file) == 0)
-	_check("Everyone else is there from the start", Ladder.wins_missing("Biscuit", "user://nothing.cfg") == 0)
+	_check("The third win unlocks Tiny", Ladder.wins_missing("Tiny", files) == 0)
+	_check("Everyone else is there from the start", Ladder.wins_missing("Biscuit", files) == 0)
 	DirAccess.remove_absolute(file)
 
 	# Saved by a version that didn't count wins yet.
@@ -537,7 +623,7 @@ func _test_unlocking() -> void:
 	_check("Old collars count as wins", Ladder.wins(file) == 2)
 	other = Ladder.new(_marmalade, _all_pets(), _pet("bandit"))
 	other.file = file
-	for i in 8:
+	for i in 6:
 		other.record(true)
 	_check("And the next win adds one", Ladder.wins(file) == 3)
 	DirAccess.remove_absolute(file)
@@ -547,7 +633,7 @@ func _test_legends_climb() -> void:
 	for pet in _legends():
 		var ladder := Ladder.new(pet, _all_pets(), _pet("bandit"))
 		var met := ladder.rivals.map(func(rival: PetData) -> String: return rival.name)
-		_check("%s's climb has eight rivals" % pet.name, met.size() == 8 and met[-1] == "Bandit")
+		_check("%s's climb has six rivals" % pet.name, met.size() == 6 and met[-1] == "Bandit")
 		_check("%s meets no other legend" % pet.name, not met.any(func(id: String) -> bool: return id in Ladder.LEGENDS))
 
 
@@ -634,7 +720,7 @@ func _test_homes() -> void:
 		var seen := {}
 		for rival in ladder.rivals:
 			seen[Location.home(rival)] = true
-		_check("%s climbs through eight different places" % pets[i].name, seen.size() == Ladder.FIGHTS)
+		_check("%s climbs through six different places" % pets[i].name, seen.size() == ladder.fights())
 	for list: Array in [Location.NAMES, Location.FILES, Location.MUSIC, Location.LEDGES]:
 		_check("Every place is complete", list.size() == Location.NIGHT + 1)
 	for place in Location.NAMES.size():

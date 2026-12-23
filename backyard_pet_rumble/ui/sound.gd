@@ -4,12 +4,14 @@ extends Node
 const FILE := "user://settings.cfg"
 const STEPS := 5
 const MUSIC := {
+	"start": "res://music/start.ogg",
 	"menu": "res://music/menu.ogg",
 	"ladder": "res://music/ladder.ogg",
 	"fight_1": "res://music/fight_1.ogg",
 	"fight_2": "res://music/fight_2.ogg",
 	"fight_3": "res://music/fight_3.ogg",
 	"boss": "res://music/boss.ogg",
+	"phoenix": "res://music/phoenix.ogg",
 	"victory": "res://music/victory.ogg",
 }
 

@@ -1,5 +1,6 @@
 extends Node
-## Swaps between the menu, the tournament ladder and the fight.
+## Swaps between the start screen, picking pets and a map, tournaments and
+## fights.
 
 const PETS: Array[PetData] = [
 	preload("res://pets/biscuit/biscuit.tres"),
@@ -16,19 +17,20 @@ const PETS: Array[PetData] = [
 	preload("res://pets/petunia/petunia.tres"),
 ]
 const BANDIT: PetData = preload("res://pets/bandit/bandit.tres")
-## Only playable after enough tournament wins. See Ladder.WINS_NEEDED.
+## Only playable after winning tournaments. See Ladder.wins_missing.
 const HIDDEN: Array[PetData] = [
 	BANDIT,
 	preload("res://pets/twinkle/twinkle.tres"),
 	preload("res://pets/cinder/cinder.tres"),
 	preload("res://pets/tiny/tiny.tres"),
+	preload("res://pets/midas/midas.tres"),
 ]
 
 var _screen: Node
 
 
 func _ready() -> void:
-	show_menu()
+	show_start()
 
 
 ## On a phone, the back button works like Escape, and a fight waits while the
@@ -36,36 +38,67 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if _screen is Menu:
-				get_tree().quit()
+			if _screen is StartScreen:
+				if not (_screen as StartScreen).go_back():
+					get_tree().quit()
 			elif _screen is FightScreen:
 				(_screen as FightScreen).pause()
+			elif _screen.has_method("go_back"):
+				_screen.call_deferred("go_back")
 			else:
-				show_menu.call_deferred()
+				show_start.call_deferred()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			if _screen is FightScreen:
 				(_screen as FightScreen).pause()
 
 
-func show_menu() -> void:
-	var menu := Menu.new()
-	menu.pets = PETS
-	menu.hidden = HIDDEN
-	menu.solo_chosen.connect(func(left: PetData, right: PetData, level: ComputerPlayer.Level) -> void:
-		_start(left, right if right else _surprise(left), level))
-	menu.duel_chosen.connect(func(left: PetData, right: PetData) -> void:
-		_start(left, right if right else _surprise(left), -1))
-	menu.practice_chosen.connect(_practise)
-	menu.friends_chosen.connect(_show_bracket)
-	menu.climb_chosen.connect(_climb)
-	menu.boss = BANDIT
-	_show(menu)
+func show_start() -> void:
+	var screen := StartScreen.new()
+	screen.pets = _playable()
+	screen.tournament_chosen.connect(func(cup: Ladder.Cup) -> void: _pick_pets(PetSelect.Mode.TOURNAMENT, cup))
+	screen.single_chosen.connect(_pick_pets.bind(PetSelect.Mode.SINGLE))
+	screen.duel_chosen.connect(_pick_pets.bind(PetSelect.Mode.DUEL))
+	screen.training_chosen.connect(_pick_pets.bind(PetSelect.Mode.TRAINING))
+	screen.friends_chosen.connect(_show_bracket)
+	_show(screen)
+	Sound.play_music("start")
+
+
+func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
+	var screen := PetSelect.new()
+	screen.mode = mode
+	screen.cup = cup
+	screen.pets = PETS
+	screen.hidden = HIDDEN
+	screen.boss = BANDIT
+	screen.back_wanted.connect(show_start)
+	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
+		if mode == PetSelect.Mode.TOURNAMENT:
+			_climb(left, cup, level)
+		else:
+			_pick_place(mode, left, right, level))
+	_show(screen)
 	Sound.play_music("menu")
 
 
+func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int) -> void:
+	var screen := PlaceSelect.new()
+	screen.rival = right
+	screen.back_wanted.connect(_pick_pets.bind(mode))
+	screen.picked.connect(func(place: int) -> void:
+		var rival := right if right else _surprise(left)
+		if place == Location.RIVALS_HOME:
+			place = Location.home(rival)
+		if mode == PetSelect.Mode.TRAINING:
+			_practise(left, rival, place)
+		else:
+			_start(left, rival, -1 if mode == PetSelect.Mode.DUEL else level, place))
+	_show(screen)
+
+
 ## Goes on with this pet's climb, or starts one.
-func _climb(pet: PetData, difficulty: int) -> void:
-	var ladder := Ladder.new(pet, PETS, BANDIT)
+func _climb(pet: PetData, cup: Ladder.Cup, difficulty: int) -> void:
+	var ladder := Ladder.new(pet, PETS, BANDIT, cup, HIDDEN)
 	ladder.load_progress()
 	ladder.difficulty = difficulty
 	_show_ladder(ladder)
@@ -77,8 +110,10 @@ func _show_ladder(ladder: Ladder, just_won := false) -> void:
 	screen.just_won = just_won
 	if just_won and ladder.is_finished():
 		screen.newcomers.assign(HIDDEN.filter(func(pet: PetData) -> bool:
-			return Ladder.WINS_NEEDED[pet.name] == Ladder.wins()))
-	screen.menu_wanted.connect(show_menu)
+			if ladder.cup == Ladder.Cup.GRAND:
+				return pet.name == Ladder.GRAND_PRIZE and Ladder.wins(ladder.file) == 1
+			return Ladder.WINS_NEEDED.get(pet.name, 0) == Ladder.wins()))
+	screen.menu_wanted.connect(show_start)
 	screen.fight_wanted.connect(_start_ladder_fight.bind(ladder))
 	screen.new_climb_wanted.connect(func() -> void:
 		ladder.start_over()
@@ -94,15 +129,16 @@ func _start_ladder_fight(ladder: Ladder, is_rematch := false) -> void:
 	screen.right = ladder.rival()
 	screen.place = Location.home(ladder.rival())
 	screen.has_introductions = not is_rematch
-	if ladder.step == Ladder.FIGHTS - 1:
+	if ladder.is_final() and ladder.rival().name != Ladder.GRAND_PRIZE:
 		screen.music = "boss"
 	# The crowd grows as the final comes closer.
-	if ladder.step >= 5:
-		screen.watchers = ladder.rivals.slice(0, ladder.step)
+	if ladder.fights() - ladder.step <= 3:
+		screen.watchers = ladder.rivals.slice(maxi(0, ladder.step - 5), ladder.step)
 	screen.computer_level = ladder.level()
 	screen.ladder_fight = ladder.step + 1
+	screen.is_ladder_final = ladder.is_final()
 	screen.match_won.connect(func(winner: int) -> void: ladder.record(winner == 0))
-	screen.menu_wanted.connect(show_menu)
+	screen.menu_wanted.connect(show_start)
 	screen.rematch_wanted.connect(_start_ladder_fight.bind(ladder, true))
 	screen.climb_wanted.connect(_show_ladder.bind(ladder, true))
 	_show(screen)
@@ -118,15 +154,15 @@ func _surprise(pet: PetData) -> PetData:
 
 
 ## `level` is -1 when a second person plays the pet on the right.
-func _start(left: PetData, right: PetData, level: int, is_rematch := false) -> void:
+func _start(left: PetData, right: PetData, level: int, place: int, is_rematch := false) -> void:
 	var screen := FightScreen.new()
 	screen.left = _dressed(left, right)
 	screen.right = _dressed(right, left)
-	screen.place = Menu.place_against(screen.right)
+	screen.place = place
 	screen.has_introductions = not is_rematch
 	screen.computer_level = level
-	screen.menu_wanted.connect(show_menu)
-	screen.rematch_wanted.connect(_start.bind(left, right, level, true))
+	screen.menu_wanted.connect(show_start)
+	screen.rematch_wanted.connect(_start.bind(left, right, level, place, true))
 	_show(screen)
 
 
@@ -137,14 +173,14 @@ func _dressed(pet: PetData, rival: PetData) -> PetData:
 	return Ladder.steal(pet, rival, randf() < 0.5)
 
 
-func _practise(pet: PetData, rival: PetData) -> void:
+func _practise(pet: PetData, rival: PetData, place: int) -> void:
 	var screen := FightScreen.new()
 	screen.left = pet
-	screen.right = rival if rival else _surprise(pet)
+	screen.right = rival
 	screen.computer_level = 0.0
 	screen.is_practice = true
-	screen.place = Menu.place_against(screen.right)
-	screen.menu_wanted.connect(show_menu)
+	screen.place = place
+	screen.menu_wanted.connect(show_start)
 	_show(screen)
 
 
@@ -152,7 +188,7 @@ func _show_bracket(bracket: Bracket = null) -> void:
 	var screen := BracketScreen.new()
 	screen.pets = _playable()
 	screen.bracket = bracket
-	screen.menu_wanted.connect(show_menu)
+	screen.menu_wanted.connect(show_start)
 	screen.fight_wanted.connect(_start_bracket_fight)
 	_show(screen)
 	Sound.play_music("victory" if bracket and bracket.champion() else "ladder")
@@ -176,7 +212,7 @@ func _start_bracket_fight(bracket: Bracket) -> void:
 	screen.match_won.connect(func(winner: int) -> void:
 		bracket.record(1 - winner if is_swapped else winner))
 	screen.climb_wanted.connect(_show_bracket.bind(bracket))
-	screen.menu_wanted.connect(show_menu)
+	screen.menu_wanted.connect(show_start)
 	_show(screen)
 
 

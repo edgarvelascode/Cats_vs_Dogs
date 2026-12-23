@@ -36,6 +36,9 @@ const FULL_METER := 60.0
 const STALK_FRAMES := 120
 const STALK_BONUS := 1.3
 const HOT_HEAD_BONUS := 1.25
+## Share of its life a phoenix comes back with, and how long nothing can touch it.
+const REBORN_LIFE := 0.3
+const REBORN_FRAMES := 80
 ## Extra recovery after a blocked Quick, so Guard beats Quick.
 const BLOCKED_QUICK_FRAMES := 10
 const SLOWED_PACE := 0.5
@@ -74,6 +77,10 @@ var tucked_frames := 0
 ## Seeds stored by a Cheek Stash.
 var stash := 0
 var unhurt_frames := 0
+## How often this pet has thrown something.
+var throws := 0
+## Frames left in which nothing can hurt a pet that just came back.
+var safe_frames := 0
 
 var speed := 0.0 ## Steps a frame. Negative is left.
 
@@ -90,6 +97,7 @@ var _was_pushing := 0
 var _stash_age := 0
 var _can_swing := false
 var _tail_attached := true
+var _has_risen := false
 var _copies := {}
 
 
@@ -122,6 +130,7 @@ func start_round(at: float, direction: int) -> void:
 	unhurt_frames = 0
 	_stash_age = 0
 	_tail_attached = true
+	safe_frames = 0
 	# The meter carries over between rounds. Specials start half a second away.
 	recharge = { pet.special_1: 30, pet.special_2: 30 }
 
@@ -146,6 +155,11 @@ func is_stalking() -> bool:
 
 func is_fuming() -> bool:
 	return pet.specialty == PetData.Specialty.HOT_HEAD and life > 0.0 and life < pet.life / 3.0
+
+
+## Whether a knockout would only make this pet angry.
+func can_rise() -> bool:
+	return pet.specialty == PetData.Specialty.REBORN and not _has_risen
 
 
 func has_big_move() -> bool:
@@ -354,6 +368,7 @@ func _feel_effects() -> void:
 	slow_frames = maxi(0, slow_frames - 1)
 	tucked_frames = maxi(0, tucked_frames - 1)
 	unhurt_frames += 1
+	safe_frames = maxi(0, safe_frames - 1)
 	if state == State.KNOCKED_OUT:
 		return
 	if poison_frames > 0:
@@ -463,6 +478,25 @@ func _recover() -> void:
 		frames = roundi(frames * 0.67)
 
 
+## Up from the ashes.
+func _rise_again() -> void:
+	_has_risen = true
+	life = pet.life * REBORN_LIFE
+	poison_frames = 0
+	slow_frames = 0
+	safe_frames = REBORN_FRAMES
+	state = State.STUNNED
+	frames = REBORN_FRAMES / 2
+	speed = 0.0
+	_shove = 0.0
+	air_move = null
+
+
+## Blown away by something other than an attack.
+func shove(steps: float) -> void:
+	_shove = steps * 0.18
+
+
 func _is_ahead(foe: Fighter) -> bool:
 	return (foe.x - x) * facing >= -1.0
 
@@ -476,7 +510,7 @@ func _slide() -> void:
 
 ## Applies an attack that reached this pet. Returns what happened, for effects.
 func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
-	if state == State.KNOCKED_OUT:
+	if state == State.KNOCKED_OUT or safe_frames > 0:
 		return ""
 	var damage := hit.damage * pet.damage_taken
 	if attacker.is_stalking():
@@ -513,6 +547,9 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	# Friction in _slide turns this into a total slide of about hit.push steps.
 	_shove = direction * hit.push * (0.5 if result == "blocked" else 1.0) * 0.18
 
+	if life <= 0.0 and can_rise():
+		_rise_again()
+		return "reborn"
 	if life <= 0.0:
 		state = State.KNOCKED_OUT
 		return "knockout"

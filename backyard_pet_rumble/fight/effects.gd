@@ -58,6 +58,12 @@ func add_element(element: PetData.Element, at: Vector2, size: float, count := 1)
 				for tongue in 2:
 					add("flame", at + spread + Vector2(randf_range(-20.0, 20.0), randf_range(-8.0, 8.0)) * size,
 						Color("ff4a1c"), size * randf_range(0.4, 1.0), randf_range(0.25, 0.45))
+			PetData.Element.GOLD:
+				for tongue in 2:
+					add("flame", at + spread + Vector2(randf_range(-20.0, 20.0), randf_range(-8.0, 8.0)) * size,
+						Color("ff9a1c"), size * randf_range(0.4, 1.0), randf_range(0.3, 0.5))
+				add("ray", at + spread * 0.8, Color("ffe27a"), size * randf_range(0.5, 0.9), randf_range(0.4, 0.7))
+				_effects[-1].speed = spread.normalized() * randf_range(40.0, 160.0) + Vector2(0, -90)
 			_ when element in PIECES:
 				var piece: Array = PIECES[element]
 				var color: Color = piece[1]
@@ -65,6 +71,11 @@ func add_element(element: PetData.Element, at: Vector2, size: float, count := 1)
 					color = Color.from_hsv(randf(), 0.55, 1.0)
 				add(piece[0], at + spread * 0.6, color, size * randf_range(0.6, 1.1), randf_range(0.3, 0.5))
 				_effects[-1].speed = spread.normalized() * randf_range(60.0, 200.0) + Vector2(0, -70)
+
+
+## A piece of the rainbow behind something flying at this many pixels a second.
+func add_rainbow(at: Vector2, speed: float) -> void:
+	add("rainbow", at, Color.WHITE, speed * 0.05, 0.42)
 
 
 func add(kind: String, at: Vector2, color: Color, size := 1.0, life := 0.3, words := "") -> void:
@@ -128,6 +139,10 @@ func _draw() -> void:
 				draw_colored_polygon(piece, Color(effect.color, fade))
 				piece.append(piece[0])
 				draw_polyline(piece, Color(Style.INK, fade), 3.0, true)
+			"rainbow":
+				for i in 6:
+					var stripe := effect.at + Vector2(0, (i - 2.5) * 6.0 * (1.0 - t * 0.6))
+					draw_line(stripe - Vector2(effect.size, 0), stripe, Color(Color.from_hsv(i / 7.0, 0.5, 1.0), fade * 0.85), 6.5 * (1.0 - t * 0.6))
 			"puff":
 				for i in 3:
 					var puff := effect.at + Vector2.from_angle(effect.turn + i * 2.1) * 9.0 * effect.size

@@ -55,6 +55,8 @@ enum Motion { BITE, HEADBUTT, SWAT, SWIPE, ROAR, THROW, CHARGE, POUNCE, FLURRY, 
 
 @export_group("Projectile")
 @export var texture: Texture2D
+## Thrown in turn with the first picture.
+@export var more_textures: Array[Texture2D] = []
 ## Steps flown each frame.
 @export var flight_speed := 1.5
 @export var size := 1.0
@@ -73,3 +75,9 @@ enum Motion { BITE, HEADBUTT, SWAT, SWIPE, ROAR, THROW, CHARGE, POUNCE, FLURRY, 
 @export var lingers := 0.0
 ## On the ground it is a stink cloud, not something to trip on.
 @export var is_cloud := false
+
+
+## What the throw with this number looks like.
+func picture(number: int) -> Texture2D:
+	var turn := number % (more_textures.size() + 1)
+	return texture if turn == 0 else more_textures[turn - 1]

@@ -1,8 +1,8 @@
 class_name LadderScreen
 extends CanvasLayer
-## The climb between two tournament fights: eight posts along the backyard
-## fence, each with the rival waiting on it. After the last one it shows the
-## champion instead.
+## The climb between two tournament fights: posts along the backyard fence, each
+## with the rival waiting on it. Long tournaments show eight posts at a time.
+## After the last fight it shows the champion instead.
 
 signal fight_wanted
 signal menu_wanted
@@ -13,12 +13,17 @@ const SILVER := Color("cfd6e6")
 const WOOD := Color("c98d55")
 const GRASS := Color("4f8f3a")
 const FACE := 98.0
+const POSTS := 8
 
 var ladder: Ladder
 ## True right after a win, so the pet hops up from the post before.
 var just_won := false
 ## Pets that this win lets out of hiding.
 var newcomers: Array[PetData] = []
+
+## The first fight on this stretch of the fence, and how many there are.
+var _first := 0
+var _posts := POSTS
 
 var _scene: Control
 var _faces: Array[TextureRect] = []
@@ -29,13 +34,11 @@ var _dancer: Fighter
 
 
 func _ready() -> void:
-	var backdrop := TextureRect.new()
-	backdrop.texture = preload("res://art/yard.jpg")
-	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.modulate = Color(0.82, 0.82, 0.92)
-	add_child(backdrop)
+	_first = mini(ladder.step, ladder.fights() - 1) / POSTS * POSTS
+	_posts = mini(POSTS, ladder.fights() - _first)
+	# The Grand Rumble goes on after dark.
+	var place := Location.YARD if ladder.cup == Ladder.Cup.BACKYARD else Location.NIGHT
+	add_child(Style.backdrop(Location.texture(place), Color(0.82, 0.82, 0.92)))
 	# Everything is laid out on a 1280 x 720 page in the middle of the screen.
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -57,8 +60,8 @@ func _process(delta: float) -> void:
 func _show_climb() -> void:
 	var rival := ladder.rival()
 	_scene.draw.connect(_draw_fence)
-	_add_label("%s's climb" % ladder.pet.name, 54, Style.SUN, Rect2(0, 14, 1280, 70), 18)
-	for i in Ladder.FIGHTS:
+	_add_label("%s: %s" % [Ladder.NAMES[ladder.cup], ladder.pet.name], 54, Style.SUN, Rect2(0, 14, 1280, 70), 18)
+	for i in range(_first, _first + _posts):
 		var face := _add_face(ladder.rivals[i], _on_post(i), FACE)
 		_faces.append(face)
 		if i < ladder.step:
@@ -69,7 +72,7 @@ func _show_climb() -> void:
 		_add_label(str(i + 1), 28, Style.PAPER, Rect2(_post(i).x - 40, _post(i).y + 22, 80, 40), 12)
 
 	_climber = _add_face(ladder.pet, _beside(ladder.step), FACE)
-	if just_won:
+	if just_won and ladder.step > _first:
 		_hop_up(ladder.step)
 
 	var card := PanelContainer.new()
@@ -80,8 +83,8 @@ func _show_climb() -> void:
 	var column := VBoxContainer.new()
 	card.add_child(column)
 	column.add_child(Style.label("%s of %d: %s" % [
-		"Fight %d" % (ladder.step + 1), Ladder.FIGHTS, rival.name], 34))
-	var about := Style.label("%s. %s" % [_note(), rival.about], 20)
+		"Fight %d" % (ladder.step + 1), ladder.fights(), rival.name], 34))
+	var about := Style.label("%s. %s" % [ladder.note(), rival.about], 20)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.custom_minimum_size.x = 450
 	column.add_child(about)
@@ -117,23 +120,13 @@ func _ask_to_start_over(button: Button) -> void:
 		new_climb_wanted.emit()
 
 
-func _note() -> String:
-	match ladder.step:
-		5:
-			return "%s's old rival" % ladder.pet.name
-		6:
-			return "The reigning Top Dog"
-		7:
-			return "The boss of the backyard"
-	return "The %s" % ladder.rival().species.to_lower()
-
-
 func _show_champion() -> void:
 	var gold := ladder.losses == 0
-	_add_label("%s rules the backyard!" % ladder.pet.name, 66, Style.SUN, Rect2(0, 26, 1280, 90), 22)
-	for i in Ladder.FIGHTS:
-		var x := 640.0 + (i - 3.5) * 132.0
-		var face := _add_face(ladder.rivals[i], Vector2(x, 590), 96)
+	_add_label("%s %s" % [ladder.pet.name, "beat everyone!" if ladder.cup == Ladder.Cup.GRAND else "rules the backyard!"], 66, Style.SUN, Rect2(0, 26, 1280, 90), 22)
+	var apart := minf(132.0, 1160.0 / ladder.fights())
+	for i in ladder.fights():
+		var x := 640.0 + (i - (ladder.fights() - 1) / 2.0) * apart
+		var face := _add_face(ladder.rivals[i], Vector2(x, 590), minf(96.0, apart * 1.1))
 		face.modulate = Color(0.75, 0.75, 0.82)
 	var story := Style.label(ladder.pet.ending, 24)
 	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -158,8 +151,8 @@ func _show_champion() -> void:
 	var collar := make_collar(GOLD if gold else SILVER, 46.0)
 	collar.position = Vector2(560, 190)
 	_scene.add_child(collar)
-	_add_label("All eight beaten without a loss. That earns the gold collar!" if gold else
-		"All eight beaten! Do it without a loss for the gold collar.",
+	_add_label(("All %d beaten without a loss. That earns the gold collar!" if gold else
+		"All %d beaten! Do it without a loss for the gold collar.") % ladder.fights(),
 		26, Style.PAPER, Rect2(0, 118, 1280, 40), 12)
 	var again := Style.button("Climb again", Style.HEAVY, 36)
 	again.pressed.connect(new_climb_wanted.emit)
@@ -196,7 +189,8 @@ func _make_welcome() -> PanelContainer:
 
 ## Top of a post. The fence climbs from the lower left to the upper right.
 func _post(index: int) -> Vector2:
-	return Vector2(166.0 + index * 142.0, 566.0 - index * 38.0)
+	var along := (index - _first) * 7.0 / (_posts - 1)
+	return Vector2(166.0 + along * 142.0, 566.0 - along * 38.0)
 
 
 func _on_post(index: int) -> Vector2:
@@ -221,15 +215,15 @@ func _hop_up(index: int) -> void:
 
 
 func _draw_fence() -> void:
-	var first := _post(0) - Vector2(420, -112)
-	var last := _post(Ladder.FIGHTS - 1) + Vector2(420, -112)
+	var first := _post(_first) - Vector2(420, -112)
+	var last := _post(_first + _posts - 1) + Vector2(420, -112)
 	for drop: float in [44.0, 104.0]:
 		var rail := PackedVector2Array([first + Vector2(0, drop), last + Vector2(0, drop),
 			last + Vector2(0, drop + 24), first + Vector2(0, drop + 24)])
 		_scene.draw_colored_polygon(rail, WOOD.darkened(0.12))
 		rail.append(rail[0])
 		_scene.draw_polyline(rail, Style.INK, 5.0, true)
-	for i in Ladder.FIGHTS:
+	for i in range(_first, _first + _posts):
 		var top := _post(i)
 		var fill := WOOD
 		if i < ladder.step:
