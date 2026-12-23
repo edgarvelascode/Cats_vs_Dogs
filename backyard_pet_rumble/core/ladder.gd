@@ -26,6 +26,13 @@ const RIVALS := {
 	"Matilda": "Petunia", "Petunia": "Matilda",
 }
 
+## Tournaments to win, with any pets, before these can be played. Rivals never
+## include the legends, so meeting one stays a surprise.
+const WINS_NEEDED := { "Bandit": 1, "Twinkle": 1, "Cinder": 2, "Tiny": 3 }
+const LEGENDS: Array[String] = ["Twinkle", "Cinder", "Tiny"]
+## Where the file keeps what belongs to no single pet.
+const EVERYONE := "Everyone"
+
 var pet: PetData
 var rivals: Array[PetData] = []
 ## How many rivals are beaten, which is also the index of the next one.
@@ -60,7 +67,7 @@ func start_over() -> void:
 	others.shuffle()
 	for i in 6:
 		rivals.append(others[i])
-	# Bandit has no old rival, so a seventh pet waits there.
+	# Bandit and the legends have no old rival, so a seventh pet waits there.
 	rivals.insert(5, _find(RIVALS[pet.name]) if pet.name in RIVALS else others[6])
 	_robbed = randi_range(0, 6)
 	_robbed_second = randf() < 0.5
@@ -86,8 +93,17 @@ func record(won: bool) -> void:
 	else:
 		losses += 1
 	if is_finished():
+		_count_win()
 		collar = maxi(collar, Collar.SILVER if losses else Collar.GOLD) as Collar
 	save_progress()
+
+
+func _count_win() -> void:
+	var total := wins(file) + 1
+	var saved := ConfigFile.new()
+	saved.load(file)
+	saved.set_value(EVERYONE, "wins", total)
+	saved.save(file)
 
 
 func save_progress() -> void:
@@ -123,15 +139,24 @@ func load_progress() -> void:
 	rivals.append(_bandit())
 
 
-## True once any pet has finished a climb. That makes Bandit playable.
-static func is_boss_unlocked(from := "user://tournament.cfg") -> bool:
+## Finished climbs, over all pets.
+static func wins(from := "user://tournament.cfg") -> int:
 	var saved := ConfigFile.new()
 	if saved.load(from) != OK:
-		return false
+		return 0
+	if saved.has_section_key(EVERYONE, "wins"):
+		return saved.get_value(EVERYONE, "wins")
+	# Saved before wins were counted. Every collar stands for at least one.
+	var collars := 0
 	for id in saved.get_sections():
 		if saved.get_value(id, "collar", Collar.NONE) != Collar.NONE:
-			return true
-	return false
+			collars += 1
+	return collars
+
+
+## How many more climbs it takes before this pet can be played.
+static func wins_missing(id: String, from := "user://tournament.cfg") -> int:
+	return maxi(0, WINS_NEEDED.get(id, 0) - wins(from))
 
 
 func _find(id: String) -> PetData:

@@ -1,0 +1,131 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/cinder/cinder_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/cinder/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/cinder_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/cinder_hurt.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/cinder/chest.png" id="chest_picture"]
+[ext_resource type="Texture2D" path="res://pets/cinder/fireball.png" id="fireball_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Claw"
+motion = 3
+kind = 0
+damage = 4.0
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Tail Whip"
+motion = 11
+kind = 0
+damage = 9.9
+windup = 19
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Fireball"
+motion = 5
+kind = 1
+damage = 2.9
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("fireball_picture")
+flight_speed = 1.5
+spin = 0.0
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Fire Breath"
+motion = 4
+kind = 1
+damage = 3.8
+windup = 16
+recovery = 22
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("fireball_picture")
+flight_speed = 1.6
+recharge = 3.4
+shots = 3
+spread = 0.26
+size = 1.2
+spin = 0.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Dive Bomb"
+motion = 7
+kind = 2
+damage = 8.6
+windup = 13
+recovery = 23
+reach = 34.0
+stun = 26
+push = 12.0
+recharge = 4.8
+leap = 12.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Bonfire Night"
+motion = 12
+kind = 2
+damage = 22.5
+windup = 16
+recovery = 30
+reach = 38.0
+stun = 40
+push = 16.0
+leap = 14.0
+breaks_guard = true
+
+[resource]
+script = ExtResource("pet")
+name = "Cinder"
+species = "Dragon"
+about = "Hot Head: once two thirds of its life is gone, Cinder hits 25% harder."
+specialty = 14
+life = 91.0
+speed = 25.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.24, 0.62, 0.6, 1)
+element = 2
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+nickname = "The Smoke Alarm"
+intro_lines = Array[String](["I had a nap. It lasted a thousand years.", "That collar is shiny. I collect shiny.", "I don't bark. I don't bite. I barbecue."])
+rival_line = "You're real too? Great. There goes my storybook."
+win_line = "Medium rare. Perfect."
+ending = "Cinder dragged the collar home to the hoard: nine spoons, a hubcap, half a trophy and a very worried garden gnome. Then the whole yard came by with marshmallows. It was the first time anyone had ever knocked."
+entrance = 4
+finisher_title = "Into the Hoard"
+finisher = 1
+finisher_prop = ExtResource("chest_picture")

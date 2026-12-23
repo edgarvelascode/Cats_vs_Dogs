@@ -1,7 +1,7 @@
 # Where the sounds come from
 
 Every recording below is marked CC0 (public domain) on its own page, which allows
-use in a game that is sold, without credit. Checked on December 22, 2026. Each was
+use in a game that is sold, without credit. Checked on December 22 and 23, 2026. Each was
 cut short, cleaned up and, for some, shifted in pitch.
 
 | Files | Recording | By |
@@ -28,6 +28,11 @@ cut short, cleaned up and, for some, shifted in pitch.
 | petunia_attack | [Cat Growling and Hissing](https://freesound.org/s/679954/) | dinoroki |
 | petunia_hurt | [Pig, Grunt and Squeal 3](https://freesound.org/s/233176/) | JarredGibb |
 | bandit_attack, bandit_hurt | [racoon gecker](https://freesound.org/s/637445/) | h_sylvan |
+| twinkle_attack, twinkle_hurt | [Horse_Whinny](https://freesound.org/s/149024/) | foxen10 |
+| cinder_attack | [dragon roar mild 17](https://freesound.org/s/315824/) | bevibeldesign |
+| cinder_hurt | [Beast 9](https://freesound.org/s/676482/) | NearTheAtmoshphere |
+| tiny_attack | [T-rex roar -KingofTheForest](https://freesound.org/s/643747/) | Nerdwizard78 |
+| tiny_hurt | [Monster - deep growl](https://freesound.org/s/344903/) | Aegersum |
 
 `bell`, `block`, `smack`, `thump` and `whoosh` were made for this game.
 

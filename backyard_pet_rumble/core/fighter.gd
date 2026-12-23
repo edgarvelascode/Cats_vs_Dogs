@@ -35,6 +35,7 @@ const EARLY_PRESS_FRAMES := 8
 const FULL_METER := 60.0
 const STALK_FRAMES := 120
 const STALK_BONUS := 1.3
+const HOT_HEAD_BONUS := 1.25
 ## Extra recovery after a blocked Quick, so Guard beats Quick.
 const BLOCKED_QUICK_FRAMES := 10
 const SLOWED_PACE := 0.5
@@ -141,6 +142,10 @@ func gap_to(foe: Fighter) -> float:
 
 func is_stalking() -> bool:
 	return pet.specialty == PetData.Specialty.STALK and frames_since_hit >= STALK_FRAMES
+
+
+func is_fuming() -> bool:
+	return pet.specialty == PetData.Specialty.HOT_HEAD and life > 0.0 and life < pet.life / 3.0
 
 
 func has_big_move() -> bool:
@@ -476,6 +481,8 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	var damage := hit.damage * pet.damage_taken
 	if attacker.is_stalking():
 		damage *= STALK_BONUS
+	if attacker.is_fuming():
+		damage *= HOT_HEAD_BONUS
 	attacker.frames_since_hit = 0
 	unhurt_frames = 0
 	var is_heavy := hit == attacker.pet.heavy
@@ -532,6 +539,8 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 
 
 func _shrugs_off(attacker: Fighter, hit: MoveData) -> bool:
+	if pet.specialty == PetData.Specialty.BIG_BONES and hit.kind == MoveData.Kind.TOSS:
+		return true
 	return (
 		pet.specialty == PetData.Specialty.STUBBORN
 		and state == State.WINDUP

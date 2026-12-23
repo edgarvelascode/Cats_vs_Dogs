@@ -16,6 +16,13 @@ const PETS: Array[PetData] = [
 	preload("res://pets/petunia/petunia.tres"),
 ]
 const BANDIT: PetData = preload("res://pets/bandit/bandit.tres")
+## Only playable after enough tournament wins. See Ladder.WINS_NEEDED.
+const HIDDEN: Array[PetData] = [
+	BANDIT,
+	preload("res://pets/twinkle/twinkle.tres"),
+	preload("res://pets/cinder/cinder.tres"),
+	preload("res://pets/tiny/tiny.tres"),
+]
 
 var _screen: Node
 
@@ -43,6 +50,7 @@ func _notification(what: int) -> void:
 func show_menu() -> void:
 	var menu := Menu.new()
 	menu.pets = PETS
+	menu.hidden = HIDDEN
 	menu.solo_chosen.connect(func(left: PetData, right: PetData, level: ComputerPlayer.Level) -> void:
 		_start(left, right if right else _surprise(left), level))
 	menu.duel_chosen.connect(func(left: PetData, right: PetData) -> void:
@@ -67,6 +75,9 @@ func _show_ladder(ladder: Ladder, just_won := false) -> void:
 	var screen := LadderScreen.new()
 	screen.ladder = ladder
 	screen.just_won = just_won
+	if just_won and ladder.is_finished():
+		screen.newcomers.assign(HIDDEN.filter(func(pet: PetData) -> bool:
+			return Ladder.WINS_NEEDED[pet.name] == Ladder.wins()))
 	screen.menu_wanted.connect(show_menu)
 	screen.fight_wanted.connect(_start_ladder_fight.bind(ladder))
 	screen.new_climb_wanted.connect(func() -> void:
@@ -97,9 +108,13 @@ func _start_ladder_fight(ladder: Ladder, is_rematch := false) -> void:
 	_show(screen)
 
 
+func _playable() -> Array[PetData]:
+	return PETS + HIDDEN.filter(func(pet: PetData) -> bool: return Ladder.wins_missing(pet.name) == 0)
+
+
 ## Any pet but this one.
 func _surprise(pet: PetData) -> PetData:
-	return PETS.filter(func(other: PetData) -> bool: return other != pet).pick_random()
+	return _playable().filter(func(other: PetData) -> bool: return other != pet).pick_random()
 
 
 ## `level` is -1 when a second person plays the pet on the right.
@@ -135,9 +150,7 @@ func _practise(pet: PetData, rival: PetData) -> void:
 
 func _show_bracket(bracket: Bracket = null) -> void:
 	var screen := BracketScreen.new()
-	screen.pets = PETS.duplicate()
-	if Ladder.is_boss_unlocked():
-		screen.pets.append(BANDIT)
+	screen.pets = _playable()
 	screen.bracket = bracket
 	screen.menu_wanted.connect(show_menu)
 	screen.fight_wanted.connect(_start_bracket_fight)

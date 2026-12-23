@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/twinkle/twinkle_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/twinkle/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/twinkle_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/twinkle_hurt.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/twinkle/cloud.png" id="cloud_picture"]
+[ext_resource type="Texture2D" path="res://pets/twinkle/horseshoe.png" id="horseshoe_picture"]
+[ext_resource type="Texture2D" path="res://pets/twinkle/star.png" id="star_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Hoof Jab"
+motion = 2
+kind = 0
+damage = 4.4
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Horn Poke"
+motion = 1
+kind = 0
+damage = 10.8
+windup = 19
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Lucky Horseshoe"
+motion = 5
+kind = 1
+damage = 2.9
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("horseshoe_picture")
+flight_speed = 1.45
+spin = 2.0
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Sulky Stars"
+motion = 4
+kind = 1
+damage = 3.9
+windup = 15
+recovery = 21
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("star_picture")
+flight_speed = 1.75
+recharge = 3.2
+shots = 3
+spread = 0.3
+size = 1.1
+spin = 0.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Rainbow Gallop"
+motion = 6
+kind = 2
+damage = 8.8
+windup = 12
+recovery = 22
+reach = 32.0
+stun = 26
+push = 12.0
+recharge = 4.5
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Wish Denied"
+motion = 9
+kind = 2
+damage = 23.5
+windup = 14
+recovery = 28
+reach = 42.0
+stun = 38
+push = 16.0
+leap = 9.0
+
+[resource]
+script = ExtResource("pet")
+name = "Twinkle"
+species = "Unicorn"
+about = "Mirror Hide: whatever is thrown at a guarding Twinkle flies straight back."
+specialty = 13
+life = 94.0
+speed = 27.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.8, 0.66, 0.95, 1)
+element = 13
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+nickname = "The Grumpy Miracle"
+intro_lines = Array[String](["Yes, I'm real. No, you can't ride me.", "One wish? Fine. I wish you'd hush.", "Touch the mane and you lose the hand."])
+rival_line = "Oh good. Somebody else nobody believes in."
+win_line = "That was magic. The painful kind."
+ending = "Now everybody knew unicorns were real, and everybody wanted a ride. Twinkle charged one carrot each, bit the first customer and closed the shop the same day. Best business the yard ever had."
+entrance = 1
+finisher_title = "Cloud Nine"
+finisher = 5
+finisher_prop = ExtResource("cloud_picture")

@@ -27,6 +27,8 @@ static func line_for(pet: PetData, rival: PetData) -> String:
 		return "Wait. Is that a mirror?"
 	if Ladder.RIVALS.get(pet.name) == rival.name or Ladder.TWIN in [pet.name, rival.name]:
 		return pet.rival_line
+	if pet.name in Ladder.LEGENDS and rival.name in Ladder.LEGENDS:
+		return pet.rival_line
 	return pet.intro_lines[randi() % pet.intro_lines.size()]
 
 

@@ -29,6 +29,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	column.add_child(grid)
 	for place in range(Location.RIVALS_HOME, Location.NAMES.size()):
+		if Location.is_secret(place):
+			continue
 		var card := Menu.card(Vector2(190, 136), 20)
 		Menu.fill_place(card, place)
 		card.pressed.connect(_pick.bind(place))

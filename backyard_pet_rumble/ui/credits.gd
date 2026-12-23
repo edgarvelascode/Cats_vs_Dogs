@@ -24,7 +24,9 @@ saraonsins (Pocket)
 antumdeluge (Matilda)
 SilentStrikeZ (Axel), swordofkings128 (Axel)
 dinoroki (Petunia), JarredGibb (Petunia)
-h_sylvan (Bandit)
+h_sylvan (Bandit), foxen10 (Twinkle)
+bevibeldesign (Cinder), NearTheAtmoshphere (Cinder)
+Nerdwizard78 (Tiny), Aegersum (Tiny)
 
 Music and voices were given to everyone under CC0,
 on OpenGameArt.org and Freesound.org. Thank you!

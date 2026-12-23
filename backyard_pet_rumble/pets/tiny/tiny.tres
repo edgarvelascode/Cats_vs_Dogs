@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/tiny/tiny_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/tiny/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/tiny_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/tiny_hurt.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/tiny/amber.png" id="amber_picture"]
+[ext_resource type="Texture2D" path="res://pets/tiny/chunk.png" id="chunk_picture"]
+[ext_resource type="Texture2D" path="res://pets/tiny/drumstick.png" id="drumstick_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Chomp"
+motion = 0
+kind = 0
+damage = 4.5
+windup = 7
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Skull Slam"
+motion = 1
+kind = 0
+damage = 11.2
+windup = 20
+recovery = 24
+reach = 12.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Drumstick"
+motion = 5
+kind = 1
+damage = 3.0
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 14
+push = 1.5
+texture = ExtResource("drumstick_picture")
+flight_speed = 1.0
+path = 1
+spin = 1.4
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Jurassic Roar"
+motion = 4
+kind = 0
+damage = 6.9
+windup = 16
+recovery = 22
+reach = 24.0
+stun = 26
+push = 14.0
+recharge = 4.5
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Earthquake"
+motion = 12
+kind = 1
+damage = 6.9
+windup = 16
+recovery = 24
+reach = 60.0
+stun = 26
+push = 8.0
+texture = ExtResource("chunk_picture")
+flight_speed = 1.5
+path = 2
+recharge = 5.0
+size = 1.5
+spin = 0.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Extinction"
+motion = 6
+kind = 2
+damage = 23.2
+windup = 17
+recovery = 32
+reach = 36.0
+stun = 42
+push = 18.0
+breaks_guard = true
+
+[resource]
+script = ExtResource("pet")
+name = "Tiny"
+species = "Tyrannosaurus"
+about = "Big Bones: things thrown at Tiny still hurt, but never stop it in its tracks."
+specialty = 15
+life = 107.0
+speed = 21.0
+damage_taken = 0.95
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.78, 0.4, 0.3, 1)
+element = 14
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+nickname = "The Last Big Thing"
+intro_lines = Array[String](["Sixty-six million years. Still not over it.", "My arms are short. So is my temper.", "You call that a bite? Aw. Hold still."])
+rival_line = "Horn, wings, who cares. I was here first."
+win_line = "Extinct. How does it feel?"
+ending = "Tiny won everything, and then nobody could work out how to get the collar on, least of all Tiny. In the end the whole yard helped with the buckle. It took an hour. Nobody has mentioned the arms since."
+entrance = 0
+finisher_title = "Fossilized"
+finisher = 3
+finisher_prop = ExtResource("amber_picture")

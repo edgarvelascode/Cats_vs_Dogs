@@ -243,7 +243,11 @@ func _step_tosses() -> void:
 		_fly(toss)
 		var foe := pets[1] if toss.owner == pets[0] else pets[0]
 		var touches := absf(foe.x - toss.x) < TOSS_REACH and toss.y > foe.y + CLEARANCE and toss.y < foe.y + Fighter.TALL
-		if touches and not toss.has_hit:
+		if touches and _is_mirrored(toss, foe):
+			toss.owner = foe
+			toss.direction *= -1
+			happened.emit("mirrored", foe, toss.move)
+		elif touches and not toss.has_hit:
 			toss.has_hit = true
 			toss.spent = toss.move.path != MoveData.Path.RETURN
 			connect_hit(toss.owner, foe, toss.move, toss.direction)
@@ -265,6 +269,15 @@ func _step_tosses() -> void:
 					toss.slices_left -= 1
 				tosses_clashed.emit((a.x + b.x) / 2.0, a.y)
 	tosses = tosses.filter(func(toss: Toss) -> bool: return not toss.spent)
+
+
+## A boomerang turns round by itself, so it can't be sent back.
+func _is_mirrored(toss: Toss, foe: Fighter) -> bool:
+	return (
+		foe.pet.specialty == PetData.Specialty.MIRROR_HIDE
+		and foe.state == Fighter.State.GUARD
+		and toss.move.path != MoveData.Path.RETURN
+	)
 
 
 func _fly(toss: Toss) -> void:

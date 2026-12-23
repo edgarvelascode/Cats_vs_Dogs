@@ -41,7 +41,11 @@ func _init() -> void:
 	_test_finishers()
 	_test_practice_goes_on()
 	_test_bandit_climbs()
-	_test_unlocking_bandit()
+	_test_unlocking()
+	_test_legends_climb()
+	_test_mirror_hide()
+	_test_hot_head()
+	_test_big_bones()
 	_test_bracket()
 	_test_every_pet_has_words()
 	_test_homes()
@@ -492,19 +496,99 @@ func _test_bandit_climbs() -> void:
 	_check("And ends with a twin", met[-1] == Ladder.TWIN)
 
 
-func _test_unlocking_bandit() -> void:
+func _legends() -> Array[PetData]:
+	var pets: Array[PetData] = []
+	for id in Ladder.LEGENDS:
+		pets.append(_pet(id.to_lower()))
+	return pets
+
+
+func _test_unlocking() -> void:
 	var file := "user://test_unlock.cfg"
+	DirAccess.remove_absolute(file)
 	var ladder := Ladder.new(_biscuit, _all_pets(), _pet("bandit"))
 	ladder.file = file
 	for i in 7:
 		ladder.record(true)
-	_check("Bandit stays locked during a climb", not Ladder.is_boss_unlocked(file))
+	_check("Nobody comes out during a climb", Ladder.wins(file) == 0 and Ladder.wins_missing("Bandit", file) == 1)
 	ladder.record(true)
-	_check("A finished climb unlocks Bandit", Ladder.is_boss_unlocked(file))
+	_check("The first win unlocks Bandit and Twinkle", Ladder.wins_missing("Bandit", file) == 0 and Ladder.wins_missing("Twinkle", file) == 0)
+	_check("Cinder and Tiny keep hiding", Ladder.wins_missing("Cinder", file) == 1 and Ladder.wins_missing("Tiny", file) == 2)
 	ladder.start_over()
 	ladder.save_progress()
-	_check("A new climb keeps Bandit unlocked", Ladder.is_boss_unlocked(file))
+	_check("A new climb keeps them unlocked", Ladder.wins(file) == 1)
+	for i in 8:
+		ladder.record(true)
+	_check("The same pet can win again to unlock Cinder", Ladder.wins_missing("Cinder", file) == 0 and Ladder.wins_missing("Tiny", file) == 1)
+	var other := Ladder.new(_marmalade, _all_pets(), _pet("bandit"))
+	other.file = file
+	for i in 8:
+		other.record(true)
+	_check("The third win unlocks Tiny", Ladder.wins_missing("Tiny", file) == 0)
+	_check("Everyone else is there from the start", Ladder.wins_missing("Biscuit", "user://nothing.cfg") == 0)
 	DirAccess.remove_absolute(file)
+
+	# Saved by a version that didn't count wins yet.
+	var old := ConfigFile.new()
+	old.set_value("Biscuit", "collar", Ladder.Collar.SILVER)
+	old.set_value("Monty", "collar", Ladder.Collar.GOLD)
+	old.set_value("Echo", "collar", Ladder.Collar.NONE)
+	old.save(file)
+	_check("Old collars count as wins", Ladder.wins(file) == 2)
+	other = Ladder.new(_marmalade, _all_pets(), _pet("bandit"))
+	other.file = file
+	for i in 8:
+		other.record(true)
+	_check("And the next win adds one", Ladder.wins(file) == 3)
+	DirAccess.remove_absolute(file)
+
+
+func _test_legends_climb() -> void:
+	for pet in _legends():
+		var ladder := Ladder.new(pet, _all_pets(), _pet("bandit"))
+		var met := ladder.rivals.map(func(rival: PetData) -> String: return rival.name)
+		_check("%s's climb has eight rivals" % pet.name, met.size() == 8 and met[-1] == "Bandit")
+		_check("%s meets no other legend" % pet.name, not met.any(func(id: String) -> bool: return id in Ladder.LEGENDS))
+
+
+func _test_mirror_hide() -> void:
+	var fight := _fight(_biscuit, _pet("twinkle"), 60.0)
+	fight.step(_press("toss"), _press())
+	var life := fight.pets[0].life
+	for i in 160:
+		fight.step(_press(), _press("guard"))
+	_check("A guarding Twinkle is not hurt by a toss", fight.pets[1].life == fight.pets[1].pet.life)
+	_check("The toss flies back", fight.pets[0].life < life)
+	fight = _fight(_biscuit, _pet("twinkle"), 60.0)
+	fight.step(_press("toss"), _press())
+	for i in 160:
+		fight.step(_press(), _press())
+	_check("Without Guard it hurts", fight.pets[1].life < fight.pets[1].pet.life)
+
+
+func _test_hot_head() -> void:
+	var cinder := _pet("cinder")
+	var hurt: Array[float] = []
+	for share: float in [1.0, 0.3]:
+		var fight := _fight(cinder, _biscuit, 5.0)
+		fight.pets[0].life = cinder.life * share
+		fight.step(_press("quick"), _press())
+		for i in 30:
+			fight.step(_press(), _press())
+		hurt.append(_biscuit.life - fight.pets[1].life)
+	_check("Cinder hits a quarter harder when nearly beaten", hurt[0] > 0.0 and is_equal_approx(hurt[1], hurt[0] * 1.25))
+
+
+func _test_big_bones() -> void:
+	for id: String in ["tiny", "marmalade"]:
+		var fight := _fight(_biscuit, _pet(id), 40.0)
+		fight.step(_press("toss"), _press())
+		var was_stunned := false
+		for i in 120:
+			fight.step(_press(), _press())
+			was_stunned = was_stunned or fight.pets[1].state == Fighter.State.STUNNED
+		_check("A toss hurts %s" % id, fight.pets[1].life < fight.pets[1].pet.life)
+		_check("A toss %s %s" % ["stuns" if id != "tiny" else "doesn't stun", id], was_stunned == (id != "tiny"))
 
 
 func _test_bracket() -> void:
@@ -533,6 +617,7 @@ func _test_bracket() -> void:
 func _test_every_pet_has_words() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
+	pets.append_array(_legends())
 	for pet in pets:
 		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending and pet.finisher_title)
 		_check("%s has the prop for its finisher" % pet.name, pet.finisher_prop or pet.finisher == PetData.Finisher.LAUNCH)
@@ -541,6 +626,7 @@ func _test_every_pet_has_words() -> void:
 func _test_homes() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
+	pets.append_array(_legends())
 	for i in pets.size():
 		var place := Location.home(pets[i])
 		_check("%s has a home of its own" % pets[i].name, Location.FILES[place] == pets[i].name.to_lower())

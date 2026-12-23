@@ -17,6 +17,8 @@ const FACE := 98.0
 var ladder: Ladder
 ## True right after a win, so the pet hops up from the post before.
 var just_won := false
+## Pets that this win lets out of hiding.
+var newcomers: Array[PetData] = []
 
 var _scene: Control
 var _faces: Array[TextureRect] = []
@@ -139,9 +141,14 @@ func _show_champion() -> void:
 	story.custom_minimum_size.x = 500
 	var page := PanelContainer.new()
 	page.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 22, 5))
-	page.position = Vector2(620, 186)
 	page.add_child(story)
-	_scene.add_child(page)
+	var column := VBoxContainer.new()
+	column.position = Vector2(620, 176)
+	column.add_theme_constant_override("separation", 12)
+	column.add_child(page)
+	if newcomers:
+		column.add_child(_make_welcome())
+	_scene.add_child(column)
 	_dancer = Fighter.new(ladder.pet)
 	_dancer.act_out(Fighter.State.WON)
 	_rig = ladder.pet.rig.instantiate()
@@ -160,6 +167,31 @@ func _show_champion() -> void:
 	menu.pressed.connect(menu_wanted.emit)
 	_add_buttons([again, menu])
 	again.grab_focus()
+
+
+## Tells which hidden pets came out, with their faces.
+func _make_welcome() -> PanelContainer:
+	var result := PanelContainer.new()
+	result.add_theme_stylebox_override("panel", Style.box(Style.SUN, 22, 5))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	result.add_child(row)
+	var names: Array[String] = []
+	for pet in newcomers:
+		var face := TextureRect.new()
+		face.texture = pet.portrait
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		face.custom_minimum_size = Vector2(84, 76)
+		row.add_child(face)
+		names.append("%s the %s" % [pet.name, pet.species.to_lower()])
+	var text := Style.label("Out of hiding, and ready to fight:\n%s!" % " and ".join(names), 22)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	return result
 
 
 ## Top of a post. The fence climbs from the lower left to the upper right.

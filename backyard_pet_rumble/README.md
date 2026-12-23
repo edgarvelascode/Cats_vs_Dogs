@@ -3,7 +3,9 @@
 A one-on-one pet fighting game for PC and phones, grown out of Cats vs Dogs.
 Pick one of 12 pets for a single fight, a fight between two people, a cup for
 4 or 8, or the tournament: a climb of eight fights that ends with Bandit the
-raccoon. Finish one climb to play as Bandit. Practice teaches the moves.
+raccoon. Every tournament win lets somebody out of hiding: Bandit and Twinkle the
+unicorn after the first, Cinder the dragon after the second and Tiny the T. rex
+after the third. Practice teaches the moves.
 
 Open this folder in Godot 4.8 or newer and press F5.
 
@@ -30,7 +32,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 ## Where things are
 
 - `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
-  `ladder.gd` holds the tournament: who waits on each post, how hard they fight and what is saved.
+  `ladder.gd` holds the tournament: who waits on each post, how hard they fight, which wins unlock whom and what is saved.
   `bracket.gd` holds the friends cup.
 - `pets/` has one folder per pet. Edit a pet's `.tres` file in Godot to tune its life, speed and attacks, or to change what it says.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.

@@ -17,11 +17,14 @@ enum Specialty {
 	ONE_TWO, ## Recovers from each Quick a third sooner.
 	REGROW, ## Heals after 2 seconds without being hit.
 	LINGERING_STINK, ## Specials keep hurting for 3 seconds.
+	MIRROR_HIDE, ## Guarding sends tosses back where they came from.
+	HOT_HEAD, ## Hits 25% harder with less than a third of its life left.
+	BIG_BONES, ## Tosses hurt, but never stun.
 }
 
 ## The power that shows in this pet's attacks. It changes looks, not damage.
 enum Element {
-	NONE, LIGHTNING, FIRE, STEEL, WIND, STONE, SOUND, SUNLIGHT, JUNGLE, SHADOW, SAND, WATER, POISON,
+	NONE, LIGHTNING, FIRE, STEEL, WIND, STONE, SOUND, SUNLIGHT, JUNGLE, SHADOW, SAND, WATER, POISON, RAINBOW, AMBER,
 }
 
 ## How a pet comes into the yard before the first round.

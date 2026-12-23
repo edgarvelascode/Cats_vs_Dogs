@@ -255,6 +255,8 @@ func _show_elements(delta: float) -> void:
 			_effects.add("puff", _rigs[i].position + Vector2(randf_range(-40, 40), -6), Color("cfc8e4"), 0.7, 0.4)
 		if (fighter.is_regrowing() or fighter.tucked_frames > 0) and randf() < 0.25:
 			_effects.add("words", spot, Color("8ee06a"), 1.0, 0.5, "+")
+		if fighter.is_fuming() and randf() < 0.35:
+			_effects.add_element(pet.element, _rigs[i].position + Vector2(randf_range(-45, 45), -150), 0.5)
 		if fighter.state not in [Fighter.State.WINDUP, Fighter.State.LUNGE]:
 			continue
 		if fighter.move in [pet.quick, pet.toss]:
@@ -378,6 +380,11 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Dropped the tail!")
 			if what == "guard_broken":
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Guard broken!")
+		"mirrored":
+			_effects.add("ring", chest, Color.WHITE, 0.5, 0.25)
+			_effects.add_element(who.pet.element, chest, 0.8, 5)
+			_play("block.wav", 1.5, -2.0)
+			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.7, "Return to sender!")
 		"blocked":
 			_effects.add("ring", chest, Color.WHITE, 0.35, 0.2)
 			_play("block.wav", randf_range(0.95, 1.1), -4.0)
