@@ -5,6 +5,8 @@ extends CanvasLayer
 ## `right` is null when the rival should be a surprise.
 signal solo_chosen(left: PetData, right: PetData, level: ComputerPlayer.Level)
 signal duel_chosen(left: PetData, right: PetData)
+## Starts or continues this pet's tournament.
+signal climb_chosen(pet: PetData, difficulty: int)
 
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
 const SURPRISE := -1
@@ -14,6 +16,7 @@ static var chosen := [0, SURPRISE]
 static var chosen_level := 1
 
 var pets: Array[PetData] = []
+var boss: PetData
 
 ## Which of the two the next tap on a pet will change.
 var _side := 0
@@ -21,6 +24,9 @@ var _slots: Array[Button] = []
 var _cards: Array[Button] = []
 var _levels: Array[Button] = []
 var _about: Label
+var _climb: Button
+## Each pet's saved tournament, in the order of `pets`.
+var _ladders: Array[Ladder] = []
 
 
 func _ready() -> void:
@@ -53,6 +59,14 @@ func _ready() -> void:
 		card.pressed.connect(_choose_pet.bind(i))
 		grid.add_child(card)
 		_cards.append(card)
+		var ladder := Ladder.new(pets[i], pets, boss)
+		ladder.load_progress()
+		_ladders.append(ladder)
+		if ladder.collar:
+			var color := LadderScreen.GOLD if ladder.collar == Ladder.Collar.GOLD else LadderScreen.SILVER
+			var badge := LadderScreen.make_collar(color, 17.0)
+			badge.position = Vector2(110, 14)
+			card.add_child(badge)
 	for side in 2:
 		var slot := _card(Vector2(250, 362), 26)
 		slot.pressed.connect(_choose_side.bind(side))
@@ -77,18 +91,21 @@ func _ready() -> void:
 		level.pressed.connect(_choose_level.bind(i))
 		actions.add_child(level)
 		_levels.append(level)
-	var solo := Style.button("Fight the computer", Style.HEAVY, 34)
+	_climb = Style.button("", Style.HEAVY, 30)
+	_climb.pressed.connect(func() -> void: climb_chosen.emit(_pet_on(0), chosen_level))
+	actions.add_child(_climb)
+	var solo := Style.button("Single fight", Style.GUARD, 30)
 	solo.pressed.connect(func() -> void:
 		solo_chosen.emit(_pet_on(0), _pet_on(1), chosen_level as ComputerPlayer.Level))
 	actions.add_child(solo)
-	var duel := Style.button("2 players", Style.SPECIAL, 34)
+	var duel := Style.button("2 players", Style.SPECIAL, 30)
 	duel.tooltip_text = "Two players on one keyboard, or with gamepads"
 	duel.pressed.connect(func() -> void: duel_chosen.emit(_pet_on(0), _pet_on(1)))
 	actions.add_child(duel)
 
 	_choose_side(0)
 	_choose_level(chosen_level)
-	solo.grab_focus()
+	_climb.grab_focus()
 
 
 func _pet_on(side: int) -> PetData:
@@ -150,6 +167,8 @@ func _refresh() -> void:
 		_mark(_slots[side], side == _side, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
 		_mark(_cards[i], i == chosen[_side], pets[i].color.lightened(0.45))
+	var climbed := _ladders[chosen[0]].step
+	_climb.text = "Tournament" if climbed in [0, Ladder.FIGHTS] else "Tournament: fight %d" % (climbed + 1)
 	var shown := _pet_on(_side)
 	_about.text = "Tap a pet to pick your rival,\nor leave it as a surprise."
 	if shown:

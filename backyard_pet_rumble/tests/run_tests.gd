@@ -36,6 +36,8 @@ func _init() -> void:
 	_test_ground_traps()
 	_test_boomerang_hits_twice()
 	_test_every_pet_can_finish_a_match()
+	_test_ladder()
+	_test_ladder_is_remembered()
 	_test_whole_matches_end()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
@@ -368,10 +370,78 @@ func _test_a_long_hop_passes_a_pet() -> void:
 	_check("A forward hop travels two pet lengths", fight.pets[0].x - start >= Fighter.BODY * 2.0)
 
 
+func _all_pets() -> Array[PetData]:
+	var pets: Array[PetData] = []
+	for id in Ladder.RIVALS:
+		pets.append(_pet(id.to_lower()))
+	return pets
+
+
+func _test_ladder() -> void:
+	var pets := _all_pets()
+	var bandit := _pet("bandit")
+	for pet in pets:
+		var ladder := Ladder.new(pet, pets, bandit)
+		var met: Array[String] = []
+		var last_level := -1.0
+		var harder := true
+		while not ladder.is_finished():
+			if ladder.step == 5:
+				_check("%s meets the set rival in fight 6" % pet.name, ladder.rival().name == Ladder.RIVALS[pet.name])
+			harder = harder and ladder.level() > last_level
+			last_level = ladder.level()
+			met.append(ladder.rival().name)
+			ladder.record(true)
+		_check("%s's climb has 8 fights and ends with Bandit" % pet.name, met.size() == 8 and met[-1] == "Bandit")
+		var different := {}
+		for id in met:
+			different[id] = true
+		_check("%s meets 8 different rivals" % pet.name, different.size() == 8 and pet.name not in different)
+		_check("Each fight is harder than the last", harder)
+		_check("No loss earns a gold collar", ladder.collar == Ladder.Collar.GOLD)
+
+	var ladder := Ladder.new(_biscuit, pets, bandit)
+	var first := ladder.rival()
+	ladder.record(false)
+	_check("A loss keeps the same rival", ladder.step == 0 and ladder.rival() == first)
+	for i in 7:
+		ladder.record(true)
+	var thief := ladder.rival()
+	var beaten := ladder.rivals.slice(0, 7)
+	_check("Bandit steals a special from a beaten pet", beaten.any(func(pet: PetData) -> bool:
+		return thief.special_1 in [pet.special_1, pet.special_2]))
+	_check("Stealing leaves the original Bandit alone", bandit.special_1 != thief.special_1)
+	ladder.record(true)
+	_check("A loss on the way earns a plain collar", ladder.collar == Ladder.Collar.SILVER)
+	ladder.start_over()
+	_check("A new climb keeps the collar", ladder.step == 0 and ladder.collar == Ladder.Collar.SILVER)
+
+
+func _test_ladder_is_remembered() -> void:
+	var file := "user://test_tournament.cfg"
+	var pets := _all_pets()
+	var ladder := Ladder.new(_marmalade, pets, _pet("bandit"))
+	ladder.file = file
+	for i in 7:
+		ladder.record(true)
+	ladder.record(false)
+	var again := Ladder.new(_marmalade, pets, _pet("bandit"))
+	again.file = file
+	again.load_progress()
+	_check("The climb goes on where it stopped", again.step == 7 and again.losses == 1)
+	_check("The same rivals wait", again.rivals.slice(0, 7) == ladder.rivals.slice(0, 7))
+	_check("Bandit keeps the stolen special", again.rival().special_1 == ladder.rival().special_1)
+	var other := Ladder.new(_biscuit, pets, _pet("bandit"))
+	other.file = file
+	other.load_progress()
+	_check("Every pet has a climb of its own", other.step == 0)
+	DirAccess.remove_absolute(file)
+
+
 ## Both sides play at `level`, unless the left one has a level of its own.
 func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1, left_pet := _biscuit) -> Dictionary:
 	var fight := Fight.new(left_pet, _marmalade)
-	var left := ComputerPlayer.new(fight, 0, (level if left_level < 0 else left_level) as ComputerPlayer.Level, seed_value)
+	var left := ComputerPlayer.new(fight, 0, level if left_level < 0 else left_level, seed_value)
 	var right := ComputerPlayer.new(fight, 1, level, seed_value + 100000)
 	fight.start_round()
 	var frames := 0

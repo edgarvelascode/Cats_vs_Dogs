@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/bandit/bandit_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/bandit/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/bandit/lid.png" id="lid_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Swipe"
+motion = 2
+kind = 0
+damage = 4.2
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Bin Slam"
+motion = 3
+kind = 0
+damage = 10.1
+windup = 18
+recovery = 24
+reach = 12.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Trash Lid"
+motion = 5
+kind = 1
+damage = 2.5
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("lid_picture")
+flight_speed = 1.6
+slices = true
+spin = 2.4
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Lid Storm"
+motion = 5
+kind = 1
+damage = 3.8
+windup = 14
+recovery = 20
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("lid_picture")
+flight_speed = 1.7
+recharge = 3.5
+shots = 3
+spread = 0.3
+size = 1.1
+spin = 2.4
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Midnight Rush"
+motion = 6
+kind = 2
+damage = 8.4
+windup = 12
+recovery = 22
+reach = 30.0
+stun = 26
+push = 12.0
+recharge = 4.5
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Garbage Day"
+motion = 8
+kind = 2
+damage = 21.8
+windup = 14
+recovery = 28
+reach = 40.0
+stun = 38
+push = 16.0
+
+[resource]
+script = ExtResource("pet")
+name = "Bandit"
+species = "Raccoon"
+about = "The backyard boss. Brings a special stolen from one of the pets you beat."
+specialty = 0
+life = 140.0
+speed = 26.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.55, 0.54, 0.6, 1)
+element = 9
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

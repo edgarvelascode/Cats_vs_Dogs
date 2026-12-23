@@ -5,6 +5,10 @@ extends Node2D
 
 signal menu_wanted
 signal rematch_wanted
+## The player beat a tournament rival and wants to climb on.
+signal climb_wanted
+## Sent as soon as the last round ends. The winner is 0 for the left pet.
+signal match_won(winner: int)
 
 const GROUND := 610.0
 ## How far below the middle of the screen the pets stand. The on-screen buttons
@@ -20,8 +24,10 @@ const MIDDLE := (Fighter.YARD + Fighter.BODY) / 2.0
 
 var left: PetData
 var right: PetData
-## A ComputerPlayer.Level, or -1 for two people.
-var computer_level := -1
+## A ComputerPlayer level, or -1 for two people.
+var computer_level := -1.0
+## Which tournament fight this is, starting at 1. 0 outside a tournament.
+var ladder_fight := 0
 
 var fight: Fight
 
@@ -51,8 +57,8 @@ func _ready() -> void:
 	fight.round_started.connect(_on_round_started)
 	fight.round_ended.connect(_on_round_ended)
 	fight.match_ended.connect(_on_match_ended)
-	if computer_level >= 0:
-		_computer = ComputerPlayer.new(fight, 1, computer_level as ComputerPlayer.Level)
+	if computer_level >= 0.0:
+		_computer = ComputerPlayer.new(fight, 1, computer_level)
 
 	add_child(Style.yard())
 	_camera = Camera2D.new()
@@ -312,6 +318,10 @@ func _play_stream(stream: AudioStream, pitch: float, volume := 0.0) -> void:
 
 
 func _on_round_started(number: int) -> void:
+	if ladder_fight and number == 1:
+		_banner.text = "Final fight" if ladder_fight == Ladder.FIGHTS else "Fight %d" % ladder_fight
+		_play("bell.wav", 1.0, -6.0)
+		return
 	_banner.text = "Last round" if fight.wins == ([1, 1] as Array[int]) else "Round %d" % number
 	_play("bell.wav", 1.0, -6.0)
 
@@ -330,7 +340,14 @@ func _on_round_ended(winner: int) -> void:
 
 func _on_match_ended(winner: int) -> void:
 	_banner.text = ""
-	_show_panel("%s wins the yard!" % fight.pets[winner].pet.name, "Rematch", rematch_wanted.emit)
+	match_won.emit(winner)
+	var who := fight.pets[winner].pet.name
+	if ladder_fight == 0:
+		_show_panel("%s wins the yard!" % who, "Rematch", rematch_wanted.emit)
+	elif winner == 0:
+		_show_panel("%s wins fight %d!" % [who, ladder_fight], "Climb on", climb_wanted.emit)
+	else:
+		_show_panel("%s wins this one." % who, "Try again", rematch_wanted.emit)
 	_panel.offset_bottom = -250 # Leave the winner in view.
 
 

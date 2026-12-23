@@ -3,22 +3,25 @@ extends RefCounted
 ## Plays one pet. It presses the same buttons a person can, and sees attacks
 ## only after a reaction delay.
 
+## `level` can also lie between two of these, for a tournament that gets a
+## little harder with each fight.
 enum Level { EASY, NORMAL, HARD }
 
+# Each list below holds one value for each level.
 ## Frames before it notices an attack.
-const REACTION := { Level.EASY: 28, Level.NORMAL: 17, Level.HARD: 10 }
+const REACTION: Array[float] = [28, 17, 10]
 ## How often it answers an attack it has noticed.
-const ALERTNESS := { Level.EASY: 0.15, Level.NORMAL: 0.4, Level.HARD: 0.65 }
+const ALERTNESS: Array[float] = [0.15, 0.4, 0.65]
 ## Longest wait between two decisions, in frames.
-const PAUSE := { Level.EASY: 56, Level.NORMAL: 28, Level.HARD: 15 }
+const PAUSE: Array[float] = [56, 28, 15]
 ## How often a decision is to attack instead of wandering about.
-const BOLDNESS := { Level.EASY: 0.5, Level.NORMAL: 0.75, Level.HARD: 0.9 }
+const BOLDNESS: Array[float] = [0.5, 0.75, 0.9]
 ## How often it uses a full meter when the rival is close enough.
-const BIG_MOVES := { Level.EASY: 0.1, Level.NORMAL: 0.35, Level.HARD: 0.6 }
+const BIG_MOVES: Array[float] = [0.1, 0.35, 0.6]
 ## Rest after landing a hit, so the rival can get away or hit back.
-const MERCY := { Level.EASY: 60, Level.NORMAL: 24, Level.HARD: 6 }
+const MERCY: Array[float] = [60, 24, 6]
 
-var level: Level
+var level: float
 
 var _me: Fighter
 var _foe: Fighter
@@ -33,7 +36,7 @@ var _walk := 0.0
 var _dash := 0
 
 
-func _init(fight: Fight, side: int, difficulty: Level, seed_value := 0) -> void:
+func _init(fight: Fight, side: int, difficulty: float, seed_value := 0) -> void:
 	_fight = fight
 	_me = fight.pets[side]
 	_foe = fight.pets[1 - side]
@@ -49,14 +52,15 @@ func read() -> FightInput:
 	_guard_frames -= 1
 	_pause -= 1
 	if _me.frames_since_hit == 1 and _foe.state == Fighter.State.STUNNED:
-		_pause = maxi(_pause, MERCY[level])
+		_pause = maxi(_pause, roundi(_at_level(MERCY)))
 		_walk = 0.0
 	input.guard = _guard_frames > 0
 	_react(input)
 	if not _me.can_act() or input.guard or input.hop or input.quick:
 		return input
 	if _pause <= 0:
-		_pause = _random.randi_range(PAUSE[level] / 2, PAUSE[level])
+		var longest := roundi(_at_level(PAUSE))
+		_pause = _random.randi_range(longest / 2, longest)
 		_choose(input)
 	if not input.special:
 		input.move = _walk
@@ -82,10 +86,10 @@ func _react(input: FightInput) -> void:
 		_answered = false
 		return
 	_seen_frames += 1
-	if _answered or _seen_frames < REACTION[level]:
+	if _answered or _seen_frames < _at_level(REACTION):
 		return
 	_answered = true
-	if _random.randf() > ALERTNESS[level]:
+	if _random.randf() > _at_level(ALERTNESS):
 		return
 	match threat:
 		"toss":
@@ -111,11 +115,11 @@ func _choose(input: FightInput) -> void:
 	var gap := _me.gap_to(_foe)
 	var toward := float(_me.facing)
 	_walk = toward if gap > pet.quick.reach - 1.0 else 0.0
-	if _random.randf() > BOLDNESS[level]:
+	if _random.randf() > _at_level(BOLDNESS):
 		_walk = [toward, 0.0, -toward][_random.randi_range(0, 2)]
 		return
 
-	if _me.has_big_move() and gap < pet.big_move.reach and _random.randf() < BIG_MOVES[level]:
+	if _me.has_big_move() and gap < pet.big_move.reach and _random.randf() < _at_level(BIG_MOVES):
 		input.big_move = true
 		return
 	if _is_useful(pet.special_2, gap) and _random.randf() < 0.4:
@@ -183,5 +187,10 @@ func _mind_traps(input: FightInput) -> void:
 	for trap in _fight.traps:
 		var ahead := (trap.x - _me.x) * _walk
 		if trap.owner == _foe and not trap.move.is_cloud and ahead > 10.0 and ahead < 14.0:
-			if _random.randf() < ALERTNESS[level] * 0.5:
+			if _random.randf() < _at_level(ALERTNESS) * 0.5:
 				input.hop = true
+
+
+func _at_level(values: Array[float]) -> float:
+	var below := clampi(floori(level), 0, values.size() - 2)
+	return lerpf(values[below], values[below + 1], level - below)
