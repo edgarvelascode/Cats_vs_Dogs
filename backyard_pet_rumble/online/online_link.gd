@@ -133,8 +133,7 @@ func _process(delta: float) -> void:
 	match _socket.get_ready_state():
 		WebSocketPeer.STATE_CLOSED:
 			# The last words can get lost, but the reason for hanging up doesn't.
-			_give_up(REASONS.get(_socket.get_close_reason(),
-				"The connection was lost." if _is_matched else "Can't reach the server. Are you online?"))
+			_turned_away(_socket.get_close_reason())
 		WebSocketPeer.STATE_CONNECTING when _silence > PATIENCE:
 			_give_up("Can't reach the server. Are you online?")
 		WebSocketPeer.STATE_OPEN when _is_matched and not _is_playing and _silence > PATIENCE:
@@ -159,14 +158,8 @@ func _read(text: String) -> void:
 			_is_matched = true
 			side = 0 if said.get("side") == 0 else 1
 			_tell({ "t": "hello", "pet": pet })
-		"taken":
-			open_room()
-		"no_room" when _code.begins_with("m") and _tries < 12:
-			# The other one was sent to the same room and will be there soon.
-			_tries += 1
-			_retry_in = 0.4
-		"no_room", "full", "version", "left", "timeout":
-			_give_up(REASONS[said.s])
+		"taken", "no_room", "full", "version", "left", "timeout":
+			_turned_away(said.s)
 	match said.get("t", ""):
 		"hello":
 			_their_pet = str(said.get("pet", ""))
@@ -186,6 +179,19 @@ func _read(text: String) -> void:
 			_wants_again[1 - side] = true
 			rematch_asked.emit()
 			_go_again()
+
+
+## The server hung up, for one of its reasons or for none at all.
+func _turned_away(reason: String) -> void:
+	if reason == "taken":
+		open_room()
+	elif reason == "no_room" and _code.begins_with("m") and _tries < 12:
+		# The other one was sent to the same room and will be there soon.
+		_tries += 1
+		_retry_in = 0.4
+	else:
+		_give_up(REASONS.get(reason,
+			"The connection was lost." if _is_matched else "Can't reach the server. Are you online?"))
 
 
 func _ping() -> void:

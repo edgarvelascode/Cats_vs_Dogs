@@ -48,7 +48,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 - `ui/` has the start screen, picking pets (`pet_select.gd`) and maps (`place_select.gd`), the tournament ladder, the friends cup, settings, life bars and touch buttons.
   `sound.gd` plays all music and sounds and remembers the settings.
 - `online/online_link.gd` is the line to a player on another device, and `core/lockstep.gd` keeps the two fights the same: only button presses travel.
-  `online_server/` is the small Cloudflare Worker that introduces two players. Its address goes in `online/server` in `project.godot`, starting with `wss://`.
+  `online_server/` is the small Cloudflare Worker that introduces two players. Its address, starting with `wss://`, goes in `online/server` in `project.godot` only while the Windows and Android versions are exported. Don't commit it, because this repository is public.
   Without an address, and in the web version, the Online tile stays hidden. Only players with the same game version can meet.
   To try it at home, run `npx wrangler dev` in that folder and start the game twice with `-- server=ws://127.0.0.1:8787`.
 - `store/` has the big app icon. It stays out of the game itself.
