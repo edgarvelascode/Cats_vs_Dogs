@@ -245,6 +245,12 @@ static func is_secret(id: String) -> bool:
 	return id in LEGENDS and wins_missing(id) > 0 and not has_been("revealed", id)
 
 
+## Whether this pet may turn up anywhere outside its tournament. A hidden pet has
+## to be won, and then has to join in its own scene.
+static func has_joined(id: String, files := FILES) -> bool:
+	return id != GRAND_PRIZE and id not in WINS_NEEDED or wins_missing(id, files) == 0 and has_been("met", id, files[Cup.BACKYARD])
+
+
 ## Every climb, collar, outfit and unlocked pet is gone after this.
 static func forget_everything() -> void:
 	for saved: String in FILES + [Rush.FILE, Daily.FILE, Wardrobe.FILE]:

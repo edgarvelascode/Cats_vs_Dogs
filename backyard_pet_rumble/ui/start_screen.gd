@@ -4,6 +4,7 @@ extends CanvasLayer
 ## sundown, then a tile for every way to play.
 
 signal tournament_chosen(cup: Ladder.Cup)
+signal cup_story_chosen(cup: Ladder.Cup)
 signal single_chosen
 signal duel_chosen
 signal friends_chosen
@@ -40,6 +41,8 @@ static var _has_started := false
 
 ## Pets that can turn up in the ring.
 var pets: Array[PetData] = []
+## Starts on the page with the tournaments.
+var opens_cups := false
 
 var _page: Control
 var _title: Control
@@ -74,7 +77,9 @@ func _ready() -> void:
 	_hint.position = Vector2(0, 680)
 	_hint.size = Vector2(1280, 36)
 	_page.add_child(_hint)
-	if _has_started:
+	if _has_started and opens_cups:
+		_show_cups()
+	elif _has_started:
 		_show_modes()
 	else:
 		_prompt = Style.label("Tap or press any key", 42, Style.PAPER, 16)
@@ -241,12 +246,16 @@ func _show_cups() -> void:
 	_is_picking_cup = true
 	_clear_tiles()
 	var notes: Array[String] = [
-		"Five pets and the boss. Every win brings somebody new out of hiding.",
-		"Everyone in the yard, one after the other. Legend says the last one is made of gold.",
+		"Five pets, and then the boss of the backyard.",
+		"Everyone in the yard, one after the other.",
 	]
 	for i in 2:
 		_add_tile(CUP_PICTURES[i], "%s: %d fights" % [Ladder.NAMES[i], Ladder.FIGHTS[i]], notes[i],
 			[Color("ffb84a"), Color("ffe07a")][i], Rect2(56 + i * 330, 490, 314, TILE.y), i, tournament_chosen.emit.bind(i))
+		var story := Style.button("Story", Style.PAPER, 22)
+		story.position = Vector2(56 + i * 330, 430)
+		story.pressed.connect(cup_story_chosen.emit.bind(i))
+		_tiles.add_child(story)
 	var is_open := Rush.is_open()
 	_add_tile(RUSH_PICTURE, "Boss Rush: %d fights" % Rush.FIGHTS,
 		"Five tough ones in a row, on one life bar." if is_open else "Win the Backyard Cup with any pet to open Boss Rush.",
@@ -301,5 +310,11 @@ func _add_tile(picture: Texture2D, title: String, note: String, color: Color, ar
 func _show_settings() -> void:
 	var page := SettingsPanel.new()
 	page.can_reset = true
-	page.closed.connect(func() -> void: (_tiles.get_child(-2) as Button).grab_focus())
+	page.closed.connect(func() -> void:
+		(_tiles.get_child(-2) as Button).grab_focus()
+		# All wins may be gone, and the hidden pets with them.
+		var left := pets.filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
+		if left.size() < pets.size():
+			pets = left
+			_bring_on_pets())
 	add_child(page)

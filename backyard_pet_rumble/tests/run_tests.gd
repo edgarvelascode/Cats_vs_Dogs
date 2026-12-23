@@ -752,6 +752,10 @@ func _test_unlocking() -> void:
 	for i in 6:
 		other.record(true)
 	_check("The third win unlocks Tiny", Ladder.wins_missing("Tiny", files) == 0)
+	_check("A pet that was won stays away until its scene", not Ladder.has_joined("Twinkle", files))
+	Ladder.remember("met", "Twinkle", file)
+	_check("After the scene it has joined", Ladder.has_joined("Twinkle", files) and not Ladder.has_joined("Tiny", files))
+	_check("Everyone else has always been there", Ladder.has_joined("Biscuit", files))
 	_check("Everyone else is there from the start", Ladder.wins_missing("Biscuit", files) == 0)
 	DirAccess.remove_absolute(file)
 

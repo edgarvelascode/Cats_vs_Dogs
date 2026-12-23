@@ -2,6 +2,13 @@ class_name Credits
 extends RefCounted
 ## The words on the credits screen. sounds/credits.md has the links.
 
+## The voices of the hidden pets, who are only named once they have joined.
+const HIDDEN_VOICES := {
+	"Twinkle": "foxen10 (Twinkle)",
+	"Cinder": "bevibeldesign (Cinder), NearTheAtmoshphere (Cinder)",
+	"Tiny": "Nerdwizard78 (Tiny), Aegersum (Tiny)",
+	"Midas": "GrayEpic (Midas), tuxedojeff (Midas)",
+}
 const TEXT := """BACKYARD PET RUMBLE
 A game by Edgar
 
@@ -26,11 +33,8 @@ saraonsins (Pocket)
 antumdeluge (Matilda)
 SilentStrikeZ (Axel), swordofkings128 (Axel)
 dinoroki (Petunia), JarredGibb (Petunia)
-h_sylvan (Bandit), foxen10 (Twinkle)
-bevibeldesign (Cinder), NearTheAtmoshphere (Cinder)
-Nerdwizard78 (Tiny), Aegersum (Tiny)
-GrayEpic (Midas), tuxedojeff (Midas)
-
+h_sylvan (Bandit)
+%s
 Music and voices were given to everyone under CC0,
 on OpenGameArt.org and Freesound.org. Thank you!
 
@@ -39,3 +43,11 @@ Lilita One by Juan Montoreano, SIL Open Font License
 
 MADE WITH
 Godot Engine, godotengine.org/license"""
+
+
+static func text() -> String:
+	var voices := ""
+	for id: String in HIDDEN_VOICES:
+		if Ladder.has_joined(id):
+			voices += HIDDEN_VOICES[id] + "\n"
+	return TEXT % voices

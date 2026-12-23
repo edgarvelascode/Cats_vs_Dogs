@@ -73,7 +73,7 @@ func _ready() -> void:
 	column.add_child(strip)
 	column.add_child(_make_buttons())
 	for side in 2:
-		if chosen[side] != SURPRISE and Ladder.wins_missing(_fighters[chosen[side]].name):
+		if chosen[side] != SURPRISE and not Ladder.has_joined(_fighters[chosen[side]].name):
 			chosen[side] = SURPRISE # All wins were thrown away.
 	if chosen[0] == SURPRISE:
 		chosen[0] = 0
@@ -107,7 +107,7 @@ func _make_grid() -> GridContainer:
 	for i in _fighters.size():
 		var card := Style.card(CARD, 18)
 		_fill(card, _fighters[i], _fighters[i].name)
-		if Ladder.wins_missing(_fighters[i].name):
+		if not Ladder.has_joined(_fighters[i].name):
 			card.visible = false # Nothing gives away that somebody is missing.
 		card.pressed.connect(_choose_pet.bind(i))
 		grid.add_child(card)
@@ -257,7 +257,7 @@ func _show_progress(ladder: Ladder) -> void:
 	elif ladder.collar == Ladder.Collar.SILVER:
 		_progress.text = "Win without a loss for the gold collar"
 	elif cup == Ladder.Cup.GRAND:
-		_progress.text = "Everyone in the yard, and something golden at the end"
+		_progress.text = "Everyone in the yard, one after the other"
 	else:
 		_progress.text = "Five pets, then the boss of the backyard"
 

@@ -144,7 +144,7 @@ func _show_credits() -> void:
 	scroll.custom_minimum_size = Vector2(860, 430)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_column.add_child(scroll)
-	var text := Style.label(Credits.TEXT, 21)
+	var text := Style.label(Credits.text(), 21)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(text)

@@ -54,20 +54,42 @@ func _notification(what: int) -> void:
 				(_screen as FightScreen).pause()
 
 
-func show_start() -> void:
+func show_start(opens_cups := false) -> void:
 	_hang_up()
 	var screen := StartScreen.new()
 	screen.pets = _playable()
-	screen.tournament_chosen.connect(func(cup: Ladder.Cup) -> void: _pick_pets(PetSelect.Mode.TOURNAMENT, cup))
+	screen.opens_cups = opens_cups
+	screen.tournament_chosen.connect(_enter_cup)
+	screen.cup_story_chosen.connect(func(cup: Ladder.Cup) -> void: _show_cup_story(cup, show_start.bind(true)))
 	screen.single_chosen.connect(_pick_pets.bind(PetSelect.Mode.SINGLE))
 	screen.duel_chosen.connect(_pick_pets.bind(PetSelect.Mode.DUEL))
 	screen.training_chosen.connect(_pick_pets.bind(PetSelect.Mode.TRAINING))
-	screen.friends_chosen.connect(_show_bracket)
+	screen.friends_chosen.connect(_welcome.bind(_show_bracket))
 	screen.online_chosen.connect(_pick_pets.bind(PetSelect.Mode.ONLINE))
 	screen.rush_chosen.connect(_pick_pets.bind(PetSelect.Mode.RUSH))
 	screen.daily_chosen.connect(_show_daily)
 	_show(screen)
 	Sound.play_music("start")
+
+
+## The first time, a cup opens with its story.
+func _enter_cup(cup: Ladder.Cup) -> void:
+	var pick := _pick_pets.bind(PetSelect.Mode.TOURNAMENT, cup)
+	if Ladder.has_been("cup_story", Ladder.NAMES[cup]):
+		pick.call()
+		return
+	_show_cup_story(cup, func() -> void:
+		Ladder.remember("cup_story", Ladder.NAMES[cup])
+		pick.call())
+
+
+func _show_cup_story(cup: Ladder.Cup, then: Callable) -> void:
+	var screen := CupStory.new()
+	screen.cup = cup
+	screen.pets = PETS
+	screen.finished.connect(then)
+	_show(screen)
+	Sound.play_music("ladder")
 
 
 func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
@@ -322,7 +344,7 @@ func _reveal(ladder: Ladder) -> void:
 
 
 func _playable() -> Array[PetData]:
-	return PETS + HIDDEN.filter(func(pet: PetData) -> bool: return Ladder.wins_missing(pet.name) == 0)
+	return PETS + HIDDEN.filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
 
 
 ## Any pet but this one.
