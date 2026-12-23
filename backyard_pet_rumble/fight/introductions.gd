@@ -10,6 +10,8 @@ const VERSUS_SECONDS := 1.5
 const LETTERS_PER_SECOND := 34.0
 
 var pets: Array[PetData] = []
+## Who plays them, in online fights.
+var players: Array[String] = []
 ## The calm and the fierce face of each pet.
 var calm: Array[Texture2D] = []
 var fierce: Array[Texture2D] = []
@@ -122,6 +124,8 @@ func _draw_close_up(side: int) -> void:
 	var slide := (1.0 - _arrive((_age - 0.12) / 0.45)) * 700.0 * way
 	_words(Vector2(words_x + slide, middle - 118), pet.name, 92, Style.SUN, 22)
 	_words(Vector2(words_x + slide, middle - 68), "%s, the %s" % [pet.nickname, pet.species.to_lower()], 32, Color.WHITE, 12)
+	if players:
+		_words(Vector2(words_x + slide, middle + 172), "Played by %s" % players[side], 40, Style.SUN, 14)
 
 	if _age > 0.35:
 		var pop := _arrive((_age - 0.35) / 0.25)
@@ -170,6 +174,9 @@ func _draw_versus() -> void:
 		var wide := font.get_string_size(pets[side].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x
 		draw_set_transform(Vector2(-apart * way, 0))
 		_words(Vector2(middle - way * (middle * 0.52) - wide / 2.0, size.y * 0.9), pets[side].name, 72, Color.WHITE, 20)
+		if players:
+			wide = font.get_string_size(players[side], HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+			_words(Vector2(middle - way * (middle * 0.52) - wide / 2.0, size.y * 0.13), players[side], 44, Style.SUN, 16)
 	draw_set_transform(Vector2.ZERO)
 	draw_line(Vector2(middle + lean, 0), Vector2(middle - lean, size.y), Style.INK, 16.0, true)
 	draw_line(Vector2(middle + lean, 0), Vector2(middle - lean, size.y), Style.SUN, 7.0, true)

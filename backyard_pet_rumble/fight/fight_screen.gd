@@ -5,6 +5,10 @@ extends Node2D
 
 signal menu_wanted
 signal rematch_wanted
+## Online: a rematch, but first another pet.
+signal other_pet_wanted
+## Online, once: at the end, or when somebody leaves before that.
+signal settled(has_won: bool)
 ## The player beat a tournament rival and wants to climb on.
 signal climb_wanted
 ## Sent as soon as the last round ends. The winner is 0 for the left pet.
@@ -35,10 +39,13 @@ var is_ladder_final := false
 ## Buttons and words for the end of the match. Set by whoever runs a tournament
 ## between friends.
 var next_button := ""
+## How many the two players online have won and lost against each other.
+var standing := ""
 var place := Location.YARD
 ## Beaten pets that come to look on.
 var watchers: Array[PetData] = []
-## Two people on this device, the left one first. Only for `computer_level` -1.
+## Two people on this device, the left one first, or the two online. Only for
+## `computer_level` -1 and with `lockstep`.
 var players: Array[String] = ["Player 1", "Player 2"]
 var is_practice := false
 ## Off for rematches: the pets have met.
@@ -99,6 +106,7 @@ var _flicker := 0.0
 ## Seconds spent waiting for the other device.
 var _stalled := 0.0
 var _is_over := false
+var _is_settled := false
 
 
 func _ready() -> void:
@@ -165,6 +173,7 @@ func _ready() -> void:
 	_hud.fight = fight
 	if lockstep:
 		_hud.mine = lockstep.side
+		_hud.players = players
 		link.message_came.connect(func(message: PackedByteArray) -> void:
 			lockstep.receive(message)
 			_send_out())
@@ -263,6 +272,8 @@ func _introduce() -> void:
 		_emotes.visible = false
 	var talk := Introductions.new()
 	talk.pets = [left, right]
+	if lockstep:
+		talk.players = players
 	for i in 2:
 		talk.calm.append(Wardrobe.picture(self, talk.pets[i], looks[i], _rigs[i].head_calm))
 		talk.fierce.append(Wardrobe.picture(self, talk.pets[i], looks[i], _rigs[i].head_attack))
@@ -342,6 +353,8 @@ func end_online(reason: String) -> void:
 		return
 	_is_over = true
 	_is_waiting = false
+	if reason == OnlineLink.REASONS.left or reason == OnlineLink.REASONS.away:
+		_settle(reason == OnlineLink.REASONS.left)
 	for child in _overlay.get_children():
 		if child is Introductions:
 			child.queue_free()
@@ -354,16 +367,31 @@ func end_online(reason: String) -> void:
 	_show_panel("Fight over", "Menu", menu_wanted.emit, Style.label(reason, 26), false)
 
 
+func _settle(has_won: bool) -> void:
+	if not _is_settled:
+		_is_settled = true
+		settled.emit(has_won)
+
+
 func _on_rematch_asked() -> void:
 	if fight.phase == Fight.Phase.MATCH_OVER and _panel:
-		(_panel.find_child("Note", true, false) as Label).text = "Your rival wants a rematch!"
+		(_panel.find_child("Note", true, false) as Label).text = "%s wants a rematch!" % link.their_name
 
 
-func _ask_for_rematch() -> void:
+## Leaves the screen to whatever is shown on top of the fight.
+func show_result(shown: bool) -> void:
+	if _panel:
+		_panel.visible = shown
+		if shown:
+			(_panel.find_child("Go", true, false) as Button).grab_focus()
+
+
+func ask_for_rematch() -> void:
 	var note := _panel.find_child("Note", true, false) as Label
-	if not note.text.begins_with("Your rival"):
-		note.text = "Waiting for your rival to say yes..."
-	(_panel.find_child("Go", true, false) as Button).disabled = true
+	if not link.is_rival_ready():
+		note.text = "Waiting for %s to say yes..." % link.their_name
+	for which: String in ["Go", "Other"]:
+		(_panel.find_child(which, true, false) as Button).visible = false
 	rematch_wanted.emit()
 
 
@@ -739,13 +767,15 @@ func _on_round_ended(winner: int) -> void:
 func _on_match_ended(winner: int) -> void:
 	_banner.text = ""
 	match_won.emit(winner)
+	if lockstep:
+		_settle(winner == lockstep.side)
 	if _panel:
 		_panel.queue_free()
 	var pet := fight.pets[winner].pet
 	var words := Style.label("\"%s\"" % pet.win_line, 26, Style.SPECIAL)
 	if lockstep:
 		words.name = "Note"
-		_show_panel("You win!" if winner == lockstep.side else "%s wins!" % pet.name, "Rematch", _ask_for_rematch, words)
+		_show_panel("You win!" if winner == lockstep.side else "%s wins!" % link.their_name, "Rematch with %s" % fight.pets[lockstep.side].pet.name, ask_for_rematch, words)
 	elif end_titles:
 		var action := climb_wanted.emit if winner == 0 else rematch_wanted.emit
 		_show_panel(end_titles[winner], next_button if winner == 0 else "Try again", action, words)
@@ -806,6 +836,8 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	column.add_child(Style.label(title, 56))
 	if help:
 		column.add_child(help)
+	if standing:
+		column.add_child(Style.label(standing, 24))
 	if prizes and fight.phase == Fight.Phase.MATCH_OVER:
 		column.add_child(Style.label("New in the wardrobe: %s!" % ", ".join(prizes), 24, Style.HEAVY))
 	var buttons := HBoxContainer.new()
@@ -816,6 +848,11 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	go.name = "Go"
 	go.pressed.connect(action)
 	buttons.add_child(go)
+	if lockstep and fight.phase == Fight.Phase.MATCH_OVER and not _is_over:
+		var other := Style.button("Change pet", Style.SUN)
+		other.name = "Other"
+		other.pressed.connect(other_pet_wanted.emit)
+		buttons.add_child(other)
 	if get_tree().paused:
 		var settings := Style.button("Settings", Style.SUN)
 		settings.pressed.connect(func() -> void:
@@ -825,7 +862,10 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 		buttons.add_child(settings)
 	if has_menu:
 		var menu := Style.button("Leave" if lockstep else "Menu", Style.SUN)
-		menu.pressed.connect(menu_wanted.emit)
+		menu.pressed.connect(func() -> void:
+			if lockstep and not _is_over:
+				_settle(false) # Walking out is losing.
+			menu_wanted.emit())
 		buttons.add_child(menu)
 	_overlay.add_child(_panel)
 	go.grab_focus()

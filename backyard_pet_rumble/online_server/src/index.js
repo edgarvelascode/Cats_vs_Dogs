@@ -11,6 +11,7 @@
 //   /join/12345?v=1.4.0&me=...          joins it
 //   /back/12345?v=1.4.0&side=0&key=...  comes back after a broken connection
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
+//   /i/12345                            an invitation, as a page for people
 //
 // What the server says is JSON with an "s". Everything else comes from the
 // other player.
@@ -309,11 +310,56 @@ export class Lobby extends DurableObject {
 	webSocketError() {}
 }
 
+// The app that may open invitations by itself, and the key it is signed with.
+const APP = "com.backyardpetrumble.game";
+const SIGNED_WITH =
+	"78:8C:4F:4B:A5:30:DA:FB:4A:AC:C4:10:A8:2F:26:64:A6:47:7B:61:3B:D4:3F:9D:FF:0A:C6:15:A0:8F:B7:D6";
+const VOUCH = [
+	{
+		relation: ["delegate_permission/common.handle_all_urls"],
+		target: { namespace: "android_app", package_name: APP, sha256_cert_fingerprints: [SIGNED_WITH] },
+	},
+];
+
+// Shows when the game isn't installed, or when the phone asks the browser first.
+const invitation = (code) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Fight me in Backyard Pet Rumble!">
+<meta property="og:description" content="Join my room: ${code}">
+<title>Join room ${code} in Backyard Pet Rumble</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; text-align: center; color: #fff6e3; background: linear-gradient(#2c1a5a, #7a3f8f 55%, #f2a65e); font: 700 1.15rem/1.45 system-ui, sans-serif; }
+main { padding: 1.5rem; max-width: 26rem; }
+h1 { font-size: 2.1rem; line-height: 1.15; margin: 0 0 1rem; color: #f6b52c; text-shadow: 0 3px 0 #2b2230; }
+.code { font-size: 3.4rem; letter-spacing: .3em; padding: .2em 0 .2em .3em; margin: 1rem 0; color: #c43d3a; background: #fff6e3; border: 5px solid #2b2230; border-radius: 22px; }
+a { display: block; font-size: 1.5rem; padding: .7em; color: #fff; background: #c43d3a; border: 4px solid #2b2230; border-radius: 18px; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>A friend wants to fight you!</h1>
+<a href="intent://join/${code}#Intent;scheme=petrumble;package=${APP};end">Open the game</a>
+<p class="code">${code}</p>
+<p>If the button does nothing, open Backyard Pet Rumble, pick Online, then Join a room, and type in this code.</p>
+<p>Don't have the game yet? Ask your friend to send it to you.</p>
+</main>
+</body>
+</html>
+`;
+
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
 		const version = url.searchParams.get("v") ?? "";
 		const [, what, code = ""] = url.pathname.split("/");
+		if (url.pathname === "/.well-known/assetlinks.json") return Response.json(VOUCH);
+		if (what === "i" && /^\d{5}$/.test(code)) {
+			return new Response(invitation(code), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+		}
 		if (request.headers.get("Upgrade") !== "websocket") {
 			return new Response("Backyard Pet Rumble is ready for online fights.\n");
 		}

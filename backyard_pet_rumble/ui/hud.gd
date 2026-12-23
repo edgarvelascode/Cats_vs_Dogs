@@ -49,7 +49,7 @@ func _draw_side(side: int) -> void:
 	_bar(side, 74, METER, fighter.meter / Fighter.FULL_METER, Color.WHITE if glow else Style.SUN, true)
 
 	var align := 0.0 if side == 0 else 1.0
-	_words(Vector2(_at(side, 0), 124), fighter.pet.name + (" (you)" if side == mine else " (%s)" % players[side] if players else ""), 30, Style.SUN if side == mine else Color.WHITE, align, 10)
+	_words(Vector2(_at(side, 0), 124), fighter.pet.name + (" (%s)" % players[side] if players else " (you)" if side == mine else ""), 30, Style.SUN if side == mine else Color.WHITE, align, 10)
 	if fighter.has_big_move():
 		_words(Vector2(_at(side, METER.x + 12), 92), "BIG MOVE!", 19, Style.SUN, align, 8)
 	else:

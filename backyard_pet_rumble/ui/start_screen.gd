@@ -12,6 +12,8 @@ signal training_chosen
 signal online_chosen
 signal rush_chosen
 signal daily_chosen
+## The player taps the username, or doesn't have one yet.
+signal name_wanted
 
 const CUP_PICTURES: Array[Texture2D] = [
 	preload("res://art/modes/tournament.png"), preload("res://art/modes/grand.png"),
@@ -119,6 +121,8 @@ func _start() -> void:
 	Sound.play(preload("res://sounds/bell.wav"), 1.0, -4.0)
 	_rush()
 	_show_modes()
+	if Rivals.my_name() == "" and OnlineLink.is_possible():
+		name_wanted.emit()
 
 
 func _process(delta: float) -> void:
@@ -235,6 +239,11 @@ func _show_modes() -> void:
 		var mode: Array = MODES[shown[i]]
 		var x := 640.0 + (i - (shown.size() - 1) / 2.0) * (tile.x + 16.0) - tile.x / 2.0
 		_add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], Rect2(x, 490, tile.x, tile.y), i, actions[shown[i]])
+	var badge := Style.button(Rivals.my_name() if Rivals.my_name() else "Pick a username", Style.PAPER, 26)
+	badge.position = Vector2(28, 26)
+	badge.pressed.connect(name_wanted.emit)
+	badge.visible = OnlineLink.is_possible() # Nobody else sees it otherwise.
+	_tiles.add_child(badge)
 	var streak := Daily.streak()
 	var note := "Two pets and one odd rule, new every day"
 	if streak:
@@ -311,7 +320,7 @@ func _show_settings() -> void:
 	var page := SettingsPanel.new()
 	page.can_reset = true
 	page.closed.connect(func() -> void:
-		(_tiles.get_child(-2) as Button).grab_focus()
+		(_tiles.get_child(-3) as Button).grab_focus()
 		# All wins may be gone, and the hidden pets with them.
 		var left := pets.filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
 		if left.size() < pets.size():

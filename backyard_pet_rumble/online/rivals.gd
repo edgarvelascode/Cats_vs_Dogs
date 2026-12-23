@@ -1,0 +1,96 @@
+class_name Rivals
+extends RefCounted
+## The username, and how the fights against others went. All of it
+## stays on this device, except the name and a random id, which rivals get to see.
+
+const FILE := "user://online.cfg"
+const LONGEST_NAME := 12
+## Days before a username can be changed again.
+const KEEP_DAYS := 30
+
+
+static func my_name(from := FILE) -> String:
+	return _open(from).get_value("me", "name", "")
+
+
+static func call_me(what: String, from := FILE) -> void:
+	var saved := _open(from)
+	if clean(what) != saved.get_value("me", "name", ""):
+		saved.set_value("me", "name", clean(what))
+		saved.set_value("me", "named_at", Time.get_unix_time_from_system())
+	saved.save(from)
+
+
+## Days until the username can be changed, or 0.
+static func days_to_keep(from := FILE) -> int:
+	var saved := _open(from)
+	if saved.get_value("me", "name", "") == "":
+		return 0
+	var age: float = (Time.get_unix_time_from_system() - saved.get_value("me", "named_at", 0.0)) / 86400.0
+	return clampi(ceili(KEEP_DAYS - age), 0, KEEP_DAYS)
+
+
+## Tells players with the same name apart. Made up the first time.
+static func my_id(from := FILE) -> String:
+	var saved := _open(from)
+	var id: String = saved.get_value("me", "id", "")
+	if id == "":
+		id = Crypto.new().generate_random_bytes(8).hex_encode()
+		saved.set_value("me", "id", id)
+		saved.save(from)
+	return id
+
+
+## Letters, digits and a few signs, and not too many of them.
+static func clean(what: String) -> String:
+	var fine := RegEx.create_from_string("[^\\p{Latin}0-9 _.'-]").sub(what, "", true)
+	return " ".join(fine.split(" ", false)).left(LONGEST_NAME).strip_edges()
+
+
+static func count(id: String, who: String, has_won: bool, from := FILE) -> void:
+	if id == "":
+		return
+	var saved := _open(from)
+	var past: Dictionary = saved.get_value("rivals", id, {})
+	saved.set_value("rivals", id, {
+		"name": who,
+		"wins": past.get("wins", 0) + int(has_won),
+		"losses": past.get("losses", 0) + int(not has_won),
+		"last": Time.get_unix_time_from_system(),
+	})
+	saved.save(from)
+
+
+## Wins and losses against one player.
+static func against(id: String, from := FILE) -> Vector2i:
+	var past: Dictionary = _open(from).get_value("rivals", id, {})
+	return Vector2i(past.get("wins", 0), past.get("losses", 0))
+
+
+## Wins and losses against everybody.
+static func total(from := FILE) -> Vector2i:
+	var result := Vector2i.ZERO
+	for rival in everybody(from):
+		result += Vector2i(rival.wins, rival.losses)
+	return result
+
+
+## Every rival so far, the latest one first.
+static func everybody(from := FILE) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var saved := _open(from)
+	if saved.has_section("rivals"):
+		for id in saved.get_section_keys("rivals"):
+			result.append(saved.get_value("rivals", id))
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.last > b.last)
+	return result
+
+
+static func in_words(score: Vector2i) -> String:
+	return "%d %s, %d %s" % [score.x, "win" if score.x == 1 else "wins", score.y, "loss" if score.y == 1 else "losses"]
+
+
+static func _open(from: String) -> ConfigFile:
+	var saved := ConfigFile.new()
+	saved.load(from)
+	return saved

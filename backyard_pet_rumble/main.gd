@@ -29,9 +29,15 @@ const HIDDEN: Array[PetData] = [
 var _screen: Node
 ## Only while playing against somebody on another device.
 var _link: OnlineLink
+## Shows on top of a fight, while the player changes pets for a rematch.
+var _picker: PetSelect
+## The room from a friend's link, until the player is in it.
+var _invited_to := ""
 
 
 func _ready() -> void:
+	if _follow_invite():
+		return
 	# The phone may have closed the game while the player sent a room's code.
 	var room := OnlineLink.open_room_of_mine()
 	if room and OnlineLink.is_possible():
@@ -43,6 +49,22 @@ func _ready() -> void:
 	show_start()
 
 
+## Goes to the room from the link that was tapped, if there is a new one.
+func _follow_invite() -> bool:
+	var code := Invite.take()
+	for word in OS.get_cmdline_user_args() if _screen == null else PackedStringArray():
+		if word.begins_with("invite="):
+			code = Invite.code_in(word)
+	if code == "" or not OnlineLink.is_possible() or OnlineLink.open_room_of_mine().get("code") == code:
+		return false
+	if _screen is FightScreen and (_screen as FightScreen).lockstep:
+		return false # In the middle of something with somebody else.
+	_hang_up()
+	_invited_to = code
+	_pick_pets(PetSelect.Mode.ONLINE)
+	return true
+
+
 ## On a phone, the back button works like Escape, and a fight waits while the
 ## player is in another app.
 func _notification(what: int) -> void:
@@ -51,18 +73,24 @@ func _notification(what: int) -> void:
 			if _screen is StartScreen:
 				if not (_screen as StartScreen).go_back():
 					get_tree().quit()
+			elif is_instance_valid(_picker):
+				_picker.go_back()
 			elif _screen is FightScreen:
 				(_screen as FightScreen).pause()
 			elif _screen.has_method("go_back"):
 				_screen.call_deferred("go_back")
 			else:
 				show_start.call_deferred()
+		NOTIFICATION_APPLICATION_RESUMED:
+			if _screen:
+				_follow_invite.call_deferred()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			if _screen is FightScreen:
 				(_screen as FightScreen).pause()
 
 
 func show_start(opens_cups := false) -> void:
+	_invited_to = ""
 	_hang_up()
 	var screen := StartScreen.new()
 	screen.pets = _playable()
@@ -76,6 +104,7 @@ func show_start(opens_cups := false) -> void:
 	screen.online_chosen.connect(_pick_pets.bind(PetSelect.Mode.ONLINE))
 	screen.rush_chosen.connect(_pick_pets.bind(PetSelect.Mode.RUSH))
 	screen.daily_chosen.connect(_show_daily)
+	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
 	_show(screen)
 	Sound.play_music("start")
 
@@ -111,6 +140,8 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
 	screen.pets = PETS
 	screen.hidden = HIDDEN
 	screen.boss = BANDIT
+	if _invited_to:
+		screen.go_text = "Join your friend!"
 	screen.back_wanted.connect(show_start)
 	screen.dress_wanted.connect(_dress_up.bind(mode, cup))
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
@@ -190,8 +221,18 @@ func _welcome(then: Callable) -> void:
 	Sound.play_music(Location.MUSIC[Location.home(pet)])
 
 
+func _ask_name(then: Callable, back: Callable) -> void:
+	var screen := NameScreen.new()
+	screen.picked.connect(then)
+	screen.back_wanted.connect(back)
+	_show(screen)
+
+
 ## Looks for somebody on another device to fight with this pet.
 func _go_online(pet: PetData) -> void:
+	if Rivals.my_name() == "":
+		_ask_name(_go_online.bind(pet), _pick_pets.bind(PetSelect.Mode.ONLINE))
+		return
 	_hang_up()
 	_link = OnlineLink.new()
 	_link.pet = pet.name
@@ -204,6 +245,9 @@ func _go_online(pet: PetData) -> void:
 	var screen := OnlineScreen.new()
 	screen.link = _link
 	screen.pet = pet
+	screen.invited_to = _invited_to
+	_invited_to = ""
+	screen.name_wanted.connect(func() -> void: _ask_name(_go_online.bind(pet), _go_online.bind(pet)))
 	screen.back_wanted.connect(func() -> void:
 		_hang_up()
 		_pick_pets(PetSelect.Mode.ONLINE))
@@ -250,12 +294,62 @@ func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 	screen.looks = _link.looks
 	if _screen is FightScreen and (_screen as FightScreen).lockstep == null:
 		Sound.play(preload("res://sounds/bell.wav"), 1.2)
-		screen.note = "Rival found!"
+		screen.note = "Rival found: %s!" % _link.their_name
+	screen.players = [Rivals.my_name(), _link.their_name]
+	if _link.side == 1:
+		screen.players.reverse()
+	var id := _link.their_id
+	var who := _link.their_name
+	screen.settled.connect(func(has_won: bool) -> void:
+		Rivals.count(id, who, has_won)
+		if id:
+			screen.standing = "You against %s: %s" % [who, Rivals.in_words(Rivals.against(id))])
 	_reward(screen, _link.side)
 	screen.menu_wanted.connect(show_start)
 	screen.rematch_wanted.connect(_link.ask_again)
+	screen.other_pet_wanted.connect(_change_pet.bind(screen))
 	_show(screen)
 	screen.create_tween().tween_property(screen, "note", "", 0.0).set_delay(6.0)
+
+
+## Picks another pet for a rematch, on top of the fight that has just ended.
+func _change_pet(screen: FightScreen) -> void:
+	screen.show_result(false)
+	var picker := PetSelect.new()
+	_picker = picker
+	picker.mode = PetSelect.Mode.ONLINE
+	picker.go_text = "Rematch!"
+	picker.pets = PETS
+	picker.hidden = HIDDEN
+	picker.boss = BANDIT
+	picker.layer = 5
+	for i in PETS.size() + HIDDEN.size():
+		if (PETS + HIDDEN)[i].name == _link.pet:
+			PetSelect.chosen[0] = i
+	var close := func() -> void:
+		picker.queue_free()
+		screen.show_result(true)
+	picker.back_wanted.connect(close)
+	picker.dress_wanted.connect(func(pet: PetData) -> void:
+		var dressing := DressScreen.new()
+		dressing.pet = pet
+		dressing.name = "Dressing"
+		dressing.layer = 6
+		dressing.back_wanted.connect(func() -> void:
+			dressing.queue_free()
+			picker.refresh())
+		picker.add_child(dressing))
+	picker.picked.connect(func(pet: PetData, _right: PetData, _level: int) -> void:
+		_link.pet = pet.name
+		_link.look = Wardrobe.look_of(pet.name)
+		close.call()
+		screen.ask_for_rematch())
+	screen.add_child(picker)
+	# The rival may leave, or be quicker.
+	_link.lost.connect(picker.leave)
+	_link.rematch_asked.connect(picker.show_rival_ready)
+	if _link.is_rival_ready():
+		picker.show_rival_ready()
 
 
 func _hang_up() -> void:

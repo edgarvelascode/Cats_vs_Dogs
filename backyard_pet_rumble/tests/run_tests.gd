@@ -61,6 +61,7 @@ func _init() -> void:
 	_test_rush()
 	_test_daily()
 	_test_wardrobe()
+	_test_rivals()
 	_test_whole_matches_end()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
@@ -1069,6 +1070,35 @@ func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1, left_
 		fight.step(left.read(), right.read())
 		frames += 1
 	return { "winner": fight.wins.find(2), "rounds": fight.round_number, "frames": frames }
+
+
+func _test_rivals() -> void:
+	var file := "user://test_online.cfg"
+	DirAccess.remove_absolute(file)
+	_check("Names are tidied", Rivals.clean("  Mr.  <b>Paw</b>\n😀 the Great ") == "Mr. bPawb th" and Rivals.clean("José") == "José" and Rivals.clean("***") == "")
+	Rivals.call_me("Sam", file)
+	_check("A new username has to be kept", Rivals.days_to_keep(file) == Rivals.KEEP_DAYS and Rivals.days_to_keep("user://nobody.cfg") == 0)
+	var old := ConfigFile.new()
+	old.load(file)
+	old.set_value("me", "named_at", Time.get_unix_time_from_system() - 29.5 * 86400)
+	old.save(file)
+	_check("For a month", Rivals.days_to_keep(file) == 1)
+	old.set_value("me", "named_at", Time.get_unix_time_from_system() - 31.0 * 86400)
+	old.save(file)
+	_check("And no longer", Rivals.days_to_keep(file) == 0)
+	var id := Rivals.my_id(file)
+	_check("The id stays the same", id.length() == 16 and Rivals.my_id(file) == id and Rivals.my_name(file) == "Sam")
+	Rivals.count("a1", "Kim", true, file)
+	Rivals.count("a1", "Kimmy", false, file)
+	Rivals.count("a1", "Kimmy", true, file)
+	Rivals.count("b2", "Kimmy", false, file)
+	_check("Rivals are told apart by id", Rivals.against("a1", file) == Vector2i(2, 1) and Rivals.against("b2", file) == Vector2i(0, 1))
+	_check("The total adds up", Rivals.total(file) == Vector2i(2, 2) and Rivals.everybody(file).size() == 2)
+	_check("The newest name counts", Rivals.everybody(file).all(func(rival: Dictionary) -> bool: return rival.name == "Kimmy"))
+	_check("A record reads well", Rivals.in_words(Vector2i(1, 2)) == "1 win, 2 losses")
+	DirAccess.remove_absolute(file)
+	_check("Invite links hold a code", Invite.code_in("https://some.where/i/01234") == "01234" and Invite.code_in("petrumble://join/54321") == "54321" and Invite.code_in("https://some.where/i/04321?x=1") == "04321")
+	_check("Other links don't", Invite.code_in("https://some.where/i/123456") == "" and Invite.code_in("https://some.where/") == "")
 
 
 func _test_whole_matches_end() -> void:

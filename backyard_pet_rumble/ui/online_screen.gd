@@ -6,11 +6,11 @@ extends CanvasLayer
 signal back_wanted
 ## The player wants to fight the computer until somebody comes.
 signal warm_up_wanted
+signal name_wanted
 
 const DIGITS := 5
-const ROOM_NOTE := "You can leave the game to send the code. The room stays open for an hour."
+const ROOM_NOTE := "You can leave the game in the meantime. The room stays open for an hour."
 const SURE := "Really close it?"
-const INVITE := "Fight me in Backyard Pet Rumble! Pick Online, then Join a room, and type in %s"
 const CHOICES: Array[Array] = [
 	["Find a rival", "Fight whoever is looking right now", Color("ffb84a"), "fight"],
 	["Make a room", "Get a code and send it to a friend", Color("8fdc9a"), "friends"],
@@ -19,6 +19,8 @@ const CHOICES: Array[Array] = [
 
 var link: OnlineLink
 var pet: PetData
+## The code from a friend's link.
+var invited_to := ""
 
 var _column: VBoxContainer
 var _code := ""
@@ -49,7 +51,10 @@ func _ready() -> void:
 	link.friend_away.connect(func() -> void:
 		_show_wait("Your friend is on the way", "The fight starts as soon as your friend is back in the game."))
 	link.lost.connect(_show_problem)
-	if OnlineLink.open_room_of_mine():
+	if invited_to:
+		_show_wait("Knocking on the door", "")
+		link.join_room(invited_to)
+	elif OnlineLink.open_room_of_mine():
 		_show_wait("Going back to your room", "")
 		link.return_to_room()
 	else:
@@ -114,7 +119,57 @@ func _show_choices() -> void:
 		if i == 0:
 			tile.grab_focus.call_deferred()
 	_column.add_child(hint)
-	_add_back("Back")
+	_add_buttons([
+		["Back", Style.PAPER, go_back],
+		["%s: %s" % [Rivals.my_name(), Rivals.in_words(Rivals.total())], Style.SUN, _show_record],
+		["Username", Style.PAPER, name_wanted.emit],
+	])
+
+
+func _add_buttons(which: Array[Array]) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	_column.add_child(row)
+	for one in which:
+		var button := Style.button(one[0], one[1], 28)
+		button.pressed.connect(one[2])
+		row.add_child(button)
+
+
+## Everybody this player has fought, and how that went.
+func _show_record() -> void:
+	_clear("Your record")
+	var rivals := Rivals.everybody()
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 24, 6))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_column.add_child(card)
+	var inside := VBoxContainer.new()
+	inside.add_theme_constant_override("separation", 10)
+	card.add_child(inside)
+	inside.add_child(Style.label("In all: %s" % Rivals.in_words(Rivals.total()), 38, Style.HEAVY))
+	if rivals.is_empty():
+		inside.add_child(Style.label("Nobody yet. Go and find a rival!", 28))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(700, minf(rivals.size() * 50.0, 330.0))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	inside.add_child(scroll)
+	var list := GridContainer.new()
+	list.columns = 2
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for rival in rivals:
+		var who := Style.label(rival.name, 30, Style.SPECIAL)
+		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_child(who)
+		list.add_child(Style.label(Rivals.in_words(Vector2i(rival.wins, rival.losses)), 30))
+	var back := Style.button("Back", Style.PAPER, 28)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(_show_choices)
+	_column.add_child(back)
+	back.grab_focus.call_deferred()
 
 
 func _show_wait(title: String, note: String) -> void:
@@ -131,17 +186,17 @@ func _show_room(code: String) -> void:
 	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	card.add_child(Style.label("  ".join(code.split("")), 120, Style.HEAVY))
 	_column.add_child(card)
-	_column.add_child(Style.label("Your friend picks Online, then Join a room, and types this in.", 26, Style.PAPER, 12))
+	_column.add_child(Style.label("Send the link, or let your friend pick Online, then Join a room, and type this in.", 26, Style.PAPER, 12))
 	_note = Style.label(ROOM_NOTE, 26, Style.SUN, 12)
 	_column.add_child(_note)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	_column.add_child(row)
-	var copy := Style.button("Copy an invitation", Style.HEAVY, 32)
+	var copy := Style.button("Invite a friend", Style.HEAVY, 32)
 	copy.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(INVITE % code)
-		copy.text = "Copied! Now paste it")
+		if not Invite.share(code, OnlineLink.server()):
+			copy.text = "Copied! Now paste it")
 	row.add_child(copy)
 	copy.grab_focus.call_deferred()
 	_close = Style.button("Close the room", Style.PAPER, 28)

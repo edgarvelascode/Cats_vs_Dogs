@@ -26,6 +26,8 @@ var pets: Array[PetData] = []
 ## These join the others one by one as tournaments are won.
 var hidden: Array[PetData] = []
 var boss: PetData
+## Replaces the words on the big button.
+var go_text := ""
 
 ## Which of the two the next tap on a pet will change.
 var _side := 0
@@ -89,7 +91,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func go_back() -> void:
-	back_wanted.emit()
+	# In a rematch, the wardrobe opens on top.
+	var dressing := get_node_or_null("Dressing") as DressScreen
+	if dressing:
+		dressing.back_wanted.emit()
+	else:
+		back_wanted.emit()
+
+
+## There is nobody left to pick a pet for.
+func leave(_reason: String) -> void:
+	queue_free()
 
 
 func _make_slot(side: int) -> Button:
@@ -158,10 +170,15 @@ func _make_cup_card() -> PanelContainer:
 ## The rival online, who is still picking.
 func _make_stranger() -> Button:
 	var result := Style.card(Vector2(214, 354), 23)
+	result.name = "Stranger"
 	_fill(result, null, "Rival: online")
 	result.disabled = true
 	result.add_theme_stylebox_override("disabled", Style.box(Style.PAPER, 18, 4))
 	return result
+
+
+func show_rival_ready() -> void:
+	((find_child("Stranger", true, false) as Button).get_node("Title") as Label).text = "Rival: ready!"
 
 
 func _make_buttons() -> HBoxContainer:
@@ -185,6 +202,8 @@ func _make_buttons() -> HBoxContainer:
 			_levels.append(level)
 	row.add_child(_make_gap())
 	_go = Style.button({ Mode.TOURNAMENT: "Go climb!", Mode.ONLINE: "Go online!", Mode.RUSH: "Bring them on!" }.get(mode, "Pick a map"), Style.HEAVY, 34)
+	if go_text:
+		_go.text = go_text
 	_go.pressed.connect(func() -> void: picked.emit(_pet_on(0), _pet_on(1) if mode not in [Mode.TOURNAMENT, Mode.ONLINE, Mode.RUSH] else null, chosen_level))
 	row.add_child(_go)
 	return row
@@ -211,20 +230,20 @@ func _choose_side(side: int) -> void:
 	if side == 1 and _side == 1:
 		chosen[1] = SURPRISE
 	_side = side
-	_refresh()
+	refresh()
 
 
 func _choose_surprise() -> void:
 	chosen[_side] = SURPRISE if _side == 1 else randi() % pets.size()
-	_refresh()
+	refresh()
 
 
 func _choose_pet(index: int) -> void:
 	chosen[_side] = index
-	_refresh()
+	refresh()
 
 
-func _refresh() -> void:
+func refresh() -> void:
 	for page in _mirror.get_children():
 		page.queue_free()
 	for side in _slots.size():

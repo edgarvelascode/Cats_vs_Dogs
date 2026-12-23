@@ -1,8 +1,8 @@
 class_name OnlineLink
 extends Node
 ## The line to another player. A small server (see online_server/) introduces
-## the two and passes messages on. Nothing personal goes over it: only the
-## chosen pet and the buttons.
+## the two and passes messages on. What goes over it is the name the player made
+## up, a random id, the chosen pet and the buttons.
 
 ## A room is open, and somebody else can type in this code.
 signal room_opened(code: String)
@@ -40,6 +40,7 @@ const REASONS := {
 	"full": "That room is already full.",
 	"version": "You two have different versions of the game. Get the newest one.",
 	"left": "The other player left.",
+	"away": "You were away for too long, so this fight is over.",
 	"timeout": "Nobody came, so the room was closed.",
 }
 
@@ -50,6 +51,9 @@ var pet := ""
 var look := Vector2i.ZERO
 ## The looks of the left and the right pet, once both are known.
 var looks: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+## What the other player goes by, and what tells them from others of that name.
+var their_name := ""
+var their_id := ""
 ## Whether the yard joins in. Only when both players like that.
 var surprises := false
 ## What is wrong with the connection right now, in plain words, or nothing.
@@ -147,11 +151,20 @@ func check_line() -> void:
 		_come_back()
 
 
-## Starts another match as soon as both sides have asked.
+## Starts another match as soon as both sides have asked. Set `pet` and `look`
+## first to come back as somebody else.
 func ask_again() -> void:
 	_wants_again[side] = true
-	_tell({ "t": "again" })
+	_tell_again()
 	_go_again()
+
+
+func is_rival_ready() -> bool:
+	return _wants_again[1 - side]
+
+
+func _tell_again() -> void:
+	_tell({ "t": "again", "pet": pet, "look": [look.x, look.y] })
 
 
 func hang_up() -> void:
@@ -267,7 +280,7 @@ func _read(text: String) -> void:
 			_forget_room()
 			side = 0 if said.get("side") == 0 else 1
 			_key = str(said.get("key", ""))
-			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "yard": Sound.surprises })
+			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "yard": Sound.surprises, "name": Rivals.my_name(), "id": Rivals.my_id() })
 		"away":
 			trouble = "Your rival's connection broke. Waiting..."
 			if not _is_playing:
@@ -277,15 +290,18 @@ func _read(text: String) -> void:
 			trouble = ""
 			line_back.emit()
 			if _wants_again[side]:
-				_tell({ "t": "again" })
+				_tell_again()
 		"taken", "no_room", "full", "version", "left", "timeout":
 			_turned_away(said.s)
 	match said.get("t", ""):
 		"hello":
-			_their_pet = str(said.get("pet", ""))
-			var worn: Variant = said.get("look")
-			if worn is Array and worn.size() == 2:
-				_their_look = Wardrobe.checked(Vector2i(int(worn[0]), int(worn[1])))
+			_meet(said)
+			their_name = Rivals.clean(str(said.get("name", "")))
+			if their_name == "":
+				their_name = "Rival"
+			their_id = str(said.get("id", ""))
+			if not their_id.is_valid_hex_number() or their_id.length() != 16:
+				their_id = ""
 			_they_like_surprises = said.get("yard") == true
 			if side == 0:
 				_ping()
@@ -302,15 +318,24 @@ func _read(text: String) -> void:
 		"emote":
 			emote_came.emit(int(said.get("n", -1)))
 		"again":
+			_meet(said)
 			_wants_again[1 - side] = true
 			rematch_asked.emit()
 			_go_again()
 
 
+## Takes down who the other player has picked.
+func _meet(said: Dictionary) -> void:
+	_their_pet = str(said.get("pet", _their_pet))
+	var worn: Variant = said.get("look")
+	if worn is Array and worn.size() == 2:
+		_their_look = Wardrobe.checked(Vector2i(int(worn[0]), int(worn[1])))
+
+
 ## The server hung up, for one of its reasons or for none at all.
 func _turned_away(reason: String) -> void:
 	if _away_for >= 0.0:
-		_give_up("You were away for too long, so this fight is over." if reason == "no_room" else "The connection was lost.")
+		_give_up(REASONS.away if reason == "no_room" else "The connection was lost.")
 	elif reason == "taken":
 		open_room()
 	elif reason == "no_room" and _code.begins_with("m") and _tries < 12:
