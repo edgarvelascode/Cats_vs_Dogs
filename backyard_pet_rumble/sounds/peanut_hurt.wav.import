@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bpynhpyb1aowo"
-path="res://.godot/imported/squawk2.wav-67993dc3927ca0b20029795f1b6f4190.sample"
+uid="uid://ydj2mrflyhhg"
+path="res://.godot/imported/peanut_hurt.wav-876bf5d79f7d43c4eedb34bd26021991.sample"
 
 [deps]
 
-source_file="res://sounds/squawk2.wav"
-dest_files=["res://.godot/imported/squawk2.wav-67993dc3927ca0b20029795f1b6f4190.sample"]
+source_file="res://sounds/peanut_hurt.wav"
+dest_files=["res://.godot/imported/peanut_hurt.wav-876bf5d79f7d43c4eedb34bd26021991.sample"]
 
 [params]
 

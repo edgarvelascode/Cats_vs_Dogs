@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cv4usugl4u3o"
-path="res://.godot/imported/chitter2.wav-316a6b01e1dc2ba81b79549112abbe44.sample"
+uid="uid://beahfux5es15o"
+path="res://.godot/imported/boulder_hurt.wav-392e1559f688cc97c4044b0e5d0ffc11.sample"
 
 [deps]
 
-source_file="res://sounds/chitter2.wav"
-dest_files=["res://.godot/imported/chitter2.wav-316a6b01e1dc2ba81b79549112abbe44.sample"]
+source_file="res://sounds/boulder_hurt.wav"
+dest_files=["res://.godot/imported/boulder_hurt.wav-392e1559f688cc97c4044b0e5d0ffc11.sample"]
 
 [params]
 

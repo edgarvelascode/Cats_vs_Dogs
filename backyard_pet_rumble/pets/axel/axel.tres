@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/axel/axel_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/axel/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/blub.wav" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/blub2.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/axel_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/axel_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/axel/bubble.png" id="bubble_picture"]
 
 [sub_resource type="Resource" id="quick"]

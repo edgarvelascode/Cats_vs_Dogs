@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/bandit/bandit_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/bandit/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/bandit_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/bandit_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/bandit/lid.png" id="lid_picture"]
 
 [sub_resource type="Resource" id="quick"]

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://raq1utf6eqlv"
-path="res://.godot/imported/blub2.wav-2ad9e24f7d6b09c6878f6387f3c76389.sample"
+uid="uid://bbg5s8umj7i2l"
+path="res://.godot/imported/axel_hurt.wav-46056ad54ea2e054239acf68fd9691c9.sample"
 
 [deps]
 
-source_file="res://sounds/blub2.wav"
-dest_files=["res://.godot/imported/blub2.wav-2ad9e24f7d6b09c6878f6387f3c76389.sample"]
+source_file="res://sounds/axel_hurt.wav"
+dest_files=["res://.godot/imported/axel_hurt.wav-46056ad54ea2e054239acf68fd9691c9.sample"]
 
 [params]
 

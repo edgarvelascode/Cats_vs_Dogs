@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://be0m22fo0fvov"
-path="res://.godot/imported/squawk.wav-00b3e1ee87b624b3d1e31e5d29fbfca6.sample"
+uid="uid://c6kxfkaowf41w"
+path="res://.godot/imported/matilda_hurt.wav-128b009fd5379b8e592526a9af012f94.sample"
 
 [deps]
 
-source_file="res://sounds/squawk.wav"
-dest_files=["res://.godot/imported/squawk.wav-00b3e1ee87b624b3d1e31e5d29fbfca6.sample"]
+source_file="res://sounds/matilda_hurt.wav"
+dest_files=["res://.godot/imported/matilda_hurt.wav-128b009fd5379b8e592526a9af012f94.sample"]
 
 [params]
 

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://qr3bu331kw3d"
-path="res://.godot/imported/blub.wav-6a928bbc4cbb20767c839950e392c25a.sample"
+uid="uid://dpnbo78yo7g12"
+path="res://.godot/imported/petunia_hurt.wav-c99af2e8d3c5a2fb2540f3e0d2e360d3.sample"
 
 [deps]
 
-source_file="res://sounds/blub.wav"
-dest_files=["res://.godot/imported/blub.wav-6a928bbc4cbb20767c839950e392c25a.sample"]
+source_file="res://sounds/petunia_hurt.wav"
+dest_files=["res://.godot/imported/petunia_hurt.wav-c99af2e8d3c5a2fb2540f3e0d2e360d3.sample"]
 
 [params]
 

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b6t36gaodfgqc"
-path="res://.godot/imported/grunt.wav-0dd9c39564e98e4cdb0d404a097d1f72.sample"
+uid="uid://c20v1qp50h6nt"
+path="res://.godot/imported/bandit_hurt.wav-398b29d6d31f10fe88f13fc935242c9e.sample"
 
 [deps]
 
-source_file="res://sounds/grunt.wav"
-dest_files=["res://.godot/imported/grunt.wav-0dd9c39564e98e4cdb0d404a097d1f72.sample"]
+source_file="res://sounds/bandit_hurt.wav"
+dest_files=["res://.godot/imported/bandit_hurt.wav-398b29d6d31f10fe88f13fc935242c9e.sample"]
 
 [params]
 

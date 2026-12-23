@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b1y1rdf8fefui"
-path="res://.godot/imported/chatter2.wav-51f0a292cee6937f7c6dce7e01da01e2.sample"
+uid="uid://b0gik3ugs1x6h"
+path="res://.godot/imported/iggy_hurt.wav-ce33b0c043ebcc599a9e8844466d09c8.sample"
 
 [deps]
 
-source_file="res://sounds/chatter2.wav"
-dest_files=["res://.godot/imported/chatter2.wav-51f0a292cee6937f7c6dce7e01da01e2.sample"]
+source_file="res://sounds/iggy_hurt.wav"
+dest_files=["res://.godot/imported/iggy_hurt.wav-ce33b0c043ebcc599a9e8844466d09c8.sample"]
 
 [params]
 

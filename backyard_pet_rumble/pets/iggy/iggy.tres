@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://pets/iggy/iggy_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/iggy/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/croak.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/iggy_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/iggy/hibiscus.png" id="hibiscus_picture"]
 
 [sub_resource type="Resource" id="quick"]

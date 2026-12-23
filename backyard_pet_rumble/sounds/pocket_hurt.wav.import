@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dibsfd218ldqt"
-path="res://.godot/imported/croak.wav-d7d73b716ed8808654b0a4329742fc7c.sample"
+uid="uid://dn67mt3ehk763"
+path="res://.godot/imported/pocket_hurt.wav-6b748dae3312c198ce88d08ee65e1c7a.sample"
 
 [deps]
 
-source_file="res://sounds/croak.wav"
-dest_files=["res://.godot/imported/croak.wav-d7d73b716ed8808654b0a4329742fc7c.sample"]
+source_file="res://sounds/pocket_hurt.wav"
+dest_files=["res://.godot/imported/pocket_hurt.wav-6b748dae3312c198ce88d08ee65e1c7a.sample"]
 
 [params]
 

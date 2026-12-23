@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://q13msyqg1ltg"
-path="res://.godot/imported/chatter.wav-6297a1b03d363012f09e8974cab835db.sample"
+uid="uid://ceg58120dx444"
+path="res://.godot/imported/echo_hurt.wav-b5a0606af84e5810e08ce8f8d513b544.sample"
 
 [deps]
 
-source_file="res://sounds/chatter.wav"
-dest_files=["res://.godot/imported/chatter.wav-6297a1b03d363012f09e8974cab835db.sample"]
+source_file="res://sounds/echo_hurt.wav"
+dest_files=["res://.godot/imported/echo_hurt.wav-b5a0606af84e5810e08ce8f8d513b544.sample"]
 
 [params]
 

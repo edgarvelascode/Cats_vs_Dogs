@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://c5inoerlh3eou"
-path="res://.godot/imported/squeal.wav-d42c29360dcfe28d63e7871f8ff1f10e.sample"
+uid="uid://c0ihovnhj6mlo"
+path="res://.godot/imported/echo_attack.wav-4d3e93d8ed696d874200e26244032d25.sample"
 
 [deps]
 
-source_file="res://sounds/squeal.wav"
-dest_files=["res://.godot/imported/squeal.wav-d42c29360dcfe28d63e7871f8ff1f10e.sample"]
+source_file="res://sounds/echo_attack.wav"
+dest_files=["res://.godot/imported/echo_attack.wav-4d3e93d8ed696d874200e26244032d25.sample"]
 
 [params]
 

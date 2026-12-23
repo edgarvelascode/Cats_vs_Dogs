@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/pocket/pocket_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/pocket/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/chatter.wav" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/chatter2.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/pocket_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/pocket_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/pocket/banana.png" id="banana_picture"]
 
 [sub_resource type="Resource" id="quick"]

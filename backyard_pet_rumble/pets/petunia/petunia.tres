@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://pets/petunia/petunia_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/petunia/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/squeal.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/petunia_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/petunia/stink.png" id="stink_picture"]
 
 [sub_resource type="Resource" id="quick"]

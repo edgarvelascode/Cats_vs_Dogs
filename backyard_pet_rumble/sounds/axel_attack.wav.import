@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://7nlmapv3p4g7"
-path="res://.godot/imported/squeak.wav-4f4ec433cce2d11263043dd3e2b4b148.sample"
+uid="uid://1pdchok3p87j"
+path="res://.godot/imported/axel_attack.wav-d62b225bd7a3c1662373adeceea61fd8.sample"
 
 [deps]
 
-source_file="res://sounds/squeak.wav"
-dest_files=["res://.godot/imported/squeak.wav-4f4ec433cce2d11263043dd3e2b4b148.sample"]
+source_file="res://sounds/axel_attack.wav"
+dest_files=["res://.godot/imported/axel_attack.wav-d62b225bd7a3c1662373adeceea61fd8.sample"]
 
 [params]
 

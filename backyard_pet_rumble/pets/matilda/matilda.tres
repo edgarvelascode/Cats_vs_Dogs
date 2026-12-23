@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/matilda/matilda_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/matilda/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/grunt.wav" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/bleat.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/matilda_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/matilda_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/matilda/boomerang.png" id="boomerang_picture"]
 
 [sub_resource type="Resource" id="quick"]

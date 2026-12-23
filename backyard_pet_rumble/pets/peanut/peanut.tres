@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/peanut/peanut_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/peanut/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/squeak.wav" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/squeal.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/peanut_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/peanut_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/peanut/seed.png" id="seed_picture"]
 
 [sub_resource type="Resource" id="quick"]

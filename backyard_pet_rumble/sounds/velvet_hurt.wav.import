@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://c7r3ixwdy538e"
-path="res://.godot/imported/chitter.wav-3e2c680286140443e6f6fd3d1b94f5cd.sample"
+uid="uid://dxqj7oqtk3xay"
+path="res://.godot/imported/velvet_hurt.wav-fc06b5c85a065d88fabf1e3860f87ee9.sample"
 
 [deps]
 
-source_file="res://sounds/chitter.wav"
-dest_files=["res://.godot/imported/chitter.wav-3e2c680286140443e6f6fd3d1b94f5cd.sample"]
+source_file="res://sounds/velvet_hurt.wav"
+dest_files=["res://.godot/imported/velvet_hurt.wav-fc06b5c85a065d88fabf1e3860f87ee9.sample"]
 
 [params]
 
