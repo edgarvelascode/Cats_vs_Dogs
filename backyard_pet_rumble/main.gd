@@ -24,6 +24,22 @@ func _ready() -> void:
 	show_menu()
 
 
+## On a phone, the back button works like Escape, and a fight waits while the
+## player is in another app.
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if _screen is Menu:
+				get_tree().quit()
+			elif _screen is FightScreen:
+				(_screen as FightScreen).pause()
+			else:
+				show_menu.call_deferred()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if _screen is FightScreen:
+				(_screen as FightScreen).pause()
+
+
 func show_menu() -> void:
 	var menu := Menu.new()
 	menu.pets = PETS

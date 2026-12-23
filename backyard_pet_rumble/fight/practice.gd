@@ -97,6 +97,10 @@ func step(input: FightInput, delta: float) -> FightInput:
 			rival.quick = _clock % 80 == 0 and foe.gap_to(me) <= 9.0
 		"heavy":
 			rival.guard = true
+		"special_1", "special_2":
+			# A Copycat needs something to copy.
+			if foe.last_special == null:
+				foe.last_special = foe.pet.special_1
 		"big_move":
 			me.meter = Fighter.FULL_METER
 	return rival

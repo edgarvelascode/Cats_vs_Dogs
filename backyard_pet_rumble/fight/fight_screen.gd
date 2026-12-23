@@ -214,7 +214,7 @@ func _enter(index: int) -> Fighter:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and fight.phase != Fight.Phase.MATCH_OVER and not _is_waiting:
-		_pause()
+		pause()
 
 
 func _remember_places() -> void:
@@ -482,12 +482,13 @@ func _add_pause_button() -> void:
 	button.offset_left = -32
 	button.offset_right = 32
 	button.offset_top = 112
-	button.pressed.connect(_pause)
+	button.pressed.connect(pause)
 	_overlay.add_child(button)
 
 
-func _pause() -> void:
-	if _panel or _is_waiting:
+## Also called when the player leaves for another app.
+func pause() -> void:
+	if _panel or _is_waiting or fight.phase == Fight.Phase.MATCH_OVER:
 		return
 	get_tree().paused = true
 	_show_panel("Paused", "Keep fighting", _resume, _controls_help())
