@@ -1,6 +1,6 @@
 class_name Watchers
 extends Node2D
-## Beaten pets looking on from behind the fence. They bob about and jump when a
+## Beaten pets looking on from behind something. They bob about and jump when a
 ## good hit lands.
 
 const FACE := 92.0
@@ -14,14 +14,13 @@ var _cheer := 0.0
 
 
 func _ready() -> void:
-	var ledge: Vector3 = Location.LEDGES[place]
-	var top := Style.YARD_TOP + ledge.x * 0.8
+	var seats := Location.seats(place, pets.size())
 	for i in pets.size():
-		var x := Style.YARD_LEFT + 0.8 * lerpf(ledge.y, ledge.z, (i + 0.5) / pets.size())
+		var seat := Vector2(Style.YARD_LEFT, Style.YARD_TOP) + seats[i] * 0.8
 		# The window ends at the edge, which hides everything below the chin.
 		var window := Control.new()
 		window.clip_contents = true
-		window.position = Vector2(x - FACE * 0.7, top - FACE * 1.5)
+		window.position = seat - Vector2(FACE * 0.7, FACE * 1.5)
 		window.size = Vector2(FACE * 1.4, FACE * 1.5)
 		window.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(window)

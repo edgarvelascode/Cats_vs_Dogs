@@ -35,7 +35,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 - `pets/` has one folder per pet. Edit a pet's `.tres` file in Godot to tune its life, speed and attacks, or to change what it says.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
 - `fight/` shows a fight: movement, effects and sound, plus the introductions, entrances, finishers and practice lessons.
-  `location.gd` lists the places to fight in.
+  `location.gd` lists the places to fight in: a home for every pet (`art/homes/`), where its ladder fight takes place, and four shared ones.
 - `ui/` has the menu, the tournament ladder, the friends cup, settings, life bars and touch buttons.
   `sound.gd` plays all music and sounds and remembers the settings.
 - `store/` has the big app icon. It stays out of the game itself.

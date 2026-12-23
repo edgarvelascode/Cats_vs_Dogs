@@ -17,7 +17,7 @@ const SURPRISE := -1
 ## Remembered between visits to the menu. The first is player 1's pet.
 static var chosen := [0, SURPRISE]
 static var chosen_level := 1
-static var chosen_place := Location.YARD
+static var chosen_place := Location.RIVALS_HOME
 
 var pets: Array[PetData] = []
 ## Joins the others once somebody has finished a tournament.
@@ -64,14 +64,14 @@ func _ready() -> void:
 	var fighters := pets.duplicate()
 	fighters.append(boss)
 	for i in fighters.size():
-		var card := _card(Vector2(126, 110), 19)
-		_fill(card, fighters[i], fighters[i].name)
+		var slot := card(Vector2(126, 110), 19)
+		_fill(slot, fighters[i], fighters[i].name)
 		if fighters[i] == boss and not _is_boss_unlocked:
-			(card.get_node("Picture") as TextureRect).modulate = Color(0.12, 0.08, 0.16)
-			(card.get_node("Title") as Label).text = "Locked"
-		card.pressed.connect(_choose_pet.bind(i))
-		grid.add_child(card)
-		_cards.append(card)
+			(slot.get_node("Picture") as TextureRect).modulate = Color(0.12, 0.08, 0.16)
+			(slot.get_node("Title") as Label).text = "Locked"
+		slot.pressed.connect(_choose_pet.bind(i))
+		grid.add_child(slot)
+		_cards.append(slot)
 		var ladder := Ladder.new(fighters[i], pets, boss)
 		ladder.load_progress()
 		_ladders.append(ladder)
@@ -79,20 +79,19 @@ func _ready() -> void:
 			var color := LadderScreen.GOLD if ladder.collar == Ladder.Collar.GOLD else LadderScreen.SILVER
 			var badge := LadderScreen.make_collar(color, 17.0)
 			badge.position = Vector2(102, 14)
-			card.add_child(badge)
-	var surprise := _card(Vector2(126, 110), 19)
+			slot.add_child(badge)
+	var surprise := card(Vector2(126, 110), 19)
 	_fill(surprise, null, "Surprise")
 	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
 	surprise.pressed.connect(_choose_surprise)
-	_mark(surprise, false, Style.PAPER)
+	mark(surprise, false, Style.PAPER)
 	grid.add_child(surprise)
-	_place = _card(Vector2(126, 110), 19)
-	(_place.get_node("Picture") as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_place = card(Vector2(126, 110), 19)
 	_place.pressed.connect(_choose_place)
-	_mark(_place, false, Style.PAPER)
+	mark(_place, false, Style.PAPER)
 	grid.add_child(_place)
 	for side in 2:
-		var slot := _card(Vector2(214, 350), 23)
+		var slot := card(Vector2(214, 350), 23)
 		slot.pressed.connect(_choose_side.bind(side))
 		_slots.append(slot)
 	picker.add_child(_slots[0])
@@ -146,7 +145,7 @@ func _ready() -> void:
 		add_child(page))
 	extras.add_child(settings)
 
-	_show_place()
+	fill_place(_place, chosen_place)
 	_choose_side(0)
 	_choose_level(chosen_level)
 	_climb.grab_focus()
@@ -159,9 +158,9 @@ func _pet_on(side: int) -> PetData:
 
 
 ## A button with room for a picture and a name under it.
-func _card(size: Vector2, font_size: int) -> Button:
-	var card := Style.button("", Style.PAPER)
-	card.custom_minimum_size = size
+static func card(size: Vector2, font_size: int) -> Button:
+	var result := Style.button("", Style.PAPER)
+	result.custom_minimum_size = size
 	var picture := TextureRect.new()
 	picture.name = "Picture"
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -170,20 +169,20 @@ func _card(size: Vector2, font_size: int) -> Button:
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 	picture.offset_bottom = -font_size * 1.6
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(picture)
+	result.add_child(picture)
 	var title := Style.label("", font_size)
 	title.name = "Title"
 	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	title.offset_top = -font_size * 1.6
 	title.offset_bottom = -6
-	card.add_child(title)
+	result.add_child(title)
 	var question := Style.label("?", 170, Style.SUN, 24)
 	question.name = "Question"
 	question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	question.visible = false
-	card.add_child(question)
-	return card
+	result.add_child(question)
+	return result
 
 
 func _fill(card: Button, pet: PetData, title: String) -> void:
@@ -206,13 +205,27 @@ func _choose_surprise() -> void:
 
 
 func _choose_place() -> void:
-	chosen_place = (chosen_place + 1) % Location.NAMES.size()
-	_show_place()
+	var picker := PlacePicker.new()
+	picker.picked.connect(func(place: int) -> void:
+		chosen_place = place
+		fill_place(_place, place)
+		_place.grab_focus())
+	add_child(picker)
 
 
-func _show_place() -> void:
-	(_place.get_node("Picture") as TextureRect).texture = load(Location.PICTURES[chosen_place])
-	(_place.get_node("Title") as Label).text = Location.NAMES[chosen_place]
+## The chosen place, or where this rival lives.
+static func place_against(rival: PetData) -> int:
+	return Location.home(rival) if chosen_place == Location.RIVALS_HOME else chosen_place
+
+
+## Shows a place on a card.
+static func fill_place(on: Button, place: int) -> void:
+	var picture: TextureRect = on.get_node("Picture")
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.texture = null if place == Location.RIVALS_HOME else Location.thumbnail(place)
+	(on.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
+	(on.get_node("Question") as Label).visible = place == Location.RIVALS_HOME
+	(on.get_node("Title") as Label).text = "Rival's home" if place == Location.RIVALS_HOME else Location.NAMES[place]
 
 
 func _choose_pet(index: int) -> void:
@@ -228,9 +241,9 @@ func _refresh() -> void:
 		var pet := _pet_on(side)
 		var who: String = ["You", "Rival"][side]
 		_fill(_slots[side], pet, "%s: %s" % [who, pet.name if pet else "surprise!"])
-		_mark(_slots[side], side == _side, pet.color.lightened(0.45) if pet else Style.PAPER)
+		mark(_slots[side], side == _side, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
-		_mark(_cards[i], i == chosen[_side], (boss if i == pets.size() else pets[i]).color.lightened(0.45))
+		mark(_cards[i], i == chosen[_side], (boss if i == pets.size() else pets[i]).color.lightened(0.45))
 	var climbed := _ladders[chosen[0]].step
 	_climb.text = "Tournament" if climbed in [0, Ladder.FIGHTS] else "Tournament: fight %d" % (climbed + 1)
 	var shown := _pet_on(_side)
@@ -243,10 +256,10 @@ func _refresh() -> void:
 func _choose_level(index: int) -> void:
 	chosen_level = index
 	for i in _levels.size():
-		_mark(_levels[i], i == index, Style.PAPER)
+		mark(_levels[i], i == index, Style.PAPER)
 
 
-func _mark(button: Button, picked: bool, fill: Color) -> void:
+static func mark(button: Button, picked: bool, fill: Color) -> void:
 	var style := Style.box(Style.SUN if picked else fill, 18, 8 if picked else 4)
 	button.add_theme_stylebox_override("normal", style)
 	button.add_theme_stylebox_override("hover", style)

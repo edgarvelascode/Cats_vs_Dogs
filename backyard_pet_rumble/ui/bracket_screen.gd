@@ -20,7 +20,7 @@ var _scene: Control
 
 func _ready() -> void:
 	var backdrop := TextureRect.new()
-	backdrop.texture = load(Location.PICTURES[Location.NIGHT if bracket and bracket.is_final() else Location.PORCH])
+	backdrop.texture = Location.texture(Location.NIGHT if bracket and bracket.is_final() else Location.PORCH)
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)

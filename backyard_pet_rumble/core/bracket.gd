@@ -46,14 +46,9 @@ func is_final() -> bool:
 	return rounds[-2].size() == 2
 
 
-## The final is at night, whatever the size of the cup.
+## At the second pet's home. The final is in the night yard, which is nobody's.
 func place() -> int:
-	match rounds[-2].size():
-		2:
-			return Location.NIGHT
-		4:
-			return Location.GARAGE if rounds[0].size() == 8 else Location.PORCH
-	return Location.PORCH if rounds[-1].size() >= 2 else Location.YARD
+	return Location.NIGHT if is_final() else Location.home(next_pair()[1].pet)
 
 
 ## `winner` is 0 or 1, as in next_pair().

@@ -83,6 +83,16 @@ func _show_climb() -> void:
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.custom_minimum_size.x = 450
 	column.add_child(about)
+	var place := Location.home(rival)
+	var where := HBoxContainer.new()
+	where.add_theme_constant_override("separation", 14)
+	column.add_child(where)
+	var view := TextureRect.new()
+	view.texture = Location.thumbnail(place)
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.custom_minimum_size = Vector2(156, 78)
+	where.add_child(view)
+	where.add_child(Style.label("At %s's place:\n%s" % [rival.name, Location.NAMES[place]], 22))
 
 	var go := Style.button("Fight %s!" % rival.name, Style.HEAVY, 36)
 	go.pressed.connect(fight_wanted.emit)

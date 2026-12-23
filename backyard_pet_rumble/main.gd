@@ -81,7 +81,7 @@ func _start_ladder_fight(ladder: Ladder, is_rematch := false) -> void:
 	var screen := FightScreen.new()
 	screen.left = _dressed(ladder.pet, ladder.rival())
 	screen.right = ladder.rival()
-	screen.place = Location.TOURNAMENT[ladder.step]
+	screen.place = Location.home(ladder.rival())
 	screen.has_introductions = not is_rematch
 	if ladder.step == Ladder.FIGHTS - 1:
 		screen.music = "boss"
@@ -107,7 +107,7 @@ func _start(left: PetData, right: PetData, level: int, is_rematch := false) -> v
 	var screen := FightScreen.new()
 	screen.left = _dressed(left, right)
 	screen.right = _dressed(right, left)
-	screen.place = Menu.chosen_place
+	screen.place = Menu.place_against(screen.right)
 	screen.has_introductions = not is_rematch
 	screen.computer_level = level
 	screen.menu_wanted.connect(show_menu)
@@ -128,7 +128,7 @@ func _practise(pet: PetData, rival: PetData) -> void:
 	screen.right = rival if rival else _surprise(pet)
 	screen.computer_level = 0.0
 	screen.is_practice = true
-	screen.place = Menu.chosen_place
+	screen.place = Menu.place_against(screen.right)
 	screen.menu_wanted.connect(show_menu)
 	_show(screen)
 

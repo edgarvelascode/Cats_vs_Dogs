@@ -44,6 +44,7 @@ func _init() -> void:
 	_test_unlocking_bandit()
 	_test_bracket()
 	_test_every_pet_has_words()
+	_test_homes()
 	_test_whole_matches_end()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
@@ -535,6 +536,24 @@ func _test_every_pet_has_words() -> void:
 	for pet in pets:
 		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending and pet.finisher_title)
 		_check("%s has the prop for its finisher" % pet.name, pet.finisher_prop or pet.finisher == PetData.Finisher.LAUNCH)
+
+
+func _test_homes() -> void:
+	var pets := _all_pets()
+	pets.append(_pet("bandit"))
+	for i in pets.size():
+		var place := Location.home(pets[i])
+		_check("%s has a home of its own" % pets[i].name, Location.FILES[place] == pets[i].name.to_lower())
+		var ladder := Ladder.new(pets[i], _all_pets(), _pet("bandit"))
+		var seen := {}
+		for rival in ladder.rivals:
+			seen[Location.home(rival)] = true
+		_check("%s climbs through eight different places" % pets[i].name, seen.size() == Ladder.FIGHTS)
+	for list: Array in [Location.NAMES, Location.FILES, Location.MUSIC, Location.LEDGES]:
+		_check("Every place is complete", list.size() == Location.NIGHT + 1)
+	for place in Location.NAMES.size():
+		_check("%s has pictures" % Location.NAMES[place], Location.texture(place).get_width() == 2800 and Location.thumbnail(place) != null)
+		_check("%s seats everybody" % Location.NAMES[place], Location.seats(place, 7).size() == 7)
 
 
 ## Both sides play at `level`, unless the left one has a level of its own.

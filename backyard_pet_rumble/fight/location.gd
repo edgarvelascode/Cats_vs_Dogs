@@ -2,28 +2,85 @@ class_name Location
 extends RefCounted
 ## The places to fight in. Every picture is 2800 x 1400 with the ground at the
 ## same height, so the rest of the game doesn't care which one is showing.
+## Every pet has a home, and the rest belongs to nobody.
 
-enum { YARD, PORCH, GARAGE, NIGHT }
+enum {
+	BISCUIT, MARMALADE, MONTY, PEANUT, BOULDER, ECHO, IGGY, POCKET, VELVET, MATILDA, AXEL, PETUNIA, BANDIT,
+	YARD, PORCH, GARAGE, NIGHT,
+}
+## Stands for the home of the pet on the right.
+const RIVALS_HOME := -1
 
-const NAMES: Array[String] = ["Backyard", "Front porch", "Garage", "Night yard"]
-const PICTURES: Array[String] = [
-	"res://art/yard.jpg", "res://art/porch.jpg", "res://art/garage.jpg", "res://art/night.jpg",
+const NAMES: Array[String] = [
+	"Bone yard", "Cat palace", "Heat tank", "Big cage", "Turtle pond", "Golden aviary", "Sun house",
+	"Treehouse", "Web shed", "Outback gym", "Deep end", "Stink garden", "Back alley",
+	"Backyard", "Front porch", "Garage", "Night yard",
 ]
-const MUSIC: Array[String] = ["fight_1", "fight_2", "fight_2", "fight_3"]
+const FILES: Array[String] = [
+	"biscuit", "marmalade", "monty", "peanut", "boulder", "echo", "iggy", "pocket", "velvet", "matilda",
+	"axel", "petunia", "bandit", "yard", "porch", "garage", "night",
+]
+const MUSIC: Array[String] = [
+	"fight_1", "fight_2", "fight_3", "fight_1", "fight_2", "fight_1", "fight_2", "fight_1", "fight_3",
+	"fight_2", "fight_1", "fight_3", "fight_3", "fight_1", "fight_2", "fight_2", "fight_3",
+]
 ## Where beaten pets can look over something, in picture pixels: the height of
-## the edge, then where the row starts and ends.
-const LEDGES: Array[Vector3] = [
-	Vector3(562, 700, 2560), Vector3(764, 300, 2500), Vector3(700, 560, 2300), Vector3(562, 700, 2560),
+## each edge, then where it starts and ends.
+const LEDGES: Array[Array] = [
+	[Vector3(562, 880, 1150), Vector3(562, 1560, 2160)],
+	[Vector3(562, 1330, 1540), Vector3(562, 1900, 2340)],
+	[Vector3(806, 700, 2100)],
+	[Vector3(850, 660, 1780)],
+	[Vector3(566, 640, 1540), Vector3(566, 2120, 2300)],
+	[Vector3(634, 660, 2140)],
+	[Vector3(740, 760, 2060)],
+	[Vector3(480, 800, 1050), Vector3(556, 1220, 1620), Vector3(470, 1690, 1800)],
+	[Vector3(726, 890, 1030), Vector3(552, 1120, 1680), Vector3(726, 1740, 1870)],
+	[Vector3(530, 930, 1440), Vector3(530, 1600, 2110)],
+	[Vector3(800, 660, 2140)],
+	[Vector3(545, 1260, 1800), Vector3(562, 1950, 2300)],
+	[Vector3(606, 1000, 1170), Vector3(556, 1240, 1780), Vector3(620, 1870, 2030)],
+	[Vector3(562, 700, 2560)], [Vector3(764, 300, 2500)], [Vector3(700, 560, 2300)], [Vector3(562, 700, 2560)],
 ]
-## Where each fight of a tournament takes place.
-const TOURNAMENT: Array[int] = [YARD, YARD, PORCH, PORCH, GARAGE, GARAGE, NIGHT, NIGHT]
+
+
+## Where this pet lives. The boss's twin lives with the boss.
+static func home(pet: PetData) -> int:
+	if pet.name == Ladder.TWIN:
+		return BANDIT
+	return maxi(FILES.find(pet.name.to_lower()), 0)
+
+
+static func texture(place: int) -> Texture2D:
+	return load("res://art/%s%s.jpg" % ["homes/" if place < YARD else "", FILES[place]])
+
+
+## A little picture for cards and buttons.
+static func thumbnail(place: int) -> Texture2D:
+	return load("res://art/thumbnails/%s.jpg" % FILES[place])
 
 
 ## The picture, placed so the pets' feet are on the ground.
 static func picture(place: int) -> Sprite2D:
 	var result := Sprite2D.new()
-	result.texture = load(PICTURES[place])
+	result.texture = texture(place)
 	result.centered = false
 	result.position = Vector2(Style.YARD_LEFT, Style.YARD_TOP)
 	result.scale = Vector2.ONE * 0.8
+	return result
+
+
+## Spreads `count` pets over the edges of a place, in picture pixels.
+static func seats(place: int, count: int) -> Array[Vector2]:
+	var length := 0.0
+	for ledge: Vector3 in LEDGES[place]:
+		length += ledge.z - ledge.y
+	var result: Array[Vector2] = []
+	for i in count:
+		var along := length * (i + 0.5) / count
+		for ledge: Vector3 in LEDGES[place]:
+			if along <= ledge.z - ledge.y:
+				result.append(Vector2(ledge.y + along, ledge.x))
+				break
+			along -= ledge.z - ledge.y
 	return result
