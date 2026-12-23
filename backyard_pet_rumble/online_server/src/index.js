@@ -12,6 +12,7 @@
 //   /back/12345?v=1.4.0&side=0&key=...  comes back after a broken connection
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
 //   /i/12345                            an invitation, as a page for people
+//   /get                                a page to download the Android app
 //
 // What the server says is JSON with an "s". Everything else comes from the
 // other player.
@@ -321,44 +322,103 @@ const VOUCH = [
 	},
 ];
 
-// Shows when the game isn't installed, or when the phone asks the browser first.
-const invitation = (code) => `<!DOCTYPE html>
+const page = (title, about, body) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta property="og:title" content="Fight me in Backyard Pet Rumble!">
-<meta property="og:description" content="Join my room: ${code}">
-<title>Join room ${code} in Backyard Pet Rumble</title>
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${about}">
+<title>${title}</title>
 <style>
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; text-align: center; color: #fff6e3; background: linear-gradient(#2c1a5a, #7a3f8f 55%, #f2a65e); font: 700 1.15rem/1.45 system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; text-align: center; color: #fff6e3; background: linear-gradient(#2c1a5a, #6a3585 70%, #8f4a80); font: 700 1.15rem/1.45 system-ui, sans-serif; }
 main { padding: 1.5rem; max-width: 26rem; }
 h1 { font-size: 2.1rem; line-height: 1.15; margin: 0 0 1rem; color: #f6b52c; text-shadow: 0 3px 0 #2b2230; }
 .code { font-size: 3.4rem; letter-spacing: .3em; padding: .2em 0 .2em .3em; margin: 1rem 0; color: #c43d3a; background: #fff6e3; border: 5px solid #2b2230; border-radius: 22px; }
 a { display: block; font-size: 1.5rem; padding: .7em; color: #fff; background: #c43d3a; border: 4px solid #2b2230; border-radius: 18px; text-decoration: none; }
+a.second { font-size: 1.15rem; color: #2b2230; background: #f6b52c; }
+ol { text-align: left; padding-left: 1.4em; }
+li { margin: .5em 0; }
 </style>
 </head>
 <body>
 <main>
-<h1>A friend wants to fight you!</h1>
-<a href="intent://join/${code}#Intent;scheme=petrumble;package=${APP};end">Open the game</a>
-<p class="code">${code}</p>
-<p>If the button does nothing, open Backyard Pet Rumble, pick Online, then Join a room, and type in this code.</p>
-<p>Don't have the game yet? Ask your friend to send it to you.</p>
+${body}
 </main>
 </body>
 </html>
 `;
 
+// Shows when the game isn't installed, or when the phone asks the browser first.
+const invitation = (code, hasApp) =>
+	page(
+		"Fight me in Backyard Pet Rumble!",
+		`Join my room: ${code}`,
+		`<h1>A friend wants to fight you!</h1>
+<a href="intent://join/${code}#Intent;scheme=petrumble;package=${APP};end">Open the game</a>
+<p class="code">${code}</p>
+<p>If the button does nothing, open Backyard Pet Rumble, pick Online, then Join a room, and type in this code.</p>
+${hasApp ? '<p>Don\'t have the game yet?</p>\n<a class="second" href="/get">Get it for Android</a>' : "<p>Don't have the game yet? Ask your friend to send it to you.</p>"}`,
+	);
+
+const download = (size) =>
+	page(
+		"Get Backyard Pet Rumble",
+		"Grumpy pets, one ring. Free test version for Android.",
+		`<h1>Backyard Pet Rumble</h1>
+<p>Grumpy pets, one ring. This is a free test version for Android phones.</p>
+<a href="/${FILE}">Download (${Math.round(size / 1e6)} MB)</a>
+<ol>
+<li>Open the file once it has downloaded.</li>
+<li>If your phone asks, allow your browser to install apps. It asks because this version isn't in the Play Store yet.</li>
+<li>Tap Install, and have fun!</li>
+</ol>
+<p>Already have it? Installing it again gets you the newest version, and you keep your wins.</p>`,
+	);
+
+const FILE = "BackyardPetRumble.apk";
+const html = (text) => new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+
+// The app is too big for one file here, so it is stored in parts. Which ones is
+// in parts.json. Without the app, there is nothing to download.
+const getParts = async (env, base) => {
+	const list = await env.ASSETS?.fetch(new URL("/parts.json", base));
+	return list?.ok ? list.json() : null;
+};
+
+const sendApp = async (request, env, ctx, app) => {
+	const headers = {
+		"Content-Type": "application/vnd.android.package-archive",
+		"Content-Disposition": `attachment; filename="${FILE}"`,
+		"Content-Length": String(app.size),
+		"Cache-Control": "no-cache",
+	};
+	if (request.method === "HEAD") return new Response(null, { headers });
+	const { readable, writable } = new FixedLengthStream(app.size);
+	const fill = async () => {
+		for (const part of app.parts) {
+			const piece = await env.ASSETS.fetch(new URL(`/${part}`, request.url));
+			await piece.body.pipeTo(writable, { preventClose: true });
+		}
+		await writable.close();
+	};
+	// Somebody who stops the download is no reason for an error.
+	ctx.waitUntil(fill().catch(() => {}));
+	return new Response(readable, { headers });
+};
+
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const url = new URL(request.url);
 		const version = url.searchParams.get("v") ?? "";
 		const [, what, code = ""] = url.pathname.split("/");
 		if (url.pathname === "/.well-known/assetlinks.json") return Response.json(VOUCH);
-		if (what === "i" && /^\d{5}$/.test(code)) {
-			return new Response(invitation(code), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+		if (what === "i" && /^\d{5}$/.test(code)) return html(invitation(code, await getParts(env, url)));
+		if (what === "get" || what === FILE) {
+			const app = await getParts(env, url);
+			if (!app) return new Response("Not found", { status: 404 });
+			return what === FILE ? sendApp(request, env, ctx, app) : html(download(app.size));
 		}
 		if (request.headers.get("Upgrade") !== "websocket") {
 			return new Response("Backyard Pet Rumble is ready for online fights.\n");
