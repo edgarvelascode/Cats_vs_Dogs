@@ -53,6 +53,8 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
   To try it at home, run `npx wrangler dev` in that folder and start the game twice with `-- server=ws://127.0.0.1:8787`.
 - `store/` has the big app icon. It stays out of the game itself.
 - `input/controls.gd` lists every key and gamepad button.
+- `ui/touch_controls.gd` draws the buttons on a phone. Two people on one phone each get a set on their own half.
+  Whoever presses a gamepad button leaves the whole screen to the other.
 
 ## Tests
 

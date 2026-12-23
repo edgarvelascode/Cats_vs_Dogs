@@ -302,6 +302,8 @@ func _start_bracket_fight(bracket: Bracket) -> void:
 	screen.left = _dressed(pair[0].pet, pair[1].pet)
 	screen.right = _dressed(pair[1].pet, pair[0].pet)
 	screen.computer_level = -1.0 if pair[1].is_person else bracket.level
+	if pair[1].is_person:
+		screen.players = [pair[0].player, pair[1].player]
 	screen.place = bracket.place()
 	screen.next_button = "Go on"
 	if bracket.is_final():

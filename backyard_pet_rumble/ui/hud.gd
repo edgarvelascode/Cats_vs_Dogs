@@ -9,6 +9,8 @@ const METER := Vector2(270, 16)
 var fight: Fight
 ## Online, the pet that is played on this device, or -1.
 var mine := -1
+## Who plays the left and the right pet, when that needs saying.
+var players: Array[String] = []
 
 ## The pale part of a life bar, which trails behind the real one.
 var _trail := [1.0, 1.0]
@@ -47,7 +49,7 @@ func _draw_side(side: int) -> void:
 	_bar(side, 74, METER, fighter.meter / Fighter.FULL_METER, Color.WHITE if glow else Style.SUN, true)
 
 	var align := 0.0 if side == 0 else 1.0
-	_words(Vector2(_at(side, 0), 124), fighter.pet.name + (" (you)" if side == mine else ""), 30, Style.SUN if side == mine else Color.WHITE, align, 10)
+	_words(Vector2(_at(side, 0), 124), fighter.pet.name + (" (you)" if side == mine else " (%s)" % players[side] if players else ""), 30, Style.SUN if side == mine else Color.WHITE, align, 10)
 	if fighter.has_big_move():
 		_words(Vector2(_at(side, METER.x + 12), 92), "BIG MOVE!", 19, Style.SUN, align, 8)
 	else:

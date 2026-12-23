@@ -9,7 +9,6 @@ signal menu_wanted
 static var size := 4
 static var picks: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
 static var people: Array[bool] = [true, true, false, false, false, false, false, false]
-static var _is_ready_made := false
 
 var pets: Array[PetData] = []
 ## Empty while the cup is being set up.
@@ -34,16 +33,13 @@ func _ready() -> void:
 	center.add_child(_scene)
 	for i in picks.size():
 		picks[i] = mini(picks[i], pets.size() - 1)
-	if not _is_ready_made:
-		_is_ready_made = true
-		people[1] = not _shares_one_screen()
 	if bracket:
 		_show_bracket()
 	else:
 		_show_setup()
 
 
-## On a phone without gamepads, only one person can play at a time.
+## On a phone without gamepads, both sets of buttons are on the screen.
 func _shares_one_screen() -> bool:
 	return DisplayServer.is_touchscreen_available() and Input.get_connected_joypads().is_empty()
 
@@ -59,7 +55,7 @@ func _show_setup(focus := "") -> void:
 	_add_label("Friends cup", 58, Style.SUN, Rect2(0, 10, 1280, 70))
 	var help := "Tap a pet to change it. Tap the name to swap a person for the computer."
 	if _shares_one_screen() and people.slice(0, size).count(true) > 1:
-		help = "Two people on one phone need gamepads. Tap a name to swap a person for the computer."
+		help = "Tap a name to swap a person for the computer. When two people meet, each gets half of the screen."
 	_add_label(help, 22, Style.PAPER, Rect2(0, 80, 1280, 30))
 	var grid := GridContainer.new()
 	grid.columns = 4

@@ -38,6 +38,8 @@ var next_button := ""
 var place := Location.YARD
 ## Beaten pets that come to look on.
 var watchers: Array[PetData] = []
+## Two people on this device, the left one first. Only for `computer_level` -1.
+var players: Array[String] = ["Player 1", "Player 2"]
 var is_practice := false
 ## Off for rematches: the pets have met.
 var has_introductions := true
@@ -63,7 +65,9 @@ var _practice: Practice
 var _is_waiting := false
 var _camera: Camera2D
 var _effects: Effects
-var _touch: TouchControls
+## Holds a TouchControls for each person on this device.
+var _touches: Control
+var _pause_button: Button
 var _overlay: CanvasLayer
 var _hud: Hud
 var _banner: Label
@@ -130,9 +134,19 @@ func _ready() -> void:
 		link.lost.connect(end_online)
 		link.rematch_asked.connect(_on_rematch_asked)
 	_overlay.add_child(_hud)
-	_touch = TouchControls.new()
-	_touch.fighter = fight.pets[lockstep.side if lockstep else 0]
-	_overlay.add_child(_touch)
+	_touches = Control.new()
+	_touches.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_touches.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(_touches)
+	for i in 2 if _is_shared() else 1:
+		var touch := TouchControls.new()
+		touch.fighter = fight.pets[lockstep.side if lockstep else i]
+		if _is_shared():
+			touch.half = i
+			touch.player = players[i]
+		_touches.add_child(touch)
+	if _is_shared():
+		_hud.players = players
 	_banner = Style.label("", 96, Style.SUN, 26)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_banner.offset_bottom = -200
@@ -143,7 +157,7 @@ func _ready() -> void:
 	if is_practice:
 		_practice = Practice.new()
 		_practice.fight = fight
-		_practice.uses_touch = _touch.visible
+		_practice.uses_touch = _uses_touch()
 		_overlay.add_child(_practice)
 	Sound.play_music(music if music else Location.MUSIC[place])
 	if has_introductions and Sound.introductions and not is_practice:
@@ -152,10 +166,35 @@ func _ready() -> void:
 		fight.start_round()
 
 
+## Two people, one device.
+func _is_shared() -> bool:
+	return computer_level < 0.0 and lockstep == null
+
+
+func _touch(index: int) -> TouchControls:
+	return _touches.get_child(index)
+
+
+func _uses_touch() -> bool:
+	return _touches.get_children().any(func(touch: TouchControls) -> bool: return touch.visible)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		# Buttons only follow the first finger, and a player's thumb may be down.
+		var at: Vector2 = _pause_button.get_global_transform_with_canvas().affine_inverse() * event.position
+		if Rect2(Vector2.ZERO, _pause_button.size).has_point(at):
+			pause()
+	elif event is InputEventJoypadButton and _is_shared() and event.device < 2 and not _touch(event.device).is_off:
+		# Whoever picks up a gamepad leaves the whole screen to the other one.
+		_touch(event.device).is_off = true
+		_touch(1 - event.device).half = TouchControls.WHOLE
+
+
 func _introduce() -> void:
 	_is_waiting = true
 	_hud.visible = false
-	_touch.modulate.a = 0.0
+	_touches.modulate.a = 0.0
 	var talk := Introductions.new()
 	talk.pets = [left, right]
 	for rig in _rigs:
@@ -165,7 +204,7 @@ func _introduce() -> void:
 	talk.finished.connect(func() -> void:
 		_is_waiting = false
 		_hud.visible = true
-		_touch.modulate.a = 1.0
+		_touches.modulate.a = 1.0
 		for rig in _rigs:
 			rig.visible = true
 		fight.start_round())
@@ -179,7 +218,8 @@ func _physics_process(delta: float) -> void:
 		_step_online(delta)
 		return
 	var inputs: Array[FightInput] = [Controls.read(0), Controls.read(1)]
-	_touch.add_to(inputs[0])
+	for i in _touches.get_child_count():
+		_touch(i).add_to(inputs[i])
 	_remember_places()
 	if _computer:
 		inputs[1] = _computer.read()
@@ -194,7 +234,7 @@ func _step_online(delta: float) -> void:
 	if fight.phase == Fight.Phase.MATCH_OVER:
 		return
 	var input := Controls.read(0)
-	_touch.add_to(input)
+	_touch(0).add_to(input)
 	if _panel:
 		input = FightInput.new() # The fight goes on behind the pause menu.
 	lockstep.hear(input)
@@ -314,7 +354,7 @@ func _follow(delta: float) -> void:
 	var middle := (_rigs[0].position.x + _rigs[1].position.x) / 2.0
 	var apart := absf(_rigs[0].position.x - _rigs[1].position.x)
 	var zoom := clampf(get_viewport_rect().size.x / (apart + 900.0), FAR_ZOOM, NEAR_ZOOM)
-	var feet := FEET_WITH_BUTTONS if _touch.visible else FEET
+	var feet := FEET_WITH_BUTTONS if _uses_touch() else FEET
 	var goal := Vector2(middle, GROUND - feet / zoom)
 	var share := 1.0 - exp(-4.0 * delta)
 	_camera.position = _camera.position.lerp(goal, share)
@@ -618,6 +658,7 @@ func _add_pause_button() -> void:
 	button.offset_right = 32
 	button.offset_top = 112
 	button.pressed.connect(pause)
+	_pause_button = button
 	_overlay.add_child(button)
 
 
@@ -637,12 +678,12 @@ func pause() -> void:
 func _resume() -> void:
 	_panel.queue_free()
 	_panel = null
-	_touch.modulate.a = 1.0
+	_touches.modulate.a = 1.0
 	get_tree().paused = false
 
 
 func _show_panel(title: String, main_button: String, action: Callable, help: Control = null, has_menu := true) -> void:
-	_touch.modulate.a = 0.0
+	_touches.modulate.a = 0.0
 	_panel = CenterContainer.new()
 	_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -680,7 +721,8 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 
 func _controls_help() -> Control:
 	var grid := GridContainer.new()
-	var two := _computer == null and lockstep == null
+	var by_touch := _uses_touch()
+	var two := _is_shared() and not by_touch
 	grid.columns = 3 if two else 2
 	grid.add_theme_constant_override("h_separation", 36)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -696,6 +738,6 @@ func _controls_help() -> Control:
 		grid.add_child(name_label)
 		for player in 2 if two else 1:
 			var names: Array = rows[what].map(func(control: String) -> String:
-				return Controls.key_name(player, control))
+				return TouchControls.HOW[control] if by_touch else Controls.key_name(player, control))
 			grid.add_child(Style.label("  ".join(names), 24, Style.SPECIAL))
 	return grid
