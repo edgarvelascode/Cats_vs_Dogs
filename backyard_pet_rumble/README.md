@@ -1,7 +1,8 @@
 # Backyard Pet Rumble
 
 A one-on-one pet fighting game for PC and phones, grown out of Cats vs Dogs.
-This first version has one full match: Biscuit the corgi against Marmalade the tiger.
+Pick one of 12 pets for a single fight, a fight between two people, or the
+tournament: a climb of eight fights that ends with Bandit the raccoon.
 
 Open this folder in Godot 4.8 or newer and press F5.
 
@@ -28,10 +29,11 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 ## Where things are
 
 - `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
+  `ladder.gd` holds the tournament: who waits on each post, how hard they fight and what is saved.
 - `pets/` has one folder per pet. Edit `biscuit.tres` or `marmalade.tres` in Godot to tune life, speed and attacks.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
 - `fight/` shows a fight: movement, effects and sound.
-- `ui/` has the menu, life bars and touch buttons.
+- `ui/` has the menu, the tournament ladder, life bars and touch buttons.
 - `input/controls.gd` lists every key and gamepad button.
 
 ## Tests
