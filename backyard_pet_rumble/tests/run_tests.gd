@@ -105,7 +105,7 @@ func _test_guard_softens_quick() -> void:
 	fight.step(_press("quick"), _press("guard"))
 	_run(fight, 12, "", "guard")
 	_check("Guard lets a fifth of a Quick through",
-		is_equal_approx(fight.pets[1].life, _biscuit.life - _biscuit.quick.damage * 0.95 * 0.2))
+		is_equal_approx(fight.pets[1].life, _biscuit.life - _marmalade.quick.damage * 0.95 * 0.2))
 	_check("Guard holds", fight.pets[1].state == Fighter.State.GUARD)
 
 

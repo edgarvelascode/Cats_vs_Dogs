@@ -1,8 +1,9 @@
 # Backyard Pet Rumble
 
 A one-on-one pet fighting game for PC and phones, grown out of Cats vs Dogs.
-Pick one of 12 pets for a single fight, a fight between two people, or the
-tournament: a climb of eight fights that ends with Bandit the raccoon.
+Pick one of 12 pets for a single fight, a fight between two people, a cup for
+4 or 8, or the tournament: a climb of eight fights that ends with Bandit the
+raccoon. Finish one climb to play as Bandit. Practice teaches the moves.
 
 Open this folder in Godot 4.8 or newer and press F5.
 
@@ -30,10 +31,14 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 
 - `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
   `ladder.gd` holds the tournament: who waits on each post, how hard they fight and what is saved.
-- `pets/` has one folder per pet. Edit `biscuit.tres` or `marmalade.tres` in Godot to tune life, speed and attacks.
+  `bracket.gd` holds the friends cup.
+- `pets/` has one folder per pet. Edit a pet's `.tres` file in Godot to tune its life, speed and attacks, or to change what it says.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
-- `fight/` shows a fight: movement, effects and sound.
-- `ui/` has the menu, the tournament ladder, life bars and touch buttons.
+- `fight/` shows a fight: movement, effects and sound, plus the introductions, entrances, finishers and practice lessons.
+  `location.gd` lists the places to fight in.
+- `ui/` has the menu, the tournament ladder, the friends cup, settings, life bars and touch buttons.
+  `sound.gd` plays all music and sounds and remembers the settings.
+- `store/` has the big app icon. It stays out of the game itself.
 - `input/controls.gd` lists every key and gamepad button.
 
 ## Tests
@@ -45,8 +50,14 @@ godot --headless -s tests/run_tests.gd -- balance
 
 The second one also plays 600 computer matches at each difficulty and prints who wins.
 
+## Making a build
+
+Project > Export has presets for the web, Windows, Android and iPhone. Android
+needs a keystore of your own for the store. iPhone needs a Mac with Xcode and
+an Apple developer team ID in the preset.
+
 ## Art and sound
 
-- The pets are original drawings made for this game.
-- The bark, growl, hiss and meow come from Cats vs Dogs. Check that they may be sold before a store release.
+- The pets and places are original drawings made for this game.
+- Voices and music are CC0. `sounds/credits.md` lists every source.
 - The font is Lilita One, under the SIL Open Font License (`art/lilita_one_license.txt`).

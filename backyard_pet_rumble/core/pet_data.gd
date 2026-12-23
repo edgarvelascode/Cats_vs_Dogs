@@ -71,7 +71,7 @@ enum Finisher {
 @export_group("Character")
 @export var nickname := ""
 ## One of these is picked for each introduction.
-@export var intro_lines: PackedStringArray = []
+@export var intro_lines: Array[String] = []
 ## Said instead when meeting the pet's set rival.
 @export var rival_line := ""
 @export var win_line := ""

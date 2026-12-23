@@ -31,7 +31,12 @@ func _ready() -> void:
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
+	# Not every platform repeats a track by itself.
+	_music.finished.connect(func() -> void:
+		if _playing != "victory":
+			_music.play())
 	add_child(_music)
+	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new()) # Loud moments shouldn't crackle.
 	var saved := ConfigFile.new()
 	if saved.load(FILE) == OK:
 		music_volume = clampi(saved.get_value("settings", "music", music_volume), 0, STEPS)
