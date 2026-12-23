@@ -7,10 +7,10 @@ extends CanvasLayer
 signal picked(left: PetData, right: PetData, level: int)
 signal back_wanted
 
-enum Mode { TOURNAMENT, SINGLE, DUEL, TRAINING }
+enum Mode { TOURNAMENT, SINGLE, DUEL, TRAINING, ONLINE }
 
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
-const TITLES: Array[String] = ["Pick your pet", "Pick your fighters", "Pick your fighters", "Pick who trains"]
+const TITLES: Array[String] = ["Pick your pet", "Pick your fighters", "Pick your fighters", "Pick who trains", "Pick your pet"]
 const SURPRISE := -1
 const CARD := Vector2(112, 112)
 
@@ -58,7 +58,7 @@ func _ready() -> void:
 	column.add_child(picker)
 	picker.add_child(_make_slot(0))
 	picker.add_child(_make_grid())
-	picker.add_child(_make_cup_card() if mode == Mode.TOURNAMENT else _make_slot(1))
+	picker.add_child(_make_cup_card() if mode == Mode.TOURNAMENT else _make_stranger() if mode == Mode.ONLINE else _make_slot(1))
 
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
@@ -150,6 +150,15 @@ func _make_cup_card() -> PanelContainer:
 	return result
 
 
+## The rival online, who is still picking.
+func _make_stranger() -> Button:
+	var result := Style.card(Vector2(214, 354), 23)
+	_fill(result, null, "Rival: online")
+	result.disabled = true
+	result.add_theme_stylebox_override("disabled", Style.box(Style.PAPER, 18, 4))
+	return result
+
+
 func _make_buttons() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -165,8 +174,8 @@ func _make_buttons() -> HBoxContainer:
 			row.add_child(level)
 			_levels.append(level)
 	row.add_child(_make_gap())
-	_go = Style.button("Go climb!" if mode == Mode.TOURNAMENT else "Pick a map", Style.HEAVY, 34)
-	_go.pressed.connect(func() -> void: picked.emit(_pet_on(0), _pet_on(1) if mode != Mode.TOURNAMENT else null, chosen_level))
+	_go = Style.button({ Mode.TOURNAMENT: "Go climb!", Mode.ONLINE: "Go online!" }.get(mode, "Pick a map"), Style.HEAVY, 34)
+	_go.pressed.connect(func() -> void: picked.emit(_pet_on(0), _pet_on(1) if mode not in [Mode.TOURNAMENT, Mode.ONLINE] else null, chosen_level))
 	row.add_child(_go)
 	return row
 

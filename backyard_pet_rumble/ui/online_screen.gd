@@ -1,0 +1,183 @@
+class_name OnlineScreen
+extends CanvasLayer
+## Finds somebody to fight on another device: a friend with a code, or
+## whoever is looking right now.
+
+signal back_wanted
+
+const DIGITS := 5
+const CHOICES: Array[Array] = [
+	["Find a rival", "Fight whoever is looking right now", Color("ffb84a"), "fight"],
+	["Make a room", "Get a code and send it to a friend", Color("8fdc9a"), "friends"],
+	["Join a room", "Type in the code a friend sent you", Color("8ab8ff"), "duel"],
+]
+
+var link: OnlineLink
+var pet: PetData
+
+var _column: VBoxContainer
+var _code := ""
+var _shown_code: Label
+var _go: Button
+var _is_waiting := false
+
+
+func _ready() -> void:
+	add_child(Style.backdrop(preload("res://art/start.jpg"), Color(0.7, 0.68, 0.8)))
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	_column = VBoxContainer.new()
+	_column.add_theme_constant_override("separation", 20)
+	center.add_child(_column)
+	link.room_opened.connect(_show_room)
+	link.searching.connect(_show_wait.bind("Looking for a rival", "This can take a while when nobody else is online."))
+	link.lost.connect(_show_problem)
+	_show_choices()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()
+	elif _shown_code and event is InputEventKey and event.pressed:
+		var digit := (event as InputEventKey).unicode - 48
+		if digit >= 0 and digit <= 9:
+			_type(str(digit))
+		elif (event as InputEventKey).keycode == KEY_BACKSPACE:
+			_type("")
+
+
+func go_back() -> void:
+	back_wanted.emit()
+
+
+func _clear(title: String) -> void:
+	for child in _column.get_children():
+		_column.remove_child(child)
+		child.queue_free()
+	_shown_code = null
+	_column.add_child(Style.label(title, 60, Style.SUN, 22))
+
+
+func _show_choices() -> void:
+	_clear("Online")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_column.add_child(row)
+	var actions: Array[Callable] = [link.find_rival, link.open_room, _show_keypad]
+	var hint := Style.label("", 26, Style.PAPER, 12)
+	for i in CHOICES.size():
+		var choice := CHOICES[i]
+		var tile := Style.card(Vector2(320, 300), 32)
+		Style.mark(tile, false, choice[2])
+		(tile.get_node("Title") as Label).text = choice[0]
+		(tile.get_node("Picture") as TextureRect).texture = load("res://art/modes/%s.png" % choice[3])
+		tile.focus_entered.connect(func() -> void: hint.text = choice[1])
+		tile.mouse_entered.connect(tile.grab_focus)
+		tile.pressed.connect(func() -> void:
+			if i < 2:
+				_show_wait("Calling the server", "")
+			actions[i].call())
+		row.add_child(tile)
+		if i == 0:
+			tile.grab_focus.call_deferred()
+	_column.add_child(hint)
+	_add_back("Back")
+
+
+func _show_wait(title: String, note: String) -> void:
+	_clear(title + "...")
+	_add_pet()
+	_column.add_child(Style.label(note, 26, Style.PAPER, 12))
+	_add_back("Cancel")
+
+
+func _show_room(code: String) -> void:
+	_clear("Waiting for your friend")
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 26, 6))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.add_child(Style.label("  ".join(code.split("")), 120, Style.HEAVY))
+	_column.add_child(card)
+	_column.add_child(Style.label("Your friend picks Online, then Join a room, and types this in.", 26, Style.PAPER, 12))
+	_add_back("Cancel")
+
+
+func _show_keypad() -> void:
+	_clear("Type in the code")
+	_code = ""
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 22, 5))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_shown_code = Style.label("", 64, Style.HEAVY)
+	_shown_code.custom_minimum_size.x = 400
+	card.add_child(_shown_code)
+	_column.add_child(card)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_column.add_child(grid)
+	for digit in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]:
+		var key := Style.button(digit, Style.SUN, 44)
+		key.custom_minimum_size = Vector2(110, 90)
+		key.pressed.connect(_type.bind(digit))
+		grid.add_child(key)
+		if digit == "1":
+			key.grab_focus.call_deferred()
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	_column.add_child(row)
+	var back := Style.button("Back", Style.PAPER, 28)
+	back.pressed.connect(_show_choices)
+	row.add_child(back)
+	var undo := Style.button("Delete", Style.PAPER, 28)
+	undo.pressed.connect(_type.bind(""))
+	row.add_child(undo)
+	_go = Style.button("Join!", Style.HEAVY, 34)
+	_go.pressed.connect(func() -> void:
+		var code := _code
+		_show_wait("Knocking on the door", "")
+		link.join_room(code))
+	row.add_child(_go)
+	_type("")
+
+
+## Adds a digit, or takes one away.
+func _type(digit: String) -> void:
+	if digit == "":
+		_code = _code.left(-1)
+	elif _code.length() < DIGITS:
+		_code += digit
+	_shown_code.text = "  ".join(_code.rpad(DIGITS, "-").split(""))
+	_go.disabled = _code.length() < DIGITS
+	_go.modulate.a = 0.5 if _go.disabled else 1.0
+
+
+func _show_problem(reason: String) -> void:
+	_clear("Oh no")
+	_add_pet()
+	_column.add_child(Style.label(reason, 30, Style.PAPER, 12))
+	_add_back("Back")
+
+
+func _add_pet() -> void:
+	var face := TextureRect.new()
+	face.texture = pet.portrait
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	face.custom_minimum_size = Vector2(260, 260)
+	_column.add_child(face)
+
+
+func _add_back(text: String) -> void:
+	var back := Style.button(text, Style.PAPER, 28)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(go_back)
+	_column.add_child(back)
+	if text != "Back" or _column.get_child_count() == 4:
+		back.grab_focus.call_deferred()

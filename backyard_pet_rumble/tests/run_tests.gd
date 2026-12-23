@@ -41,6 +41,7 @@ func _init() -> void:
 	_test_grand_rumble()
 	_test_challengers()
 	_test_out_of_breath()
+	_test_lockstep()
 	_test_reborn()
 	_test_charms_take_turns()
 	_test_finishers()
@@ -566,6 +567,60 @@ func _test_out_of_breath() -> void:
 		if me.state == Fighter.State.RECOVER:
 			longest = maxi(longest, me.frames)
 	_check("Quicks with a pause in between are free", longest <= _biscuit.quick.recovery)
+
+
+## Two devices, with messages that take their time, must see the same fight.
+func _test_lockstep() -> void:
+	for pair: Array in [["biscuit", "midas"], ["echo", "monty"], ["twinkle", "peanut"], ["tiny", "bandit"]]:
+		var fights: Array[Fight] = []
+		var steps: Array[Lockstep] = []
+		var players: Array[ComputerPlayer] = []
+		var lines := [[], []] ## Messages under way to each side, with their arrival time.
+		for side in 2:
+			var fight := Fight.new(_pet(pair[0]), _pet(pair[1]))
+			fight.start_round()
+			fights.append(fight)
+			steps.append(Lockstep.new(side, 5))
+			players.append(ComputerPlayer.new(fight, side, 2.0, 11 + side))
+		var random := RandomNumberGenerator.new()
+		random.seed = 5
+		var arrival := [0, 0]
+		for now in 60 * 60 * 4:
+			for side in 2:
+				while lines[side] and lines[side][0][0] <= now:
+					steps[side].receive(lines[side].pop_front()[1])
+				if fights[side].phase == Fight.Phase.MATCH_OVER or (side == 1 and now < 40):
+					continue
+				steps[side].hear(players[side].read())
+				if not steps[side].is_ready():
+					continue
+				var inputs := steps[side].take()
+				fights[side].step(inputs[0], inputs[1])
+				steps[side].compare(fights[side])
+				for message in steps[side].outbox:
+					arrival[side] = maxi(arrival[side], now + random.randi_range(1, 9))
+					lines[1 - side].append([arrival[side], message])
+				steps[side].outbox.clear()
+		_check("%s and %s fight the same fight on two devices" % pair, fights[0].phase == Fight.Phase.MATCH_OVER
+			and fights[0].digest() == fights[1].digest() and fights[0].wins == fights[1].wins
+			and not steps[0].is_broken and not steps[1].is_broken)
+	var input := FightInput.new()
+	input.move = -1.0
+	input.special = true
+	input.guard = true
+	var copy := FightInput.unpack(input.pack())
+	_check("Buttons survive the trip", copy.move == -1.0 and copy.special and copy.guard and not copy.hop and not copy.big_move)
+	var step := Lockstep.new(0, 3)
+	step.receive(PackedByteArray([0, 1]))
+	step.receive(PackedByteArray([9, 0, 0, 0, 0, 1, 2, 3, 4]))
+	_check("Nonsense is ignored", not step.is_broken and step.is_ready())
+	var fight := _fight(_biscuit, _marmalade, 5.0)
+	step.frame = 60
+	step.compare(fight)
+	var lie := step.outbox[-1].duplicate()
+	lie[5] = lie[5] ^ 1
+	step.receive(lie)
+	_check("Fights that drift apart are noticed", step.is_broken)
 
 
 func _test_reborn() -> void:

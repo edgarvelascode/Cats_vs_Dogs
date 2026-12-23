@@ -27,6 +27,8 @@ const HIDDEN: Array[PetData] = [
 ]
 
 var _screen: Node
+## Only while playing against somebody on another device.
+var _link: OnlineLink
 
 
 func _ready() -> void:
@@ -53,6 +55,7 @@ func _notification(what: int) -> void:
 
 
 func show_start() -> void:
+	_hang_up()
 	var screen := StartScreen.new()
 	screen.pets = _playable()
 	screen.tournament_chosen.connect(func(cup: Ladder.Cup) -> void: _pick_pets(PetSelect.Mode.TOURNAMENT, cup))
@@ -60,6 +63,7 @@ func show_start() -> void:
 	screen.duel_chosen.connect(_pick_pets.bind(PetSelect.Mode.DUEL))
 	screen.training_chosen.connect(_pick_pets.bind(PetSelect.Mode.TRAINING))
 	screen.friends_chosen.connect(_show_bracket)
+	screen.online_chosen.connect(_pick_pets.bind(PetSelect.Mode.ONLINE))
 	_show(screen)
 	Sound.play_music("start")
 
@@ -79,6 +83,8 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
 		if mode == PetSelect.Mode.TOURNAMENT:
 			_climb(left, cup, level)
+		elif mode == PetSelect.Mode.ONLINE:
+			_go_online(left)
 		else:
 			_pick_place(mode, left, right, level))
 	_show(screen)
@@ -126,6 +132,50 @@ func _welcome(then: Callable) -> void:
 		_welcome(then))
 	_show(screen)
 	Sound.play_music(Location.MUSIC[Location.home(pet)])
+
+
+## Looks for somebody on another device to fight with this pet.
+func _go_online(pet: PetData) -> void:
+	_hang_up()
+	_link = OnlineLink.new()
+	_link.pet = pet.name
+	add_child(_link)
+	_link.match_ready.connect(_start_online)
+	var screen := OnlineScreen.new()
+	screen.link = _link
+	screen.pet = pet
+	screen.back_wanted.connect(func() -> void:
+		_hang_up()
+		_pick_pets(PetSelect.Mode.ONLINE))
+	_show(screen)
+
+
+## Both devices get here with the same names, seed and delay, and have to come
+## up with exactly the same fight.
+func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
+	var pair: Array[PetData] = []
+	for id in names:
+		for pet in PETS + HIDDEN:
+			if pet.name == id:
+				pair.append(pet)
+	if pair.size() < 2:
+		_link.lost.emit(OnlineLink.REASONS.version)
+		return
+	var screen := FightScreen.new()
+	screen.left = _dressed(pair[0], pair[1], seed_value % 2)
+	screen.right = _dressed(pair[1], pair[0], seed_value % 2)
+	screen.place = Location.home(pair[seed_value / 2 % 2])
+	screen.link = _link
+	screen.lockstep = Lockstep.new(_link.side, delay)
+	screen.menu_wanted.connect(show_start)
+	screen.rematch_wanted.connect(_link.ask_again)
+	_show(screen)
+
+
+func _hang_up() -> void:
+	if _link:
+		_link.hang_up()
+		_link = null
 
 
 ## Goes on with this pet's climb, or starts one.
@@ -213,11 +263,12 @@ func _start(left: PetData, right: PetData, level: int, place: int, is_rematch :=
 	_show(screen)
 
 
-## Bandit takes a special from whoever is on the other side.
-func _dressed(pet: PetData, rival: PetData) -> PetData:
+## Bandit takes a special from whoever is on the other side: the first one, the
+## second one or, with -1, any.
+func _dressed(pet: PetData, rival: PetData, which := -1) -> PetData:
 	if pet != BANDIT or rival.name in [BANDIT.name, Ladder.TWIN]:
 		return pet
-	return Ladder.steal(pet, rival, randf() < 0.5)
+	return Ladder.steal(pet, rival, randf() < 0.5 if which < 0 else which == 1)
 
 
 func _practise(pet: PetData, rival: PetData, place: int) -> void:

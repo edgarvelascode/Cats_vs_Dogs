@@ -20,6 +20,9 @@ const FEET_WITH_BUTTONS := 140.0
 const NEAR_ZOOM := 0.92
 const FAR_ZOOM := 0.72
 const PET_SIZE := 0.66
+## Seconds to wait for the other device before saying so, and before giving up.
+const STALL_NOTE := 0.5
+const STALL_LIMIT := 15.0
 const MIDDLE := (Fighter.YARD + Fighter.BODY) / 2.0
 
 var left: PetData
@@ -39,6 +42,9 @@ var is_practice := false
 ## Off for rematches: the pets have met.
 var has_introductions := true
 var music := ""
+## Both only for a fight with somebody on another device.
+var link: OnlineLink
+var lockstep: Lockstep
 
 var fight: Fight
 
@@ -65,6 +71,9 @@ var _panel: Control
 var _shake := 0.0
 ## Counts down to the next flicker of each pet's element.
 var _flicker := 0.0
+## Seconds spent waiting for the other device.
+var _stalled := 0.0
+var _is_over := false
 
 
 func _ready() -> void:
@@ -115,9 +124,14 @@ func _ready() -> void:
 	add_child(_overlay)
 	_hud = Hud.new()
 	_hud.fight = fight
+	if lockstep:
+		_hud.mine = lockstep.side
+		link.message_came.connect(lockstep.receive)
+		link.lost.connect(end_online)
+		link.rematch_asked.connect(_on_rematch_asked)
 	_overlay.add_child(_hud)
 	_touch = TouchControls.new()
-	_touch.fighter = fight.pets[0]
+	_touch.fighter = fight.pets[lockstep.side if lockstep else 0]
 	_overlay.add_child(_touch)
 	_banner = Style.label("", 96, Style.SUN, 26)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -159,7 +173,10 @@ func _introduce() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _is_waiting:
+	if _is_waiting or _is_over:
+		return
+	if lockstep:
+		_step_online(delta)
 		return
 	var inputs: Array[FightInput] = [Controls.read(0), Controls.read(1)]
 	_touch.add_to(inputs[0])
@@ -169,6 +186,75 @@ func _physics_process(delta: float) -> void:
 	if _practice:
 		inputs[1] = _practice.step(inputs[0], delta)
 	fight.step(inputs[0], inputs[1])
+	_announce()
+
+
+## Plays the next frame as soon as both players' buttons for it are known.
+func _step_online(delta: float) -> void:
+	if fight.phase == Fight.Phase.MATCH_OVER:
+		return
+	var input := Controls.read(0)
+	_touch.add_to(input)
+	if _panel:
+		input = FightInput.new() # The fight goes on behind the pause menu.
+	lockstep.hear(input)
+	_remember_places()
+	if not lockstep.is_ready():
+		_stalled += delta
+		if _stalled > STALL_LIMIT:
+			end_online("The other player doesn't answer.")
+		elif _stalled > STALL_NOTE:
+			_banner.text = "Waiting for the other player..."
+			_banner.add_theme_font_size_override("font_size", 48)
+		return
+	if _stalled > STALL_NOTE:
+		_banner.text = ""
+		_banner.add_theme_font_size_override("font_size", 96)
+	_stalled = 0.0
+	var inputs := lockstep.take()
+	fight.step(inputs[0], inputs[1])
+	lockstep.compare(fight)
+	for message in lockstep.outbox:
+		link.send(message)
+	lockstep.outbox.clear()
+	if lockstep.is_broken:
+		end_online("The two games got out of step, so nobody wins this one.")
+		return
+	_announce()
+
+
+## Something went wrong with the other device, or its player left.
+func end_online(reason: String) -> void:
+	if _is_over:
+		return
+	_is_over = true
+	_is_waiting = false
+	for child in _overlay.get_children():
+		if child is Introductions:
+			child.queue_free()
+	_hud.visible = true
+	for rig in _rigs:
+		rig.visible = true
+	_banner.text = ""
+	if _panel:
+		_panel.queue_free()
+	_show_panel("Fight over", "Menu", menu_wanted.emit, Style.label(reason, 26), false)
+
+
+func _on_rematch_asked() -> void:
+	if fight.phase == Fight.Phase.MATCH_OVER and _panel:
+		(_panel.find_child("Note", true, false) as Label).text = "Your rival wants a rematch!"
+
+
+func _ask_for_rematch() -> void:
+	var note := _panel.find_child("Note", true, false) as Label
+	if not note.text.begins_with("Your rival"):
+		note.text = "Waiting for your rival to say yes..."
+	(_panel.find_child("Go", true, false) as Button).disabled = true
+	rematch_wanted.emit()
+
+
+func _announce() -> void:
 	if fight.phase == Fight.Phase.FIGHTING and fight.frames_left > Fight.ROUND_SECONDS * 60 - 45:
 		_banner.text = "" if is_practice else "Rumble!"
 	elif fight.phase == Fight.Phase.FIGHTING:
@@ -506,9 +592,14 @@ func _on_round_ended(winner: int) -> void:
 func _on_match_ended(winner: int) -> void:
 	_banner.text = ""
 	match_won.emit(winner)
+	if _panel:
+		_panel.queue_free()
 	var pet := fight.pets[winner].pet
 	var words := Style.label("\"%s\"" % pet.win_line, 26, Style.SPECIAL)
-	if next_button:
+	if lockstep:
+		words.name = "Note"
+		_show_panel("You win!" if winner == lockstep.side else "%s wins!" % pet.name, "Rematch", _ask_for_rematch, words)
+	elif next_button:
 		_show_panel("%s wins!" % pet.name, next_button, climb_wanted.emit, words, false)
 	elif ladder_fight == 0:
 		_show_panel("%s wins!" % pet.name, "Rematch", rematch_wanted.emit, words)
@@ -533,6 +624,11 @@ func _add_pause_button() -> void:
 ## Also called when the player leaves for another app.
 func pause() -> void:
 	if _panel or _is_waiting or fight.phase == Fight.Phase.MATCH_OVER:
+		return
+	if lockstep:
+		# The other player can't be made to wait.
+		if not _is_over:
+			_show_panel("The fight goes on!", "Keep fighting", _resume, _controls_help())
 		return
 	get_tree().paused = true
 	_show_panel("Paused", "Keep fighting", _resume, _controls_help())
@@ -564,6 +660,7 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	buttons.add_theme_constant_override("separation", 16)
 	column.add_child(buttons)
 	var go := Style.button(main_button, Style.HEAVY)
+	go.name = "Go"
 	go.pressed.connect(action)
 	buttons.add_child(go)
 	if get_tree().paused:
@@ -574,7 +671,7 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 			_overlay.add_child(page))
 		buttons.add_child(settings)
 	if has_menu:
-		var menu := Style.button("Menu", Style.SUN)
+		var menu := Style.button("Leave" if lockstep else "Menu", Style.SUN)
 		menu.pressed.connect(menu_wanted.emit)
 		buttons.add_child(menu)
 	_overlay.add_child(_panel)
@@ -583,7 +680,7 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 
 func _controls_help() -> Control:
 	var grid := GridContainer.new()
-	var two := _computer == null
+	var two := _computer == null and lockstep == null
 	grid.columns = 3 if two else 2
 	grid.add_theme_constant_override("h_separation", 36)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

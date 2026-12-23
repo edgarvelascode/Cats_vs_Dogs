@@ -8,6 +8,7 @@ signal single_chosen
 signal duel_chosen
 signal friends_chosen
 signal training_chosen
+signal online_chosen
 
 const CUP_PICTURES: Array[Texture2D] = [
 	preload("res://art/modes/tournament.png"), preload("res://art/modes/grand.png"),
@@ -16,11 +17,14 @@ const MODES: Array[Array] = [
 	["tournament", "Tournament", "Climb to the top of the backyard", Color("ffb84a")],
 	["fight", "Single fight", "You against one rival, wherever you like", Color("ff8a8a")],
 	["duel", "2 players", "Two people, one screen", Color("8ab8ff")],
+	["online", "Online", "Fight somebody on another phone or PC", Color("7fe0dc")],
 	["friends", "Friends cup", "A knockout cup for up to eight", Color("8fdc9a")],
 	["training", "Training", "Learn the moves with nothing to lose", Color("e0a8f0")],
 	["settings", "Settings", "Music, sounds and credits", Color("c8d0e4")],
 ]
+## Tiles get narrower when there are more of them.
 const TILE := Vector2(188, 186)
+const NARROW_TILE := Vector2(162, 186)
 ## Where the two pets stand, on a page of 1280 x 720.
 const FEET := 474.0
 const APART := 172.0
@@ -211,13 +215,17 @@ func _show_modes() -> void:
 	_is_picking_cup = false
 	_clear_tiles()
 	var actions: Array[Callable] = [
-		_show_cups, single_chosen.emit, duel_chosen.emit, friends_chosen.emit, training_chosen.emit, _show_settings,
+		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, training_chosen.emit, _show_settings,
 	]
-	var step := TILE.x + 18.0
-	for i in MODES.size():
-		var mode: Array = MODES[i]
-		var x := 640.0 + (i - (MODES.size() - 1) / 2.0) * step - TILE.x / 2.0
-		_add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], Rect2(x, 490, TILE.x, TILE.y), i, actions[i])
+	var shown := range(MODES.size())
+	var tile := NARROW_TILE
+	if not OnlineLink.is_possible():
+		shown = shown.filter(func(i: int) -> bool: return MODES[i][0] != "online")
+		tile = TILE
+	for i in shown.size():
+		var mode: Array = MODES[shown[i]]
+		var x := 640.0 + (i - (shown.size() - 1) / 2.0) * (tile.x + 16.0) - tile.x / 2.0
+		_add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], Rect2(x, 490, tile.x, tile.y), i, actions[shown[i]])
 
 
 func _show_cups() -> void:
@@ -247,7 +255,7 @@ func _clear_tiles() -> void:
 
 ## A big button that hops into place and grows a little when it is the one.
 func _add_tile(picture: Texture2D, title: String, note: String, color: Color, area: Rect2, index: int, action: Callable) -> void:
-	var tile := Style.card(area.size, 25)
+	var tile := Style.card(area.size, 25 if area.size.x > NARROW_TILE.x else 23)
 	Style.mark(tile, false, color)
 	(tile.get_node("Picture") as TextureRect).texture = picture
 	(tile.get_node("Title") as Label).text = title
@@ -276,5 +284,5 @@ func _add_tile(picture: Texture2D, title: String, note: String, color: Color, ar
 func _show_settings() -> void:
 	var page := SettingsPanel.new()
 	page.can_reset = true
-	page.closed.connect(func() -> void: (_tiles.get_child(MODES.size() - 1) as Button).grab_focus())
+	page.closed.connect(func() -> void: (_tiles.get_child(-1) as Button).grab_focus())
 	add_child(page)

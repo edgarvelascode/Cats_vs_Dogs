@@ -1,0 +1,234 @@
+class_name OnlineLink
+extends Node
+## The line to another player. A small server (see online_server/) introduces
+## the two and passes messages on. Nothing personal goes over it: only the
+## chosen pet and the buttons.
+
+## A room is open, and somebody else can type in this code.
+signal room_opened(code: String)
+## The server is looking for a rival.
+signal searching
+## Both sides are ready. `pets` are the names of the left and the right pet.
+signal match_ready(pets: Array[String], seed_value: int, delay: int)
+signal message_came(message: PackedByteArray)
+## The other player wants to go again.
+signal rematch_asked
+## It's over, with the reason in plain words.
+signal lost(reason: String)
+
+const SERVER_SETTING := "online/server"
+const PINGS := 6
+## Seconds without a word from the server or the other player.
+const PATIENCE := 12.0
+const REASONS := {
+	"no_room": "There is no room with that code.",
+	"full": "That room is already full.",
+	"version": "You two have different versions of the game. Get the newest one.",
+	"left": "The other player left.",
+	"timeout": "Nobody came. Try again later.",
+}
+
+## Which pet is played on this device, 0 or 1.
+var side := 0
+## Name of the pet the player chose.
+var pet := ""
+
+var _socket: WebSocketPeer
+var _code := ""
+var _path := ""
+var _is_matched := false
+var _tries := 0
+var _retry_in := 0.0
+var _silence := 0.0
+var _is_done := false
+var _their_pet := ""
+var _pings: Array[float] = []
+var _ping_sent := 0.0
+var _wants_again := [false, false]
+var _is_playing := false
+
+
+static func server() -> String:
+	# Tests can bring their own.
+	for word in OS.get_cmdline_user_args():
+		if word.begins_with("server="):
+			return word.trim_prefix("server=")
+	return ProjectSettings.get_setting(SERVER_SETTING, "")
+
+
+## The web version runs inside a page that may not call other servers.
+static func is_possible() -> bool:
+	return server() != "" and not OS.has_feature("web")
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func open_room() -> void:
+	_code = "%05d" % randi_range(0, 99999)
+	_call("host/" + _code)
+
+
+func join_room(code: String) -> void:
+	_code = code
+	_call("join/" + code)
+
+
+func find_rival() -> void:
+	_call("find")
+
+
+func send(message: PackedByteArray) -> void:
+	if _socket and _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_socket.send(message)
+
+
+## Starts another match as soon as both sides have asked.
+func ask_again() -> void:
+	_wants_again[side] = true
+	_tell({ "t": "again" })
+	_go_again()
+
+
+func hang_up() -> void:
+	_is_done = true
+	if _socket:
+		_socket.close()
+		_socket.poll()
+	queue_free()
+
+
+func _call(path: String) -> void:
+	_path = path
+	_silence = 0.0
+	_socket = WebSocketPeer.new()
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	if _socket.connect_to_url("%s/%s?v=%s" % [server(), path, version]) != OK:
+		_give_up("Can't reach the server.")
+
+
+func _process(delta: float) -> void:
+	if _is_done:
+		return
+	if _retry_in > 0.0:
+		_retry_in -= delta
+		if _retry_in <= 0.0:
+			_call(_path)
+		return
+	if _socket == null:
+		return
+	_silence += delta
+	_socket.poll()
+	var socket := _socket
+	while socket == _socket and not _is_done and socket.get_available_packet_count() > 0:
+		_silence = 0.0
+		var packet := socket.get_packet()
+		if socket.was_string_packet():
+			_read(packet.get_string_from_utf8())
+		else:
+			message_came.emit(packet)
+	if _is_done or socket != _socket or _retry_in > 0.0:
+		return
+	match _socket.get_ready_state():
+		WebSocketPeer.STATE_CLOSED:
+			# The last words can get lost, but the reason for hanging up doesn't.
+			_give_up(REASONS.get(_socket.get_close_reason(),
+				"The connection was lost." if _is_matched else "Can't reach the server. Are you online?"))
+		WebSocketPeer.STATE_CONNECTING when _silence > PATIENCE:
+			_give_up("Can't reach the server. Are you online?")
+		WebSocketPeer.STATE_OPEN when _is_matched and not _is_playing and _silence > PATIENCE:
+			_give_up("The other player doesn't answer.")
+
+
+func _read(text: String) -> void:
+	var said: Variant = JSON.parse_string(text)
+	if said is not Dictionary:
+		return
+	match said.get("s", ""):
+		"waiting":
+			if _path == "find":
+				searching.emit()
+			elif _code.is_valid_int():
+				room_opened.emit(_code)
+		"room":
+			_code = str(said.get("code", ""))
+			_socket.close()
+			_call(("host/" if said.get("host") else "join/") + _code)
+		"go":
+			_is_matched = true
+			side = 0 if said.get("side") == 0 else 1
+			_tell({ "t": "hello", "pet": pet })
+		"taken":
+			open_room()
+		"no_room" when _code.begins_with("m") and _tries < 12:
+			# The other one was sent to the same room and will be there soon.
+			_tries += 1
+			_retry_in = 0.4
+		"no_room", "full", "version", "left", "timeout":
+			_give_up(REASONS[said.s])
+	match said.get("t", ""):
+		"hello":
+			_their_pet = str(said.get("pet", ""))
+			if side == 0:
+				_ping()
+		"ping":
+			_tell({ "t": "pong" })
+		"pong" when side == 0 and _pings.size() < PINGS:
+			_pings.append(Time.get_ticks_msec() - _ping_sent)
+			if _pings.size() < PINGS:
+				_ping()
+			else:
+				_propose()
+		"start" when side == 1 and not _is_playing:
+			_start(int(said.get("seed", 0)), clampi(int(said.get("delay", 4)), 2, 20))
+		"again":
+			_wants_again[1 - side] = true
+			rematch_asked.emit()
+			_go_again()
+
+
+func _ping() -> void:
+	_ping_sent = Time.get_ticks_msec()
+	_tell({ "t": "ping" })
+
+
+## The host settles how long buttons need to travel, a little on the safe side.
+func _propose() -> void:
+	_pings.sort()
+	var there_and_back := _pings[_pings.size() - 2]
+	var delay := clampi(ceili(there_and_back / 2.0 / 16.7) + 2, 3, 14)
+	var seed_value := randi() % 1000000
+	_tell({ "t": "start", "seed": seed_value, "delay": delay })
+	_start(seed_value, delay)
+
+
+func _start(seed_value: int, delay: int) -> void:
+	_is_playing = true
+	_wants_again = [false, false]
+	var names: Array[String] = [pet, _their_pet]
+	if side == 1:
+		names.reverse()
+	match_ready.emit(names, seed_value, delay)
+
+
+func _go_again() -> void:
+	if _wants_again != [true, true]:
+		return
+	_is_playing = false
+	_wants_again = [false, false]
+	_pings.clear()
+	if side == 0:
+		_ping()
+
+
+func _tell(message: Dictionary) -> void:
+	if _socket and _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_socket.send_text(JSON.stringify(message))
+
+
+func _give_up(reason: String) -> void:
+	if _is_done:
+		return
+	_is_done = true
+	lost.emit(reason)

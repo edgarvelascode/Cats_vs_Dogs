@@ -533,6 +533,19 @@ func _slide() -> void:
 		_shove = 0.0
 
 
+## Rounds everything off a little. Different processors disagree about the very
+## last digit, and two devices playing the same fight must never drift apart.
+func settle() -> void:
+	x = Fight.rounded(x)
+	y = Fight.rounded(y)
+	speed = Fight.rounded(speed)
+	life = Fight.rounded(life)
+	meter = Fight.rounded(meter)
+	_rise = Fight.rounded(_rise)
+	_shove = Fight.rounded(_shove)
+	_travelled = Fight.rounded(_travelled)
+
+
 ## Applies an attack that reached this pet. Returns what happened, for effects.
 func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	if state == State.KNOCKED_OUT or safe_frames > 0:

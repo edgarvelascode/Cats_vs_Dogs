@@ -114,6 +114,33 @@ func seconds_left() -> int:
 
 
 func step(left: FightInput, right: FightInput) -> void:
+	_play_frame(left, right)
+	for pet in pets:
+		pet.settle()
+	for toss in tosses:
+		toss.x = rounded(toss.x)
+		toss.y = rounded(toss.y)
+		toss.from_y = rounded(toss.from_y)
+		toss.rise = rounded(toss.rise)
+
+
+## See Fighter.settle.
+static func rounded(value: float) -> float:
+	return roundf(value * 65536.0) / 65536.0
+
+
+## Sums up the whole fight in one number. Two devices that play the same fight
+## get the same one.
+func digest() -> int:
+	var facts := [phase, _phase_frames, frames_left, freeze, wins, round_number, tosses.size(), traps.size()]
+	for pet in pets:
+		facts.append_array([pet.x, pet.y, pet.life, pet.meter, pet.state, pet.frames, pet.tosses_left, pet.facing])
+	for toss in tosses:
+		facts.append_array([toss.x, toss.y])
+	return hash(facts) & 0xffffffff
+
+
+func _play_frame(left: FightInput, right: FightInput) -> void:
 	match phase:
 		Phase.INTRO:
 			_phase_frames -= 1
