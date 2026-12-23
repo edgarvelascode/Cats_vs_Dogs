@@ -3,8 +3,12 @@
 // a match lasts, it keeps two random keys, so a player whose connection breaks
 // can get back in.
 //
-//   /host/12345?v=1.4.0                 opens room 12345 and waits
-//   /join/12345?v=1.4.0                 joins it
+// A room with a code stays open for an hour, also while its host is out of the
+// game to send the code to a friend. The host comes back with the "me" from
+// before. A friend who comes early waits inside until the host is back.
+//
+//   /host/12345?v=1.4.0&me=...          opens room 12345 and waits
+//   /join/12345?v=1.4.0&me=...          joins it
 //   /back/12345?v=1.4.0&side=0&key=...  comes back after a broken connection
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
 //
@@ -16,6 +20,7 @@ import { DurableObject } from "cloudflare:workers";
 const MAX_MESSAGE = 1024;
 const MAX_MESSAGES_A_SECOND = 150;
 const WAIT_MINUTES = 10;
+const ROOM_MINUTES = 60;
 const MATCH_MINUTES = 60;
 // How long a place stays free for somebody whose connection broke.
 const HOLD_SECONDS = 25;
@@ -23,6 +28,8 @@ const HOLD_SECONDS = 25;
 const PICKY_SECONDS = 8;
 // Sent by a waiting game now and then, and answered without waking anybody.
 const ALIVE = '"alive"';
+// The answer to a "knock". A phone that is doing something else doesn't give it.
+const HERE = '"here"';
 
 const say = (socket, message) => {
 	try {
@@ -54,6 +61,9 @@ export class Room extends DurableObject {
 		const version = url.searchParams.get("v");
 		const inside = this.ctx.getWebSockets();
 		const match = await this.ctx.storage.get("match");
+		const room = await this.ctx.storage.get("room");
+		const me = url.searchParams.get("me") ?? "";
+		if (room || (isHost && me)) return this.enter(isHost, me, version, room, match);
 		if (isHost && (inside.length > 0 || match)) return refuse("taken");
 		if (!isHost && inside.length === 0) return refuse("no_room");
 		if (inside.length > 1 || match) return refuse("full");
@@ -66,15 +76,60 @@ export class Room extends DurableObject {
 			say(server, { s: "waiting" });
 			await this.ctx.storage.setAlarm(Date.now() + WAIT_MINUTES * 60000);
 		} else {
-			const keys = [crypto.randomUUID(), crypto.randomUUID()];
-			const ends = Date.now() + MATCH_MINUTES * 60000;
 			// Older games don't know how to come back.
-			if (url.searchParams.get("back")) await this.ctx.storage.put("match", { keys, ends });
-			await this.ctx.storage.setAlarm(ends);
-			say(inside[0], { s: "go", side: 0, key: keys[0] });
-			say(server, { s: "go", side: 1, key: keys[1] });
+			await this.begin(inside[0], server, url.searchParams.get("back"));
 		}
 		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	async begin(host, guest, canComeBack) {
+		const keys = [crypto.randomUUID(), crypto.randomUUID()];
+		const ends = Date.now() + MATCH_MINUTES * 60000;
+		if (canComeBack) await this.ctx.storage.put("match", { keys, ends });
+		await this.ctx.storage.setAlarm(ends);
+		say(host, { s: "go", side: 0, key: keys[0] });
+		say(guest, { s: "go", side: 1, key: keys[1] });
+	}
+
+	// Lets somebody into a room that waits for its host, for the first time or
+	// again. The match begins once both show that they are looking.
+	async enter(isHost, me, version, room, match) {
+		const side = isHost ? 0 : 1;
+		const inside = this.sockets();
+		if (isHost && (match || (room ? room.host !== me : inside.length > 0))) return refuse("taken");
+		if (!isHost && room.version !== version) return refuse("version");
+		const before = inside.filter((socket) => socket.deserializeAttachment().side === side);
+		if (before.some((socket) => socket.deserializeAttachment().me !== me)) return refuse("full");
+		for (const socket of before) {
+			// This may be a connection that died without a sound.
+			socket.serializeAttachment({ ...socket.deserializeAttachment(), isReplaced: true });
+			socket.close(1000, "replaced");
+		}
+		if (isHost) {
+			await this.ctx.storage.put("room", { host: me, version });
+			await this.ctx.storage.setAlarm(Date.now() + ROOM_MINUTES * 60000);
+		}
+		const { 0: client, 1: server } = new WebSocketPair();
+		this.ctx.acceptWebSocket(server);
+		server.serializeAttachment({ side, me, version, isHere: true });
+		say(server, { s: isHost ? "waiting" : "knocking" });
+		for (const other of this.sockets()) {
+			const about = other.deserializeAttachment();
+			if (about.side === side) continue;
+			other.serializeAttachment({ ...about, isHere: false });
+			say(other, { s: "knock" });
+		}
+		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	async answer(socket) {
+		socket.serializeAttachment({ ...socket.deserializeAttachment(), isHere: true });
+		const here = this.sockets().filter((other) => other.deserializeAttachment().isHere);
+		const host = here.find((other) => other.deserializeAttachment().side === 0);
+		const guest = here.find((other) => other.deserializeAttachment().side === 1);
+		if (!host || !guest) return;
+		await this.ctx.storage.delete("room");
+		await this.begin(host, guest, true);
 	}
 
 	async comeBack(params) {
@@ -114,6 +169,10 @@ export class Room extends DurableObject {
 			await this.sayGoodbye(socket);
 			return;
 		}
+		if (await this.ctx.storage.get("room")) {
+			if (message === HERE) await this.answer(socket);
+			return;
+		}
 		// Nobody gets to speak for the server.
 		if (typeof message === "string" && message.includes('"s"')) return;
 		for (const other of this.sockets()) {
@@ -149,6 +208,12 @@ export class Room extends DurableObject {
 	// free for a while.
 	async lose(socket, onPurpose) {
 		if (socket.deserializeAttachment()?.isReplaced) return;
+		// Only the host can close a room before the match.
+		const isGuest = socket.deserializeAttachment()?.side === 1;
+		if ((await this.ctx.storage.get("room")) && (isGuest || !onPurpose)) {
+			this.counts?.delete(socket);
+			return;
+		}
 		if (onPurpose || !(await this.ctx.storage.get("match"))) {
 			await this.sayGoodbye(socket);
 			return;

@@ -8,6 +8,9 @@ signal back_wanted
 signal warm_up_wanted
 
 const DIGITS := 5
+const ROOM_NOTE := "You can leave the game to send the code. The room stays open for an hour."
+const SURE := "Really close it?"
+const INVITE := "Fight me in Backyard Pet Rumble! Pick Online, then Join a room, and type in %s"
 const CHOICES: Array[Array] = [
 	["Find a rival", "Fight whoever is looking right now", Color("ffb84a"), "fight"],
 	["Make a room", "Get a code and send it to a friend", Color("8fdc9a"), "friends"],
@@ -21,7 +24,9 @@ var _column: VBoxContainer
 var _code := ""
 var _shown_code: Label
 var _go: Button
-var _is_waiting := false
+## Shows trouble with the line while a room is open.
+var _note: Label
+var _close: Button
 
 
 func _ready() -> void:
@@ -41,8 +46,19 @@ func _ready() -> void:
 		_column.add_child(warm_up)
 		_column.move_child(warm_up, -2)
 		warm_up.grab_focus.call_deferred())
+	link.friend_away.connect(func() -> void:
+		_show_wait("Your friend is on the way", "The fight starts as soon as your friend is back in the game."))
 	link.lost.connect(_show_problem)
-	_show_choices()
+	if OnlineLink.open_room_of_mine():
+		_show_wait("Going back to your room", "")
+		link.return_to_room()
+	else:
+		_show_choices()
+
+
+func _process(_delta: float) -> void:
+	if _note:
+		_note.text = link.trouble if link.trouble else ROOM_NOTE
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -58,6 +74,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func go_back() -> void:
+	if _close and _close.text != SURE:
+		# The phone's back button is easily pressed on the way to another app.
+		_close.text = SURE
+		return
 	back_wanted.emit()
 
 
@@ -66,6 +86,8 @@ func _clear(title: String) -> void:
 		_column.remove_child(child)
 		child.queue_free()
 	_shown_code = null
+	_note = null
+	_close = null
 	_column.add_child(Style.label(title, 60, Style.SUN, 22))
 
 
@@ -110,7 +132,21 @@ func _show_room(code: String) -> void:
 	card.add_child(Style.label("  ".join(code.split("")), 120, Style.HEAVY))
 	_column.add_child(card)
 	_column.add_child(Style.label("Your friend picks Online, then Join a room, and types this in.", 26, Style.PAPER, 12))
-	_add_back("Cancel")
+	_note = Style.label(ROOM_NOTE, 26, Style.SUN, 12)
+	_column.add_child(_note)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	_column.add_child(row)
+	var copy := Style.button("Copy an invitation", Style.HEAVY, 32)
+	copy.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(INVITE % code)
+		copy.text = "Copied! Now paste it")
+	row.add_child(copy)
+	copy.grab_focus.call_deferred()
+	_close = Style.button("Close the room", Style.PAPER, 28)
+	_close.pressed.connect(go_back)
+	row.add_child(_close)
 
 
 func _show_keypad() -> void:

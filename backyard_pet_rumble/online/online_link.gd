@@ -8,6 +8,8 @@ extends Node
 signal room_opened(code: String)
 ## The server is looking for a rival.
 signal searching
+## The room is there, but the friend who opened it is out of the game.
+signal friend_away
 ## Both sides are ready. `pets` are the names of the left and the right pet.
 signal match_ready(pets: Array[String], seed_value: int, delay: int)
 signal message_came(message: PackedByteArray)
@@ -27,12 +29,18 @@ const PATIENCE := 12.0
 const HOLD := 25.0
 ## Seconds between two signs of life while waiting for a rival.
 const SIGN_OF_LIFE := 20.0
+## The server keeps a room this long after its host was last there.
+const ROOM_SECONDS := 3600.0
+## The open room, in case the phone closes the game in the meantime.
+const ROOM_FILE := "user://room.cfg"
+## A gap this long between two frames means that the player was in another app.
+const NAP := 3.0
 const REASONS := {
 	"no_room": "There is no room with that code.",
 	"full": "That room is already full.",
 	"version": "You two have different versions of the game. Get the newest one.",
 	"left": "The other player left.",
-	"timeout": "Nobody came. Try again later.",
+	"timeout": "Nobody came, so the room was closed.",
 }
 
 ## Which pet is played on this device, 0 or 1.
@@ -67,6 +75,11 @@ var _key := ""
 ## Seconds since the connection broke, or -1.
 var _away_for := -1.0
 var _alive_in := SIGN_OF_LIFE
+## Shows the server that it is the same player who comes back to a room.
+var _me := ""
+var _last_frame := 0.0
+## Whether the server has put this player on a list before.
+var _has_waited := false
 
 
 static func server() -> String:
@@ -88,11 +101,29 @@ func _ready() -> void:
 
 func open_room() -> void:
 	_code = "%05d" % randi_range(0, 99999)
+	_me = Crypto.new().generate_random_bytes(16).hex_encode()
+	_call("host/" + _code)
+
+
+## The room that this player still has open, as "code", "me" and "pet".
+static func open_room_of_mine() -> Dictionary:
+	var saved := ConfigFile.new()
+	if saved.load(ROOM_FILE) != OK or saved.get_value("room", "until", 0.0) < Time.get_unix_time_from_system():
+		return {}
+	return { "code": saved.get_value("room", "code", ""), "me": saved.get_value("room", "me", ""), "pet": saved.get_value("room", "pet", "") }
+
+
+## Goes back to it, with the same code.
+func return_to_room() -> void:
+	var room := open_room_of_mine()
+	_code = room.code
+	_me = room.me
 	_call("host/" + _code)
 
 
 func join_room(code: String) -> void:
 	_code = code
+	_me = Crypto.new().generate_random_bytes(16).hex_encode()
 	_call("join/" + code)
 
 
@@ -125,6 +156,7 @@ func ask_again() -> void:
 
 func hang_up() -> void:
 	_is_done = true
+	_forget_room()
 	if _socket:
 		_socket.close()
 		_socket.poll()
@@ -137,6 +169,8 @@ func _call(path: String) -> void:
 	_socket = WebSocketPeer.new()
 	var version := str(ProjectSettings.get_setting("application/config/version"))
 	var address := "%s/%s?v=%s&by=%s&back=1" % [server(), path, version, "touch" if Controls.is_touching else "keys"]
+	if _me and _code.is_valid_int():
+		address += "&me=" + _me
 	if _away_for >= 0.0:
 		address += "&side=%d&key=%s" % [side, _key]
 	if _socket.connect_to_url(address) != OK:
@@ -146,6 +180,12 @@ func _call(path: String) -> void:
 func _process(delta: float) -> void:
 	if _is_done:
 		return
+	var now := Time.get_unix_time_from_system()
+	var was_away := _last_frame > 0.0 and now - _last_frame > NAP
+	_last_frame = now
+	if was_away and _is_waiting():
+		# The line may be dead by now, and nobody would say so.
+		_wait_again(0.0)
 	if _away_for >= 0.0:
 		_away_for += delta
 		if _away_for > HOLD:
@@ -177,13 +217,19 @@ func _process(delta: float) -> void:
 		return
 	match _socket.get_ready_state():
 		WebSocketPeer.STATE_CLOSED:
-			if _is_playing and _key and _socket.get_close_code() != 1000:
+			if _is_waiting() and _socket.get_close_reason() == "":
+				_wait_again(2.0)
+			elif _is_playing and _key and _socket.get_close_code() != 1000:
 				_come_back()
 			else:
 				# The last words can get lost, but the reason for hanging up doesn't.
 				_turned_away(_socket.get_close_reason())
 		WebSocketPeer.STATE_CONNECTING when _away_for >= 0.0 and _silence > 4.0:
 			_come_back()
+		WebSocketPeer.STATE_CONNECTING when _is_waiting() and _silence > PATIENCE:
+			_wait_again(2.0)
+		WebSocketPeer.STATE_OPEN when _is_waiting() and _silence > SIGN_OF_LIFE * 1.8:
+			_wait_again(0.0)
 		WebSocketPeer.STATE_CONNECTING when _silence > PATIENCE:
 			_give_up("Can't reach the server. Are you online?")
 		WebSocketPeer.STATE_OPEN when _is_matched and not _is_playing and _silence > PATIENCE:
@@ -196,16 +242,29 @@ func _read(text: String) -> void:
 		return
 	match said.get("s", ""):
 		"waiting":
+			_has_waited = true
+			trouble = ""
 			if _path == "find":
 				searching.emit()
 			elif _code.is_valid_int():
+				_remember_room()
 				room_opened.emit(_code)
+		"knocking":
+			_has_waited = true
+			trouble = ""
+			# Most friends answer right away.
+			get_tree().create_timer(1.5).timeout.connect(func() -> void:
+				if not _is_matched and not _is_done:
+					friend_away.emit())
+		"knock":
+			_socket.send_text("\"here\"")
 		"room":
 			_code = str(said.get("code", ""))
 			_socket.close()
 			_call(("host/" if said.get("host") else "join/") + _code)
 		"go":
 			_is_matched = true
+			_forget_room()
 			side = 0 if said.get("side") == 0 else 1
 			_key = str(said.get("key", ""))
 			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "yard": Sound.surprises })
@@ -263,6 +322,35 @@ func _turned_away(reason: String) -> void:
 			"The connection was lost." if _is_matched else "Can't reach the server. Are you online?"))
 
 
+## Whether the server has this player on its list, and nobody to fight yet.
+func _is_waiting() -> bool:
+	return _has_waited and not _is_matched and not _path.contains("/m")
+
+
+## Calls again and takes the same place. A room keeps its code.
+func _wait_again(pause: float) -> void:
+	trouble = "Getting back to the server..."
+	_socket = null
+	if pause > 0.0:
+		_retry_in = pause
+	else:
+		_retry_in = 0.0
+		_call(_path)
+
+
+func _remember_room() -> void:
+	var saved := ConfigFile.new()
+	saved.set_value("room", "code", _code)
+	saved.set_value("room", "me", _me)
+	saved.set_value("room", "pet", pet)
+	saved.set_value("room", "until", Time.get_unix_time_from_system() + ROOM_SECONDS)
+	saved.save(ROOM_FILE)
+
+
+func _forget_room() -> void:
+	DirAccess.remove_absolute(ROOM_FILE)
+
+
 ## Knocks at the same room again, quickly at first.
 func _come_back() -> void:
 	trouble = "Connection lost. Getting it back..."
@@ -317,4 +405,5 @@ func _give_up(reason: String) -> void:
 	if _is_done:
 		return
 	_is_done = true
+	_forget_room()
 	lost.emit(reason)

@@ -32,6 +32,14 @@ var _link: OnlineLink
 
 
 func _ready() -> void:
+	# The phone may have closed the game while the player sent a room's code.
+	var room := OnlineLink.open_room_of_mine()
+	if room and OnlineLink.is_possible():
+		for pet in _playable():
+			if pet.name == room.pet:
+				_go_online(pet)
+				Sound.play_music("menu")
+				return
 	show_start()
 
 

@@ -57,7 +57,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
   `wardrobe.gd` lists the colors and things to wear (`art/wear/`), what opens them and where they go on each head. `dress_screen.gd` is where they are picked.
   `story_screen.gd` tells the short stories from the pets' `.tres` files.
   `cup_story.gd` plays the opening of each tournament, the first time it is chosen or from the Story buttons.
-- `online/online_link.gd` is the line to a player on another device, and `core/lockstep.gd` keeps the two fights the same: only button presses travel.
+- `online/online_link.gd` is the line to a player on another device, and `core/lockstep.gd` keeps the two fights the same: only button presses travel. A room with a code stays open for an hour: whoever opened it comes back to the same one, even after the phone closed the game (`user://room.cfg`).
   `online_server/` is the small Cloudflare Worker that introduces two players. Its address, starting with `wss://`, goes in `online/server` in `project.godot` only while the Windows and Android versions are exported. Don't commit it, because this repository is public.
   When a connection breaks, the server keeps the place free for 25 seconds. The game gets back in by itself, and `lockstep.gd` sends again what got lost.
   Without an address, and in the web version, the Online tile stays hidden. Only players with the same game version can meet.
