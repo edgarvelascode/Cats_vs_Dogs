@@ -22,6 +22,8 @@ var shake := true
 var introductions := true
 
 var _playing := ""
+var _last_cries: Array[AudioStream] = []
+var _last_cry_of := {} ## [pet name, is hurt] -> the take used last.
 var _music: AudioStreamPlayer
 var _fade: Tween
 
@@ -97,7 +99,27 @@ func duck(seconds: float) -> void:
 	_fade.tween_property(_music, "volume_db", 0.0, 0.5)
 
 
-func play(stream: AudioStream, pitch := 1.0, volume := 0.0) -> void:
+## A pet's cry. `strength` goes from 0, a short, high yelp, to 1, the full
+## thing, low and long. The same take never comes twice in a row.
+func cry(pet: PetData, is_hurt: bool, strength: float, volume := 0.0) -> void:
+	var takes: Array[AudioStream] = [pet.hurt_sound if is_hurt else pet.attack_sound]
+	takes.append_array(pet.more_hurt_sounds if is_hurt else pet.more_attack_sounds)
+	var others := takes.filter(func(take: AudioStream) -> bool: return take not in _last_cries)
+	var take: AudioStream = others.pick_random() if others else takes[0]
+	_last_cries.erase(_last_cry_of.get([pet.name, is_hurt]))
+	_last_cry_of[[pet.name, is_hurt]] = take
+	_last_cries.append(take)
+	var pitch := lerpf(1.2, 0.88, strength) * randf_range(0.95, 1.05)
+	var player := play(take, pitch, volume + lerpf(-7.0, 1.0, strength))
+	if strength < 0.35:
+		# Cut short.
+		player.create_tween().tween_property(player, "volume_db", -50.0, 0.12).set_delay(0.13 + strength * 0.5)
+	elif strength > 0.9:
+		# Sinks at the end.
+		player.create_tween().tween_property(player, "pitch_scale", pitch * 0.72, 0.9).set_delay(0.15)
+
+
+func play(stream: AudioStream, pitch := 1.0, volume := 0.0) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.pitch_scale = pitch
@@ -106,3 +128,4 @@ func play(stream: AudioStream, pitch := 1.0, volume := 0.0) -> void:
 	player.finished.connect(player.queue_free)
 	add_child(player)
 	player.play()
+	return player

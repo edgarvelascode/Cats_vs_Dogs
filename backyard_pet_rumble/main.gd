@@ -103,7 +103,7 @@ func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int
 ## Pets that were unlocked but haven't come out of hiding yet.
 func _newcomers() -> Array[PetData]:
 	return HIDDEN.filter(func(pet: PetData) -> bool:
-		return Ladder.wins_missing(pet.name) == 0 and not Ladder.has_met(pet.name))
+		return Ladder.wins_missing(pet.name) == 0 and not Ladder.has_been("met", pet.name))
 
 
 ## Visits the newcomers at home, one after the other, and then goes on.
@@ -112,7 +112,7 @@ func _welcome(then: Callable) -> void:
 	if waiting.is_empty():
 		then.call()
 		return
-	var pet := waiting[0]
+	var pet := waiting[-1] # Bandit, who is no surprise, comes last.
 	var cup := Ladder.Cup.GRAND if pet.name == Ladder.GRAND_PRIZE else Ladder.Cup.BACKYARD
 	var champion := Ladder.champion(Ladder.FILES[cup])
 	var screen := UnlockScreen.new()
@@ -122,7 +122,7 @@ func _welcome(then: Callable) -> void:
 		if other.name == champion and other != pet:
 			screen.winner = other
 	screen.finished.connect(func() -> void:
-		Ladder.meet(pet.name)
+		Ladder.remember("met", pet.name)
 		_welcome(then))
 	_show(screen)
 	Sound.play_music(Location.MUSIC[Location.home(pet)])
@@ -137,11 +137,12 @@ func _climb(pet: PetData, cup: Ladder.Cup, difficulty: int) -> void:
 
 
 func _show_ladder(ladder: Ladder, just_won := false) -> void:
+	if ladder.is_finished() and _newcomers():
+		_welcome(_show_ladder.bind(ladder))
+		return
 	var screen := LadderScreen.new()
 	screen.ladder = ladder
 	screen.just_won = just_won
-	screen.newcomers = _newcomers().size()
-	screen.meeting_wanted.connect(_welcome.bind(_show_ladder.bind(ladder)))
 	screen.menu_wanted.connect(show_start)
 	screen.fight_wanted.connect(_start_ladder_fight.bind(ladder))
 	screen.new_climb_wanted.connect(func() -> void:
@@ -153,12 +154,15 @@ func _show_ladder(ladder: Ladder, just_won := false) -> void:
 
 
 func _start_ladder_fight(ladder: Ladder, is_rematch := false) -> void:
+	if Ladder.is_secret(ladder.rival().name):
+		_reveal(ladder)
+		return
 	var screen := FightScreen.new()
 	screen.left = _dressed(ladder.pet, ladder.rival())
 	screen.right = ladder.rival()
 	screen.place = Location.home(ladder.rival())
 	screen.has_introductions = not is_rematch
-	if ladder.is_final() and ladder.rival().name != Ladder.GRAND_PRIZE:
+	if ladder.rival().name in [BANDIT.name, Ladder.TWIN] or ladder.is_final() and ladder.rival().name != Ladder.GRAND_PRIZE:
 		screen.music = "boss"
 	# The crowd grows as the final comes closer.
 	if ladder.fights() - ladder.step <= 3:
@@ -171,6 +175,20 @@ func _start_ladder_fight(ladder: Ladder, is_rematch := false) -> void:
 	screen.rematch_wanted.connect(_start_ladder_fight.bind(ladder, true))
 	screen.climb_wanted.connect(_show_ladder.bind(ladder, true))
 	_show(screen)
+
+
+## The hidden rival at the end steps out of the dark, and then they fight.
+func _reveal(ladder: Ladder) -> void:
+	var pet := ladder.rival()
+	var screen := UnlockScreen.new()
+	screen.newcomer = pet
+	screen.winner = ladder.pet
+	screen.is_reveal = true
+	screen.finished.connect(func() -> void:
+		Ladder.remember("revealed", pet.name)
+		_start_ladder_fight(ladder, true))
+	_show(screen)
+	Sound.play_music(Location.MUSIC[Location.home(pet)])
 
 
 func _playable() -> Array[PetData]:

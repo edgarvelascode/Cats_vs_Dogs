@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 	if not _has_spoken and _age > 0.35:
 		_has_spoken = true
 		if _part < 2:
-			Sound.play(pets[_part].attack_sound)
+			Sound.cry(pets[_part], false, 0.6)
 			Sound.duck(1.2)
 		else:
 			Sound.play(preload("res://sounds/smack.wav"), 0.8)

@@ -7,7 +7,6 @@ extends CanvasLayer
 signal fight_wanted
 signal menu_wanted
 signal new_climb_wanted
-signal meeting_wanted
 
 const GOLD := Color("ffc93c")
 const SILVER := Color("cfd6e6")
@@ -19,8 +18,6 @@ const POSTS := 8
 var ladder: Ladder
 ## True right after a win, so the pet hops up from the post before.
 var just_won := false
-## How many pets are about to come out of hiding.
-var newcomers := 0
 
 ## The first fight on this stretch of the fence, and how many there are.
 var _first := 0
@@ -68,11 +65,12 @@ func _show_climb() -> void:
 		if i < ladder.step:
 			face.modulate = Color(0.55, 0.55, 0.62, 0.85)
 		elif i > ladder.step:
-			# Who comes later stays a secret, and a hidden pet even its shape.
+			# Who comes later stays a secret.
 			face.modulate = Color(0.12, 0.08, 0.16, 0.9)
-			if Ladder.wins_missing(ladder.rivals[i].name):
-				face.texture = null
-				_add_label("?", 84, Style.SUN, Rect2(_on_post(i).x - 50, _on_post(i).y - 104, 100, 100), 24)
+		if Ladder.is_secret(ladder.rivals[i].name):
+			# A hidden pet doesn't even show its shape.
+			face.texture = null
+			_add_label("?", 84, Style.SUN, Rect2(_on_post(i).x - 50, _on_post(i).y - 104, 100, 100), 24)
 		_add_label(str(i + 1), 28, Style.PAPER, Rect2(_post(i).x - 40, _post(i).y + 22, 80, 40), 12)
 
 	_climber = _add_face(ladder.pet, _beside(ladder.step), FACE)
@@ -86,14 +84,18 @@ func _show_climb() -> void:
 	_scene.add_child(card)
 	var column := VBoxContainer.new()
 	card.add_child(column)
-	column.add_child(Style.label("%s of %d: %s" % [
-		"Fight %d" % (ladder.step + 1), ladder.fights(), rival.name], 34))
+	var is_secret := Ladder.is_secret(rival.name)
+	column.add_child(Style.label("Fight %d of %d: %s" % [
+		ladder.step + 1, ladder.fights(), "???" if is_secret else rival.name], 34))
 	var about := Style.label("%s. %s" % [ladder.note(), rival.about], 20)
+	if is_secret:
+		about.text = "Somebody has been watching this climb. There's a light on over there, and something is moving."
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.custom_minimum_size.x = 450
 	column.add_child(about)
 	var place := Location.home(rival)
 	var where := HBoxContainer.new()
+	where.visible = not is_secret
 	where.add_theme_constant_override("separation", 14)
 	column.add_child(where)
 	var view := TextureRect.new()
@@ -103,7 +105,7 @@ func _show_climb() -> void:
 	where.add_child(view)
 	where.add_child(Style.label("At %s's place:\n%s" % [rival.name, Location.NAMES[place]], 22))
 
-	var go := Style.button("Fight %s!" % rival.name, Style.HEAVY, 36)
+	var go := Style.button("Go and see!" if is_secret else "Fight %s!" % rival.name, Style.HEAVY, 36)
 	go.pressed.connect(fight_wanted.emit)
 	var menu := Style.button("Menu", Style.PAPER, 26)
 	menu.pressed.connect(menu_wanted.emit)
@@ -143,8 +145,6 @@ func _show_champion() -> void:
 	column.position = Vector2(620, 176)
 	column.add_theme_constant_override("separation", 12)
 	column.add_child(page)
-	if newcomers:
-		column.add_child(_make_hint())
 	_scene.add_child(column)
 	_dancer = Fighter.new(ladder.pet)
 	_dancer.act_out(Fighter.State.WON)
@@ -158,30 +158,12 @@ func _show_champion() -> void:
 	_add_label(("All %d beaten without a loss. That earns the gold collar!" if gold else
 		"All %d beaten! Do it without a loss for the gold collar.") % ladder.fights(),
 		26, Style.PAPER, Rect2(0, 118, 1280, 40), 12)
-	if newcomers:
-		var meet := Style.button("Who's there?", Style.HEAVY, 36)
-		meet.pressed.connect(meeting_wanted.emit)
-		_add_buttons([meet])
-		meet.grab_focus()
-		return
 	var again := Style.button("Climb again", Style.HEAVY, 36)
 	again.pressed.connect(new_climb_wanted.emit)
 	var menu := Style.button("Menu", Style.PAPER, 26)
 	menu.pressed.connect(menu_wanted.emit)
 	_add_buttons([again, menu])
 	again.grab_focus()
-
-
-## Hints that somebody is about to come out of hiding, but not who.
-func _make_hint() -> PanelContainer:
-	var result := PanelContainer.new()
-	result.add_theme_stylebox_override("panel", Style.box(Style.SUN, 22, 5))
-	var text := Style.label("Somebody saw you win, and wants to meet you." if newcomers == 1 else
-		"%d others saw you win, and want to meet you." % newcomers, 24)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size.x = 500
-	result.add_child(text)
-	return result
 
 
 ## Top of a post. The fence climbs from the lower left to the upper right.

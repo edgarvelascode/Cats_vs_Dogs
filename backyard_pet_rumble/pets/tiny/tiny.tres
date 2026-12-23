@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/tiny/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/tiny_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/tiny_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/tiny_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/tiny_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/tiny_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/tiny_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/tiny/amber.png" id="amber_picture"]
 [ext_resource type="Texture2D" path="res://pets/tiny/chunk.png" id="chunk_picture"]
 [ext_resource type="Texture2D" path="res://pets/tiny/drumstick.png" id="drumstick_picture"]
@@ -119,11 +123,14 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Last Big Thing"
 intro_lines = Array[String](["Sixty-six million years. Still not over it.", "My arms are short. So is my temper.", "You call that a bite? Aw. Hold still."])
 rival_line = "Horn, wings, who cares. I was here first."
 win_line = "Extinct. How does it feel?"
-unlock_lines = Array[String](["Why is the ground shaking?", "That's me. I'm tiptoeing.", "A T. rex? You're supposed to be extinct!", "I was taking a break. The name is Tiny. Go on, laugh. I dare you.", "Nobody's laughing. High five?", "Very funny. With these arms? Now I'm definitely joining in."])
+reveal_lines = Array[String](["Why is the ground shaking?", "That's me. I'm tiptoeing.", "A T. rex? You're supposed to be extinct!", "I was taking a break. The name is Tiny. Go on, laugh. I dare you.", "Nobody's laughing. I'm here for the cup.", "It's on the top shelf, and I can't reach it either. So let's fight."])
+join_lines = Array[String](["You hit hard for somebody called Tiny.", "You hit hard for a snack.", "Friends? High five?", "Very funny. With these arms? Fine, I'm joining. And we never speak of this."])
 ending = "Tiny won everything, and then nobody could work out how to get the collar on, least of all Tiny. In the end the whole yard helped with the buckle. It took an hour. Nobody has mentioned the arms since."
 entrance = 0
 finisher_title = "Fossilized"

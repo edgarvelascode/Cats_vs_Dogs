@@ -1,7 +1,8 @@
 class_name UnlockScreen
 extends Node2D
-## A pet comes out of hiding: the pet that won the tournament walks into its
-## home, the two of them talk, and then the newcomer joins the game.
+## A hidden pet at home, with the pet that climbed a tournament as its visitor.
+## Before their fight, it answers from the dark and steps out. After the fight,
+## it joins the game.
 
 signal finished
 
@@ -17,6 +18,8 @@ const BUBBLE := Vector2(660, 150)
 
 var newcomer: PetData
 var winner: PetData
+## Before the fight. Otherwise the newcomer is already known, and joins.
+var is_reveal := false
 
 var _actors: Array[Fighter] = []
 var _rigs: Array[PetRig] = []
@@ -30,6 +33,7 @@ var _line := -1
 var _age := 0.0
 var _line_age := 0.0
 var _is_revealed := false
+var _lines: Array[String] = []
 
 
 func _ready() -> void:
@@ -51,7 +55,10 @@ func _ready() -> void:
 		rig.scale = Vector2.ONE * PET_SIZE
 		add_child(rig)
 		_rigs.append(rig)
-	_rigs[1].modulate = DARK
+	_lines = newcomer.reveal_lines if is_reveal else newcomer.join_lines
+	_is_revealed = not is_reveal
+	if is_reveal:
+		_rigs[1].modulate = DARK
 	_entrance = Entrance.new(_actors[0])
 	_effects = Effects.new()
 	add_child(_effects)
@@ -82,7 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Skips the talking, but not the newcomer. The phone's back button does this too.
 func go_back() -> void:
-	if _line < newcomer.unlock_lines.size():
+	if _line < _lines.size():
 		_show_card()
 	else:
 		finished.emit()
@@ -92,7 +99,7 @@ func go_back() -> void:
 func _move_on() -> void:
 	if _line < 0:
 		_age = maxf(_age, 1.3)
-	elif _line < newcomer.unlock_lines.size():
+	elif _line < _lines.size():
 		if _words.visible_characters < _words.text.length():
 			_line_age = 60.0
 		else:
@@ -104,7 +111,7 @@ func _process(delta: float) -> void:
 	_line_age += delta
 	if _line < 0 and _age > 1.3:
 		_say(0)
-	if _words and _line < newcomer.unlock_lines.size():
+	if _words and _line < _lines.size():
 		_words.visible_characters = mini(int(_line_age * LETTERS_PER_SECOND), _words.text.length())
 	_pose(delta)
 	if _is_revealed and randf() < delta * 9.0:
@@ -119,7 +126,7 @@ func _pose(delta: float) -> void:
 		var hop := 0.0
 		if i == 0 and _line < 0:
 			actor = _entrance.actor
-		elif _line >= newcomer.unlock_lines.size():
+		elif _line >= _lines.size() and not is_reveal:
 			actor.act_out(Fighter.State.WON)
 		else:
 			actor.act_out(Fighter.State.READY)
@@ -134,7 +141,7 @@ func _pose(delta: float) -> void:
 func _say(line: int) -> void:
 	_line = line
 	_line_age = 0.0
-	if line >= newcomer.unlock_lines.size():
+	if line >= _lines.size():
 		_show_card()
 		return
 	if line == REVEAL_LINE:
@@ -142,8 +149,8 @@ func _say(line: int) -> void:
 	var side := line % 2
 	var pet: PetData = [winner, newcomer][side]
 	if line == 0:
-		Sound.play(pet.attack_sound, 1.0, -4.0)
-	_make_bubble(side, pet.name if side == 0 or _is_revealed else "???", newcomer.unlock_lines[line])
+		Sound.cry(pet, false, 0.4)
+	_make_bubble(side, pet.name if side == 0 or _is_revealed else "???", _lines[line])
 
 
 func _reveal() -> void:
@@ -151,7 +158,7 @@ func _reveal() -> void:
 		return
 	_is_revealed = true
 	create_tween().tween_property(_rigs[1], "modulate", Color.WHITE, 0.35)
-	Sound.play(newcomer.attack_sound)
+	Sound.cry(newcomer, false, 0.8)
 	Sound.duck(1.2)
 	var body := _rigs[1].position + Vector2(0, -110)
 	_effects.add("ring", body, Style.SUN, 1.8, 0.6)
@@ -190,15 +197,15 @@ func _make_bubble(side: int, who: String, line: String) -> void:
 	_bubble.add_child(hint)
 
 
-## What the newcomer can do, now that it can be played.
+## Who the newcomer is and what it can do.
 func _show_card() -> void:
-	_line = newcomer.unlock_lines.size()
+	_line = _lines.size()
 	_reveal()
 	if _bubble:
 		_bubble.queue_free()
 		_bubble = null
 	_words = null
-	var title := Style.label("%s joins the rumble!" % newcomer.name, 66, Style.SUN, 24)
+	var title := Style.label("%s %s!" % [newcomer.name, "wants to fight" if is_reveal else "joins the rumble"], 66, Style.SUN, 24)
 	title.position = Vector2(0, 14)
 	title.size = Vector2(1280, 84)
 	_page.add_child(title)
@@ -215,7 +222,7 @@ func _show_card() -> void:
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.custom_minimum_size.x = 760
 	column.add_child(about)
-	var go := Style.button("Welcome, %s!" % newcomer.name, Style.HEAVY, 34)
+	var go := Style.button("Fight!" if is_reveal else "Welcome, %s!" % newcomer.name, Style.HEAVY, 34)
 	_page.add_child(go)
 	go.reset_size()
 	go.position = Vector2(640.0 - go.size.x / 2.0, 632)

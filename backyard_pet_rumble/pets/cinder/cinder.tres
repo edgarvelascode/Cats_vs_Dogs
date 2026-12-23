@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/cinder/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/cinder_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/cinder_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/cinder_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/cinder_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/cinder_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/cinder_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/cinder/chest.png" id="chest_picture"]
 [ext_resource type="Texture2D" path="res://pets/cinder/fireball.png" id="fireball_picture"]
 
@@ -120,11 +124,14 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Smoke Alarm"
 intro_lines = Array[String](["I had a nap. It lasted a thousand years.", "That collar is shiny. I collect shiny.", "I don't bark. I don't bite. I barbecue."])
 rival_line = "You're real too? Great. There goes my storybook."
 win_line = "Medium rare. Perfect."
-unlock_lines = Array[String](["Something in here is snoring. And smoking.", "Five more minutes. Or five more centuries.", "You're a dragon!", "And you're standing on my spoon collection. Name's Cinder. Mind the tail.", "Sorry. I only came to show off my cup.", "A shiny cup? Now I'm awake. Put me in the next fight. I'm starving."])
+reveal_lines = Array[String](["Something in here is snoring. And smoking.", "Five more minutes. Or five more centuries.", "You're a dragon!", "And you're standing on my spoon collection. Name's Cinder.", "Is that my cup on your pile?", "My pile, my cup. Want it? Bring marshmallows."])
+join_lines = Array[String](["Cup, please.", "Take it. I haven't had this much fun in a thousand years.", "Then why sleep through the next one?", "Good point. I'm up. Put me in the next fight. I'm starving."])
 ending = "Cinder dragged the collar home to the hoard: nine spoons, a hubcap, half a trophy and a very worried garden gnome. Then the whole yard came by with marshmallows. It was the first time anyone had ever knocked."
 entrance = 4
 finisher_title = "Into the Hoard"

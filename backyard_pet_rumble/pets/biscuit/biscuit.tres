@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/biscuit/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/biscuit_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/biscuit_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/biscuit_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/biscuit_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/biscuit_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/biscuit_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="bone_picture"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="prop"]
 
@@ -114,6 +118,8 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Tiny Tank"
 intro_lines = Array[String](["This yard has one good boy. You're looking at him.", "I've chased bigger mailmen than you.", "Short legs. Long list of beaten rivals."])
 rival_line = "Marmalade. You sat in MY bed. We finish this today."

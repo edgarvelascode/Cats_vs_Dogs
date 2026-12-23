@@ -275,5 +275,6 @@ func _add_tile(picture: Texture2D, title: String, note: String, color: Color, ar
 
 func _show_settings() -> void:
 	var page := SettingsPanel.new()
+	page.can_reset = true
 	page.closed.connect(func() -> void: (_tiles.get_child(MODES.size() - 1) as Button).grab_focus())
 	add_child(page)

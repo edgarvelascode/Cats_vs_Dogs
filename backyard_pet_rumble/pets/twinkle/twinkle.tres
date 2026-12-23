@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/twinkle/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/twinkle_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/twinkle_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/twinkle_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/twinkle_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/twinkle_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/twinkle_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/twinkle/charm_clover.png" id="charm_clover_picture"]
 [ext_resource type="Texture2D" path="res://pets/twinkle/charm_heart.png" id="charm_heart_picture"]
 [ext_resource type="Texture2D" path="res://pets/twinkle/charm_moon.png" id="charm_moon_picture"]
@@ -123,11 +127,14 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Grumpy Miracle"
 intro_lines = Array[String](["Yes, I'm real. No, you can't ride me.", "One wish? Fine. I wish you'd hush.", "Touch the mane and you lose the hand."])
 rival_line = "Oh good. Somebody else nobody believes in."
 win_line = "That was magic. The painful kind."
-unlock_lines = Array[String](["Nice stable. Why does it smell like cupcakes?", "Close the door. You're letting the sparkle out.", "Hold on. Is that a horn?", "Yes, I'm a unicorn. Yes, I'm real. No, you can't have a ride.", "Did you see me win the cup?", "I did. It was almost not boring. Fine, I'm in. Next time, I fight."])
+reveal_lines = Array[String](["Nice stable. Why does it smell like cupcakes?", "Close the door. You're letting the sparkle out.", "Hold on. Is that a horn?", "Yes, I'm a unicorn. Yes, I'm real. No, you can't have a ride.", "I only came for the cup.", "This cup? Come and take it. Mind the horn."])
+join_lines = Array[String](["So. The cup is mine.", "Fine. That was almost not boring.", "You should come out more. Everybody would love you!", "Everybody would want a ride. But all right, I'm in. Next time, I fight on your side."])
 ending = "Now everybody knew unicorns were real, and everybody wanted a ride. Twinkle charged one carrot each, bit the first customer and closed the shop the same day. Best business the yard ever had."
 entrance = 1
 finisher_title = "Cloud Nine"

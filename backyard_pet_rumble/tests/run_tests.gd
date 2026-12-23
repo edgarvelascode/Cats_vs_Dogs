@@ -39,6 +39,8 @@ func _init() -> void:
 	_test_ladder()
 	_test_ladder_is_remembered()
 	_test_grand_rumble()
+	_test_challengers()
+	_test_out_of_breath()
 	_test_reborn()
 	_test_charms_take_turns()
 	_test_finishers()
@@ -494,16 +496,76 @@ func _test_grand_rumble() -> void:
 	_check("Midas hides until the very end", Ladder.wins_missing("Midas", files) == 1)
 	again.record(true)
 	_check("The champion is remembered", Ladder.champion(file) == "Biscuit")
-	_check("Nobody has met Midas yet", not Ladder.has_met("Midas", file))
-	Ladder.meet("Midas", file)
-	_check("Midas comes out of hiding once", Ladder.has_met("Midas", file) and not Ladder.has_met("Tiny", file))
+	_check("Nobody has met Midas yet", not Ladder.has_been("met", "Midas", file))
+	Ladder.remember("met", "Midas", file)
+	_check("Midas joins once", Ladder.has_been("met", "Midas", file) and not Ladder.has_been("met", "Tiny", file) and not Ladder.has_been("revealed", "Midas", file))
 	for pet in hidden:
-		_check("%s has something to say when it is unlocked" % pet.name, pet.unlock_lines.size() == 6)
+		_check("%s has something to say when it joins" % pet.name, pet.join_lines.size() >= 4)
+		_check("%s only hides if it is a legend" % pet.name, (pet.reveal_lines.size() >= 4) == (pet.name != "Bandit"))
 	_check("Winning the Grand Rumble unlocks Midas", Ladder.wins_missing("Midas", files) == 0)
 	_check("And nobody else", Ladder.wins_missing("Twinkle", files) == 1 and Ladder.wins_missing("Bandit", files) == 1)
 	files = [file, "user://nothing.cfg"]
 	_check("Backyard Cups don't unlock Midas", Ladder.wins_missing("Midas", files) == 1)
 	DirAccess.remove_absolute(file)
+
+
+## Each Backyard Cup ends with the next pet that is still in hiding.
+func _test_challengers() -> void:
+	var file := "user://test_challengers.cfg"
+	DirAccess.remove_absolute(file)
+	var hidden := ([_pet("bandit")] as Array[PetData]) + _legends()
+	var climb := func(pet: PetData) -> Ladder:
+		var ladder := Ladder.new(pet, _all_pets(), _pet("bandit"), Ladder.Cup.BACKYARD, hidden)
+		ladder.file = file
+		ladder.start_over()
+		ladder.load_progress()
+		return ladder
+	var waiting: Ladder = climb.call(_marmalade)
+	waiting.record(true)
+	for id: String in ["Twinkle", "Cinder", "Tiny", "Bandit"]:
+		var ladder: Ladder = climb.call(_biscuit)
+		ladder.start_over()
+		_check("%s waits at the end of the cup" % id, ladder.rivals.size() == 6 and ladder.rivals[5].name == id)
+		_check("Bandit is fought in every cup", ladder.rivals.filter(func(pet: PetData) -> bool: return pet.name == "Bandit").size() == 1)
+		for i in 6:
+			ladder.record(true)
+	var again: Ladder = climb.call(_marmalade)
+	_check("A climb that was waiting keeps its place", again.step == 1 and again.rivals.size() == 6)
+	DirAccess.remove_absolute(file)
+	waiting = climb.call(_marmalade)
+	waiting.record(true)
+	var first: Ladder = climb.call(_biscuit)
+	for i in 6:
+		first.record(true)
+	again = climb.call(_marmalade)
+	_check("A waiting climb ends with whoever is still hidden", again.rivals[5].name == "Cinder" and again.rivals[4].name == "Bandit")
+	DirAccess.remove_absolute(file)
+
+
+func _test_out_of_breath() -> void:
+	var fight := _fight(_biscuit, _marmalade, 60.0)
+	var me := fight.pets[0]
+	var starts: Array[int] = []
+	var was_ready := true
+	for i in 400:
+		fight.step(_press("quick"), _press())
+		if me.state == Fighter.State.WINDUP and was_ready:
+			starts.append(i)
+		was_ready = me.state != Fighter.State.WINDUP
+		if starts.size() == 6:
+			break
+	var usual := starts[1] - starts[0]
+	_check("Three Quicks follow each other at once", starts[2] - starts[1] == usual and starts[3] - starts[2] == usual)
+	_check("The fourth leaves a pet out of breath", starts[4] - starts[3] == usual + Fighter.BREATH_FRAMES)
+	_check("Then it starts over", starts[5] - starts[4] == usual)
+	fight = _fight(_biscuit, _marmalade, 60.0)
+	me = fight.pets[0]
+	var longest := 0
+	for i in 500:
+		fight.step(_press("quick") if i % 70 == 0 else _press(), _press())
+		if me.state == Fighter.State.RECOVER:
+			longest = maxi(longest, me.frames)
+	_check("Quicks with a pause in between are free", longest <= _biscuit.quick.recovery)
 
 
 func _test_reborn() -> void:

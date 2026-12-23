@@ -36,6 +36,9 @@ cut short, cleaned up and, for some, shifted in pitch.
 | midas_attack | [Eagle s](https://freesound.org/s/697363/) | GrayEpic |
 | midas_hurt | [hawk](https://freesound.org/s/703013/) | tuxedojeff |
 
+The files ending in `_2` and `_3` are other takes from the same recordings, and where
+a recording holds only one good call, that call at another pitch and pace.
+
 `bell`, `block`, `smack`, `thump` and `whoosh` were made for this game.
 
 ## Music

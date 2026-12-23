@@ -41,6 +41,11 @@ const REBORN_LIFE := 0.3
 const REBORN_FRAMES := 80
 ## Extra recovery after a blocked Quick, so Guard beats Quick.
 const BLOCKED_QUICK_FRAMES := 10
+## A pet is out of breath after this many Quicks in a row, each started within
+## so many frames of the one before.
+const QUICKS_IN_A_ROW := 4
+const QUICK_GAP := 42
+const BREATH_FRAMES := 38
 const SLOWED_PACE := 0.5
 const MAX_STASH := 3
 const STASH_FRAMES := 150
@@ -82,6 +87,9 @@ var throws := 0
 ## Frames left in which nothing can hurt a pet that just came back.
 var safe_frames := 0
 
+## Quicks in a row so far.
+var quicks := 0
+
 var speed := 0.0 ## Steps a frame. Negative is left.
 
 var _rise := 0.0
@@ -96,6 +104,7 @@ var _push_age := 100
 var _was_pushing := 0
 var _stash_age := 0
 var _can_swing := false
+var _quick_age := 0
 var _tail_attached := true
 var _has_risen := false
 var _copies := {}
@@ -129,6 +138,7 @@ func start_round(at: float, direction: int) -> void:
 	stash = 1 if pet.specialty == PetData.Specialty.CHEEK_STASH else 0
 	unhurt_frames = 0
 	_stash_age = 0
+	quicks = 0
 	_tail_attached = true
 	safe_frames = 0
 	# The meter carries over between rounds. Specials start half a second away.
@@ -179,6 +189,11 @@ func can_use(special: MoveData, foe: Fighter) -> bool:
 	return not special.uses_stash or stash > 0
 
 
+## Standing still after too many Quicks in a row.
+func is_breathless() -> bool:
+	return state == State.RECOVER and move == pet.quick and quicks == 0
+
+
 func can_act() -> bool:
 	return state == State.READY or state == State.GUARD
 
@@ -224,6 +239,7 @@ func listen(input: FightInput) -> void:
 ## Moves this pet forward by one frame. Attacks that connect go to the fight.
 func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 	frames_since_hit += 1
+	_quick_age += 1
 	for special in recharge:
 		recharge[special] = maxi(0, recharge[special] - 1)
 	_reload_tosses()
@@ -427,6 +443,11 @@ func _reload_tosses() -> void:
 
 func _start(chosen: MoveData, fight: Fight) -> void:
 	move = chosen
+	if move != pet.quick:
+		quicks = 0
+	else:
+		quicks = quicks + 1 if _quick_age <= QUICK_GAP else 1
+		_quick_age = 0
 	state = State.WINDUP
 	frames = move.windup
 	if move.recharge > 0.0:
@@ -441,6 +462,10 @@ func _release(foe: Fighter, fight: Fight) -> void:
 			if gap_to(foe) <= move.reach and absf(foe.y - y) < CLEAR_HEIGHT and _is_ahead(foe):
 				fight.connect_hit(self, foe, move)
 			_recover()
+			if quicks >= QUICKS_IN_A_ROW:
+				quicks = 0
+				frames += BREATH_FRAMES
+				fight.report("breathless", self)
 		MoveData.Kind.TOSS:
 			fight.throw(self, move)
 			if move.uses_stash:

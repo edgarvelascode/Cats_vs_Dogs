@@ -67,7 +67,10 @@ func _ready() -> void:
 	strip.add_child(_about)
 	column.add_child(strip)
 	column.add_child(_make_buttons())
-	if mode == Mode.TOURNAMENT and chosen[0] == SURPRISE:
+	for side in 2:
+		if chosen[side] != SURPRISE and Ladder.wins_missing(_fighters[chosen[side]].name):
+			chosen[side] = SURPRISE # All wins were thrown away.
+	if chosen[0] == SURPRISE:
 		chosen[0] = 0
 	_choose_side(0)
 	_choose_level(chosen_level)

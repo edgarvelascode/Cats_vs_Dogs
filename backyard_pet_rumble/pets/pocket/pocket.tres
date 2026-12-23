@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/pocket/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/pocket_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/pocket_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/pocket_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/pocket_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/pocket_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/pocket_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/pocket/banana.png" id="banana_picture"]
 
 [sub_resource type="Resource" id="quick"]
@@ -118,6 +122,8 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Light Fingers"
 intro_lines = Array[String](["Looking for your wallet? Me too. I had it a minute ago.", "Your best move? Mine now.", "Ooh, shiny! Is that your confidence?"])
 rival_line = "Echo, I'll give the feather back. After."

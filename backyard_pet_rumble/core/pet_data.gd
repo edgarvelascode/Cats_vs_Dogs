@@ -73,6 +73,9 @@ enum Finisher {
 @export var portrait: Texture2D
 @export var attack_sound: AudioStream
 @export var hurt_sound: AudioStream
+## Other takes, so a pet doesn't repeat itself.
+@export var more_attack_sounds: Array[AudioStream] = []
+@export var more_hurt_sounds: Array[AudioStream] = []
 
 @export_group("Character")
 @export var nickname := ""
@@ -81,9 +84,10 @@ enum Finisher {
 ## Said instead when meeting the pet's set rival.
 @export var rival_line := ""
 @export var win_line := ""
-## Only for hidden pets: the talk when they come out of hiding. The pet that
-## won speaks first, then they take turns.
-@export var unlock_lines: Array[String] = []
+## Only for hidden pets: the talk before the fight with one, and the talk after
+## it, when it joins. The visitor speaks first, then they take turns.
+@export var reveal_lines: Array[String] = []
+@export var join_lines: Array[String] = []
 ## What happens after this pet wins the tournament.
 @export_multiline var ending := ""
 @export var entrance := Entrance.WALK

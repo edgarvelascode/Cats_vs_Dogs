@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/boulder/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/boulder_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/boulder_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/boulder_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/boulder_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/boulder_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/boulder_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/boulder/lily.png" id="lily_picture"]
 [ext_resource type="Texture2D" path="res://pets/boulder/rock.png" id="rock_picture"]
 
@@ -116,6 +120,8 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Slow Landslide"
 intro_lines = Array[String](["I left home on Monday to get here.", "Go on. Hit the shell. Everyone does, once.", "No hurry. You're not going anywhere."])
 rival_line = "Axel. You grew back. Good. I wasn't finished."

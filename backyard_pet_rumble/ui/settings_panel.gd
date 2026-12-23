@@ -4,6 +4,9 @@ extends CenterContainer
 
 signal closed
 
+## Offers to throw away all tournament progress. Not in the middle of a fight.
+var can_reset := false
+
 var _column: VBoxContainer
 
 
@@ -55,7 +58,21 @@ func _show_settings() -> void:
 	var credits := Style.button("Credits", Style.SUN)
 	credits.pressed.connect(_show_credits)
 	row.add_child(credits)
+	if can_reset:
+		var reset := Style.button("Start from scratch", Style.PAPER)
+		reset.pressed.connect(_ask_to_reset.bind(reset))
+		row.add_child(reset)
 	done.grab_focus()
+
+
+## The first press asks, the second one does it.
+func _ask_to_reset(button: Button) -> void:
+	if button.text == "Start from scratch":
+		button.text = "Lose all wins?"
+		return
+	Ladder.forget_everything()
+	button.text = "All wins are gone"
+	button.disabled = true
 
 
 func _add_volume(title: String, setting: String) -> void:

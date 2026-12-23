@@ -54,7 +54,7 @@ var _robbed := 0
 var _robbed_second := false
 
 
-## `legends` are only needed for the Grand Rumble, which ends with one of them.
+## `legends` are the hidden pets. Without them, nobody is waiting at the end.
 func _init(climber: PetData, pets: Array[PetData], boss: PetData, which := Cup.BACKYARD, legends: Array[PetData] = []) -> void:
 	pet = climber
 	cup = which
@@ -74,12 +74,18 @@ func start_over() -> void:
 	rivals.shuffle()
 	if cup == Cup.BACKYARD:
 		# Three warm-ups, the rival, the reigning Top Dog and Bandit. Without
-		# an old rival, one more pet waits there.
+		# an old rival, one more pet waits there. While somebody is still in
+		# hiding, that one waits at the end, and Bandit replaces the Top Dog.
+		var challenger := _challenger()
 		rivals.resize(4 if old_rival else 5)
 		if old_rival:
 			rivals.insert(3, old_rival)
+		if challenger:
+			rivals.resize(4)
 		_robbed = randi() % rivals.size()
 		rivals.append(_bandit())
+		if challenger:
+			rivals.append(challenger)
 		return
 	# Everybody from the yard. Pets that are still in hiding never show up here,
 	# apart from the one that this tournament is about.
@@ -119,6 +125,8 @@ func note() -> String:
 		return "The boss of the backyard"
 	if rival().name == RIVALS.get(pet.name):
 		return "%s's old rival" % pet.name
+	if rival().name in LEGENDS and wins_missing(rival().name):
+		return "Straight out of hiding"
 	if cup == Cup.BACKYARD and step == 4:
 		return "The reigning Top Dog"
 	return "The %s" % rival().species.to_lower()
@@ -169,10 +177,16 @@ func load_progress() -> void:
 		var other := _boss if id in [_boss.name, TWIN] else _find(id)
 		if other:
 			known.append(other)
-	var boss_at := known.find(_boss)
 	if known.size() != fights():
 		return # Saved by a version with other pets or fights. Start a new climb.
 	step = clampi(saved.get_value(pet.name, "step", 0), 0, fights())
+	# Another pet may have met the one at the end in the meantime.
+	var challenger := _challenger()
+	if cup == Cup.BACKYARD and challenger and not is_finished():
+		if known[-1] == _boss and step < fights() - 1:
+			known[-2] = _boss
+		known[-1] = challenger
+	var boss_at := known.find(_boss)
 	losses = saved.get_value(pet.name, "losses", 0)
 	rivals = known
 	if boss_at > 0:
@@ -211,18 +225,39 @@ static func champion(from: String) -> String:
 	return saved.get_value(EVERYONE, "champion", "")
 
 
-## Whether the player has seen this pet come out of hiding.
-static func has_met(id: String, from := FILES[Cup.BACKYARD]) -> bool:
+## Which hidden pets the player has seen: "revealed" before the fight with it,
+## "met" when it joined.
+static func has_been(what: String, id: String, from := FILES[Cup.BACKYARD]) -> bool:
 	var saved := ConfigFile.new()
 	saved.load(from)
-	return id in saved.get_value(EVERYONE, "met", [])
+	return id in saved.get_value(EVERYONE, what, [])
 
 
-static func meet(id: String, from := FILES[Cup.BACKYARD]) -> void:
+static func remember(what: String, id: String, from := FILES[Cup.BACKYARD]) -> void:
 	var saved := ConfigFile.new()
 	saved.load(from)
-	saved.set_value(EVERYONE, "met", saved.get_value(EVERYONE, "met", []) + [id])
+	saved.set_value(EVERYONE, what, saved.get_value(EVERYONE, what, []) + [id])
 	saved.save(from)
+
+
+## Whether nothing about this pet may be shown yet.
+static func is_secret(id: String) -> bool:
+	return id in LEGENDS and wins_missing(id) > 0 and not has_been("revealed", id)
+
+
+## Every climb, collar and unlocked pet is gone after this.
+static func forget_everything() -> void:
+	for saved in FILES:
+		DirAccess.remove_absolute(saved)
+
+
+## The next pet to come out of hiding, at the end of a Backyard Cup.
+func _challenger() -> PetData:
+	var won := wins(file)
+	for other in _legends:
+		if other != pet and WINS_NEEDED.get(other.name, 0) == won + 1:
+			return other
+	return null
 
 
 func _find(id: String) -> PetData:

@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/midas/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/midas_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/midas_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/midas_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/midas_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/midas_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/midas_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/midas/feather.png" id="feather_picture"]
 [ext_resource type="Texture2D" path="res://pets/midas/pedestal.png" id="pedestal_picture"]
 [ext_resource type="Texture2D" path="res://pets/midas/sun.png" id="sun_picture"]
@@ -120,11 +124,14 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Last One Standing"
 intro_lines = Array[String](["I have been beaten before. It didn't take.", "Bow. Or don't. You'll be lying down soon.", "Every feather is real gold. Hands off."])
 rival_line = "I was a legend before your egg was laid."
 win_line = "Ashes to ashes. Not mine, though."
-unlock_lines = Array[String](["Twelve fights, and all I get is a cracked egg?", "Careful. That egg is me.", "But I just beat you!", "You did. Nobody ever has. It was so refreshing that I burst into flames.", "So what happens now?", "Now I rise, I shine, and I fight on your side. Try not to stare at the gold."])
+reveal_lines = Array[String](["Eleven fights, and all I get is a cracked egg?", "Careful. That egg is me.", "Eggs don't talk.", "I'm done being an egg. I am Midas, and nobody has ever beaten me.", "There's always a first time.", "And with me, there's always a second time. You'll see."])
+join_lines = Array[String](["You got up again! That's cheating!", "That's being a phoenix. And you still won. Nobody ever has.", "So what happens now?", "Now I rise, I shine, and I fight on your side. Try not to stare at the gold."])
 ending = "Midas put the collar on, admired it for a while and then burst into flames out of habit. The next morning a very small, very cross chick was sitting in the ashes, already wearing it. It has asked everyone to start again from fight one."
 entrance = 4
 finisher_title = "Second Place Statue"

@@ -352,8 +352,7 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			elif move not in [who.pet.quick, who.pet.heavy, who.pet.toss]:
 				_effects.add("words", feet + Vector2(0, -215), Color.WHITE, 1.0, 0.7, move.title)
 			if move != who.pet.quick:
-				_play_stream(who.pet.attack_sound, 0.85 if move == who.pet.big_move else 1.0,
-					-6.0 if move == who.pet.toss else 0.0)
+				Sound.cry(who.pet, false, _strength_of(who.pet, move))
 			if move.motion in [MoveData.Motion.SWIPE, MoveData.Motion.SWAT]:
 				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0), Color("ffd9a0"),
 					(1.25 if move.motion == MoveData.Motion.SWIPE else 0.8) * who.facing, 0.18)
@@ -379,8 +378,11 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			if _crowd and move.damage >= 9.0:
 				_crowd.cheer(weight * 0.6)
 			rig.flash()
-			if move.damage >= 9.0 or what == "knockout":
-				_play_stream(who.pet.hurt_sound, randf_range(0.95, 1.1))
+			# Small hits only get a yelp now and then.
+			if what == "knockout":
+				Sound.cry(who.pet, true, 1.0)
+			elif move.damage >= 9.0 or randf() < 0.5:
+				Sound.cry(who.pet, true, clampf((move.damage - 2.0) / 22.0, 0.0, 0.88))
 			if move.lock > 0.0:
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Specials locked!")
 			if what == "tail_dropped":
@@ -400,6 +402,9 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			Sound.duck(1.4)
 			if _crowd:
 				_crowd.cheer(1.0)
+		"breathless":
+			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Phew!")
+			_effects.add("puff", feet + Vector2(who.facing * 60.0, -100.0), Color.WHITE, 0.9, 0.5)
 		"mirrored":
 			_effects.add("ring", chest, Color.WHITE, 0.5, 0.25)
 			_effects.add_element(who.pet.element, chest, 0.8, 5)
@@ -408,6 +413,18 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 		"blocked":
 			_effects.add("ring", chest, Color.WHITE, 0.35, 0.2)
 			_play("block.wav", randf_range(0.95, 1.1), -4.0)
+
+
+## How loud a pet gets over its own attack, from 0 to 1.
+func _strength_of(pet: PetData, move: MoveData) -> float:
+	match move:
+		pet.toss:
+			return 0.1
+		pet.heavy:
+			return 0.45
+		pet.big_move:
+			return 1.0
+	return 0.7
 
 
 func _on_tosses_clashed(x: float, y: float) -> void:
@@ -447,7 +464,7 @@ func _on_finisher_started(winner: int) -> void:
 	_show.start(fight, _rigs)
 	_show.boom.connect(_on_finisher_boom.bind(pet))
 	Sound.duck(2.0)
-	_play_stream(pet.attack_sound, 0.85)
+	Sound.cry(pet, false, 1.0)
 
 
 func _on_finisher_boom(at: Vector2, _strength: float, pet: PetData) -> void:
@@ -456,7 +473,7 @@ func _on_finisher_boom(at: Vector2, _strength: float, pet: PetData) -> void:
 	_effects.add("dust", at, Color("f0d9a0"), 1.8, 0.6)
 	_effects.add_element(pet.element, at + Vector2(0, -90), 1.4, 12)
 	_play("smack.wav", 0.7)
-	_play_stream(fight.pets[1 - fight.last_winner].pet.hurt_sound, 1.0)
+	Sound.cry(fight.pets[1 - fight.last_winner].pet, true, 0.88)
 	if _crowd:
 		_crowd.cheer(1.0)
 

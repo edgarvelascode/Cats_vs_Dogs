@@ -5,12 +5,13 @@ The start screen has a tile for each way to play: a tournament, a single fight, 
 fight between two people, a cup for 4 or 8, and training. Then you pick from 12
 pets, and a map unless it is a tournament, which goes to each rival's home.
 
-There are two tournaments. The Backyard Cup has six fights and ends with Bandit
-the raccoon. Each win lets somebody out of hiding: Bandit and Twinkle the unicorn
-after the first, Cinder the dragon after the second and Tiny the T. rex after the
-third. The Grand Rumble is a climb of 12 fights: everyone in the yard, then Midas
+There are two tournaments. The Backyard Cup has six fights. The first three
+times, a hidden pet waits behind Bandit the raccoon: Twinkle the unicorn, Cinder the
+dragon, then Tiny the T. rex. Whoever is beaten there joins the game, and Bandit joins
+with Twinkle. After that, Bandit is the last fight. The Grand Rumble is a climb of 12 fights: everyone in the yard, then Midas
 the golden phoenix, who is unlocked by winning. Until then the game shows nothing of
-a hidden pet. Each one comes out in a scene at its own home (`ui/unlock_screen.gd`).
+a hidden pet. Each one steps out of the dark in a scene at its own home before the fight,
+and has a talk about joining after it (`ui/unlock_screen.gd`).
 
 Open this folder in Godot 4.8 or newer and press F5.
 
@@ -32,6 +33,7 @@ Open this folder in Godot 4.8 or newer and press F5.
 Esc pauses. On a touchscreen, a thumb stick and buttons appear.
 
 Quick beats Heavy, Heavy beats Guard, and Guard beats Quick.
+Four Quicks in a row leave a pet out of breath for a moment.
 Quick and Toss also work during a hop. Tosses that meet knock each other down.
 
 ## Where things are

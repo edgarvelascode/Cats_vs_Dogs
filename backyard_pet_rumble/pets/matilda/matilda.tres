@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/matilda/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/matilda_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/matilda_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/matilda_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/matilda_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/matilda_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/matilda_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/matilda/boomerang.png" id="boomerang_picture"]
 
 [sub_resource type="Resource" id="quick"]
@@ -113,6 +117,8 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Golden Gloves"
 intro_lines = Array[String](["Gloves on. Pouch zipped. Let's dance.", "I float like a kangaroo. Look it up.", "Round one? Most don't see round two."])
 rival_line = "Petunia. This time I brought a nose clip."

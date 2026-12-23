@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/bandit/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/bandit_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/bandit_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/bandit_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/bandit_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/bandit_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/bandit_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/bandit/can.png" id="can_picture"]
 [ext_resource type="Texture2D" path="res://pets/bandit/lid.png" id="lid_picture"]
 
@@ -118,11 +122,13 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Backyard Boss"
 intro_lines = Array[String](["Your trash. My treasure. My yard.", "I come out at night. So do the best stories.", "Nice collar. It'll look good on me."])
 rival_line = "Ha! Look at you, all dressed up in my own face."
 win_line = "Finders keepers. Losers... well. You know."
-unlock_lines = Array[String](["This alley is full of my stuff!", "Our stuff. Things move around at night. It's a mystery.", "Give it back. I won the yard!", "You did, and I've never had so much fun losing. The name's Bandit.", "So you'll stop stealing?", "Ha! No. But from now on, I can steal for you."])
+join_lines = Array[String](["This alley is full of my stuff!", "Our stuff. Things move around at night. It's a mystery.", "Give it back. I won the yard!", "You did, and I've never had so much fun losing. The name's Bandit.", "So you'll stop stealing?", "Ha! No. But from now on, I can steal for you."])
 ending = "Bandit won the yard fair and square, and didn't know what to do. Nothing left to steal! He gave it all back, took off the collar and sat on the fence with the others. It was, he had to admit, a nice view."
 entrance = 1
 finisher_title = "Trash Day"

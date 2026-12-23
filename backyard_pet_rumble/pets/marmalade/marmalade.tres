@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://pets/marmalade/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/marmalade_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/marmalade_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/marmalade_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/marmalade_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/marmalade_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/marmalade_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.png" id="fishbone_picture"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/tub.png" id="prop"]
 
@@ -111,6 +115,8 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
 nickname = "The Porch King"
 intro_lines = Array[String](["You woke me up. That was your first mistake.", "I have nine lives. I'll only need one.", "Purring? No. That's a growl."])
 rival_line = "Biscuit. Your bed was lumpy anyway."
