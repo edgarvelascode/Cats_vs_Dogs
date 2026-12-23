@@ -1,10 +1,11 @@
 class_name Practice
 extends PanelContainer
-## Teaches the moves one at a time. The rival stands still, or does the one
-## thing the lesson is about.
+## Teaches the moves one at a time, and then the combos. The rival stands
+## still, or does the one thing the lesson is about.
 
 const DONE_SECONDS := 1.3
 const FREE := "Free practice"
+const FILE := "user://training.cfg"
 
 ## What to do, how to do it, and the button. "%s" is the key or button.
 const LESSONS := [
@@ -28,6 +29,9 @@ var _lesson := 0
 var _count := 0
 var _done := 0.0
 var _clock := 0
+var _combo: Combos
+## A row of chips, one for each hit of a combo.
+var _chips: HBoxContainer
 var _title: Label
 var _text: Label
 
@@ -42,25 +46,83 @@ func _ready() -> void:
 	_text = Style.label("", 24)
 	column.add_child(_title)
 	column.add_child(_text)
+	_chips = HBoxContainer.new()
+	_chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	_chips.add_theme_constant_override("separation", 10)
+	column.add_child(_chips)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	offset_top = 176
 	fight.happened.connect(_on_happened)
+	# Whoever knows the moves goes straight to the combos.
+	var saved := ConfigFile.new()
+	if saved.load(FILE) == OK and saved.get_value("training", "knows_moves", false):
+		_lesson = LESSONS.size() - 1
 	_show_lesson()
 
 
+## The ten moves come first, then the combos, then free practice.
 func lesson() -> String:
-	return LESSONS[_lesson][0]
+	if _lesson < LESSONS.size() - 1:
+		return LESSONS[_lesson][0]
+	return "combo" if _lesson < LESSONS.size() - 1 + Combos.LIST.size() else "free"
+
+
+## Goes to the next lesson, or back to the one before.
+func turn_page(way: int) -> void:
+	_lesson = clampi(_lesson + way, 0, LESSONS.size() - 1 + Combos.LIST.size())
+	_count = 0
+	_done = 0.0
+	if lesson() == "combo":
+		var saved := ConfigFile.new()
+		saved.set_value("training", "knows_moves", true)
+		saved.save(FILE)
+	_show_lesson()
 
 
 func _show_lesson() -> void:
-	var what: Array = LESSONS[_lesson]
+	for chip in _chips.get_children():
+		_chips.remove_child(chip)
+		chip.queue_free()
+	_combo = null
+	if lesson() == "combo":
+		_show_combo(_lesson - LESSONS.size() + 1)
+		return
+	var what: Array = LESSONS[-1] if lesson() == "free" else LESSONS[_lesson]
 	_title.text = what[1] if what[0] == "free" else "%d of %d: %s" % [_lesson + 1, LESSONS.size() - 1, what[1]]
 	var how: String = what[2]
 	if "%s" in how:
 		how = how % _buttons(what[3])
 	_text.text = how
 	reset_size()
+
+
+func _show_combo(which: int) -> void:
+	_combo = Combos.new(fight.pets[0].pet, which)
+	_title.text = "Combo %d of %d" % [which + 1, Combos.LIST.size()]
+	_text.text = "Land these one right after the other."
+	for step: String in _combo.steps:
+		var chip := PanelContainer.new()
+		chip.add_child(Style.label(_name_of(step), 24))
+		_chips.add_child(chip)
+	_mark_chips()
+
+
+func _mark_chips() -> void:
+	for i in _chips.get_child_count():
+		var fill := Color("8fdc9a") if i < _combo.done else Style.SUN if i == _combo.done else Color.WHITE
+		(_chips.get_child(i) as Control).add_theme_stylebox_override("panel", Style.box(fill, 14, 4))
+	reset_size()
+
+
+func _name_of(step: String) -> String:
+	match step:
+		"hop_quick":
+			return "Quick in a hop (%s, %s)" % [_buttons(["hop"]), _buttons(["quick"])] if not uses_touch else "Quick in a hop"
+		"special":
+			var pet := fight.pets[0].pet
+			return "%s%s" % ["" if Combos.special_of(pet) == pet.special_1 else "Toward + ", _buttons(["special"])]
+	return (step as String).capitalize() if uses_touch else "%s (%s)" % [step.capitalize(), _buttons([step])]
 
 
 func _buttons(controls: Array) -> String:
@@ -82,9 +144,7 @@ func step(input: FightInput, delta: float) -> FightInput:
 	if _done > 0.0:
 		_done -= delta
 		if _done <= 0.0:
-			_lesson += 1
-			_count = 0
-			_show_lesson()
+			turn_page(1)
 		return FightInput.new()
 	var rival := FightInput.new()
 	match lesson():
@@ -103,6 +163,18 @@ func step(input: FightInput, delta: float) -> FightInput:
 				foe.last_special = foe.pet.special_1
 		"big_move":
 			me.meter = Fighter.FULL_METER
+		"combo":
+			if _combo.is_late(_clock):
+				_combo.done = 0
+				_mark_chips()
+			if _combo.done == 0 and me.can_act():
+				# Everything is ready for the next try.
+				me.meter = Fighter.FULL_METER
+				me.tosses_left = Fighter.MAX_TOSSES
+				me.stash = Fighter.MAX_STASH
+				me.recharge.clear()
+			if foe.last_special == null:
+				foe.last_special = foe.pet.special_1
 	return rival
 
 
@@ -112,6 +184,12 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 	var mine := who == fight.pets[0]
 	var pet := fight.pets[0].pet
 	match lesson():
+		"combo":
+			if not mine and move and what in ["hit", "tail_dropped", "guard_broken"]:
+				_combo.hit(move, fight.pets[0].state == Fighter.State.HOP, _clock)
+				_mark_chips()
+				if _combo.is_done():
+					_pass()
 		"dash", "hop":
 			if mine and what == lesson():
 				_pass()

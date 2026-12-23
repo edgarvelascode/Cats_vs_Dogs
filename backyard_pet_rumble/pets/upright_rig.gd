@@ -323,7 +323,7 @@ func _place(fighter: Fighter) -> void:
 	_tail.transform = body * Transform2D(pose.tail + _tail_swing, Vector2.ONE * (0.5 + 0.3 * pose.flip), 0.0, _tail_home)
 	var neck := body * _head_home + pose.head
 	# The heavy head stays more upright than the body and lags behind it.
-	var stretch := Vector2(1.5 - squash * 0.5, 0.5 + squash * 0.5) * 0.5
+	var stretch := Vector2(1.5 - squash * 0.5, 0.5 + squash * 0.5) * 0.5 * head_size
 	_head.transform = Transform2D(pose.lean * 0.55 + pose.head_turn - sway * 0.6, stretch, 0.0, neck)
 
 	for i in 4:

@@ -9,6 +9,8 @@ signal duel_chosen
 signal friends_chosen
 signal training_chosen
 signal online_chosen
+signal rush_chosen
+signal daily_chosen
 
 const CUP_PICTURES: Array[Texture2D] = [
 	preload("res://art/modes/tournament.png"), preload("res://art/modes/grand.png"),
@@ -22,6 +24,8 @@ const MODES: Array[Array] = [
 	["training", "Training", "Learn the moves with nothing to lose", Color("e0a8f0")],
 	["settings", "Settings", "Music, sounds and credits", Color("c8d0e4")],
 ]
+const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
+const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
 ## Tiles get narrower when there are more of them.
 const TILE := Vector2(188, 186)
 const NARROW_TILE := Vector2(162, 186)
@@ -226,6 +230,11 @@ func _show_modes() -> void:
 		var mode: Array = MODES[shown[i]]
 		var x := 640.0 + (i - (shown.size() - 1) / 2.0) * (tile.x + 16.0) - tile.x / 2.0
 		_add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], Rect2(x, 490, tile.x, tile.y), i, actions[shown[i]])
+	var streak := Daily.streak()
+	var note := "Two pets and one odd rule, new every day"
+	if streak:
+		note = "%d %s in a row%s" % [streak, "day" if streak == 1 else "days", ". Done for today!" if Daily.is_done() else ". Win today to keep it going!"]
+	_add_tile(DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), Rect2(1090, 236, 162, 176), shown.size(), daily_chosen.emit)
 
 
 func _show_cups() -> void:
@@ -237,9 +246,17 @@ func _show_cups() -> void:
 	]
 	for i in 2:
 		_add_tile(CUP_PICTURES[i], "%s: %d fights" % [Ladder.NAMES[i], Ladder.FIGHTS[i]], notes[i],
-			[Color("ffb84a"), Color("ffe07a")][i], Rect2(150 + i * 400, 490, 380, TILE.y), i, tournament_chosen.emit.bind(i))
+			[Color("ffb84a"), Color("ffe07a")][i], Rect2(56 + i * 330, 490, 314, TILE.y), i, tournament_chosen.emit.bind(i))
+	var is_open := Rush.is_open()
+	_add_tile(RUSH_PICTURE, "Boss Rush: %d fights" % Rush.FIGHTS,
+		"Five tough ones in a row, on one life bar." if is_open else "Win the Backyard Cup with any pet to open Boss Rush.",
+		Color("ff9a8a"), Rect2(716, 490, 314, TILE.y), 2, func() -> void:
+			if is_open:
+				rush_chosen.emit())
+	if not is_open:
+		(_tiles.get_child(-1).get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.6)
 	var back := Style.button("Back", Style.PAPER, 28)
-	back.position = Vector2(958, 554)
+	back.position = Vector2(1070, 554)
 	back.pressed.connect(_show_modes)
 	_tiles.add_child(back)
 
@@ -284,5 +301,5 @@ func _add_tile(picture: Texture2D, title: String, note: String, color: Color, ar
 func _show_settings() -> void:
 	var page := SettingsPanel.new()
 	page.can_reset = true
-	page.closed.connect(func() -> void: (_tiles.get_child(-1) as Button).grab_focus())
+	page.closed.connect(func() -> void: (_tiles.get_child(-2) as Button).grab_focus())
 	add_child(page)

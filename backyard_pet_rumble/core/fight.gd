@@ -14,6 +14,8 @@ signal match_ended(winner: int)
 ## The match is decided and the loser is dizzy: time for one last move.
 signal dizzy(loser: int)
 signal finisher_started(winner: int)
+## The yard joins in. See Surprise.
+signal surprise_started(surprise: Surprise)
 
 enum Phase { INTRO, FIGHTING, DIZZY, FINISHER, ROUND_OVER, MATCH_OVER }
 
@@ -82,11 +84,26 @@ var freeze := 0
 
 ## In practice, nobody loses and the clock stands still.
 var is_practice := false
+## Rounds that decide the match.
+var rounds_to_win := ROUNDS_TO_WIN
+## Set these before the first round. Every surprise follows from the seed, so
+## two devices get the same ones.
+var twist := Twist.Kind.NONE:
+	set(value):
+		twist = value
+		for pet in pets:
+			Twist.bend(twist, pet)
+var has_surprises := false
+var surprise_seed := 0
+## What the yard is up to right now, or null.
+var surprise: Surprise
 ## Who won the round that is being finished, or -1.
 var last_winner := -1
 
 var _hits: Array[Dictionary] = []
 var _phase_frames := 0
+var _random := RandomNumberGenerator.new()
+var _until_surprise := 0
 
 
 func _init(left: PetData, right: PetData) -> void:
@@ -102,6 +119,9 @@ func start_round() -> void:
 	tosses.clear()
 	traps.clear()
 	_hits.clear()
+	surprise = null
+	_random.seed = surprise_seed + round_number * 7919
+	_until_surprise = _random.randi_range(Surprise.PAUSE.x, Surprise.PAUSE.y)
 	var middle := (Fighter.YARD + Fighter.BODY) / 2.0
 	var offset := (START_GAP + Fighter.BODY) / 2.0
 	pets[0].start_round(middle - offset, 1)
@@ -132,7 +152,7 @@ static func rounded(value: float) -> float:
 ## Sums up the whole fight in one number. Two devices that play the same fight
 ## get the same one.
 func digest() -> int:
-	var facts := [phase, _phase_frames, frames_left, freeze, wins, round_number, tosses.size(), traps.size()]
+	var facts := [phase, _phase_frames, frames_left, freeze, wins, round_number, tosses.size(), traps.size(), _until_surprise]
 	for pet in pets:
 		facts.append_array([pet.x, pet.y, pet.life, pet.meter, pet.state, pet.frames, pet.tosses_left, pet.facing])
 	for toss in tosses:
@@ -158,7 +178,7 @@ func _play_frame(left: FightInput, right: FightInput) -> void:
 			_phase_frames -= 1
 			_step_pets(FightInput.new(), FightInput.new())
 			if _phase_frames <= 0:
-				if wins.max() >= ROUNDS_TO_WIN:
+				if wins.max() >= rounds_to_win:
 					phase = Phase.MATCH_OVER
 					match_ended.emit(wins.find(wins.max()))
 				else:
@@ -178,6 +198,8 @@ func _fight(left: FightInput, right: FightInput) -> void:
 	_step_pets(left, right)
 	_step_tosses()
 	_step_traps()
+	if has_surprises:
+		_step_surprise()
 	_apply_hits()
 	if pets[0].life <= 0.0 or pets[1].life <= 0.0 or frames_left <= 0:
 		_end_round()
@@ -367,6 +389,40 @@ func _step_traps() -> void:
 	traps = traps.filter(func(trap: Trap) -> bool: return not trap.spent)
 
 
+func _step_surprise() -> void:
+	if surprise == null:
+		_until_surprise -= 1
+		if _until_surprise <= 0:
+			surprise = Surprise.new()
+			surprise.kind = [Surprise.Kind.DROP, Surprise.Kind.DROP, Surprise.Kind.TREAT, Surprise.Kind.TREAT, Surprise.Kind.GUST][_random.randi_range(0, 4)]
+			surprise.x = _random.randi_range(25, int(Fighter.YARD + Fighter.BODY) - 25)
+			if surprise.kind == Surprise.Kind.DROP:
+				# Somewhere close to one of the pets.
+				surprise.x = clampf(roundf(pets[_random.randi_range(0, 1)].x) + _random.randi_range(-8, 8), 12.0, Fighter.YARD + Fighter.BODY - 12.0)
+			surprise.direction = 1 if _random.randi_range(0, 1) else -1
+			surprise_started.emit(surprise)
+		return
+	var reached := surprise.step(pets)
+	match surprise.kind:
+		Surprise.Kind.DROP:
+			for pet in reached:
+				var away := 1 if pet.x >= surprise.x else -1
+				var result := pet.bump(Surprise.DROP_DAMAGE, Surprise.DROP_STUN, away)
+				if result:
+					freeze = maxi(freeze, 5)
+					happened.emit(result, pet, null)
+		Surprise.Kind.TREAT:
+			for pet in reached:
+				pet.eat(Surprise.TREAT_HEAL)
+				happened.emit("treat", pet, null)
+		Surprise.Kind.GUST:
+			for pet in reached:
+				pet.x = clampf(pet.x + surprise.direction * Surprise.GUST_PUSH, Fighter.BODY / 2.0, Fighter.YARD + Fighter.BODY / 2.0)
+	if surprise.is_over:
+		surprise = null
+		_until_surprise = _random.randi_range(Surprise.PAUSE.x, Surprise.PAUSE.y)
+
+
 ## Hits are applied after both pets have moved, so two that land on the same
 ## frame trade fairly.
 func connect_hit(attacker: Fighter, target: Fighter, move: MoveData, direction := 0) -> void:
@@ -409,7 +465,8 @@ func _end_round() -> void:
 		last_winner = 0 if left > right else 1
 	tosses.clear()
 	traps.clear()
-	if last_winner >= 0 and wins[last_winner] + 1 >= ROUNDS_TO_WIN and pets[1 - last_winner].life <= 0.0:
+	surprise = null
+	if last_winner >= 0 and wins[last_winner] + 1 >= rounds_to_win and pets[1 - last_winner].life <= 0.0:
 		phase = Phase.DIZZY
 		_phase_frames = DIZZY_FRAMES
 		pets[1 - last_winner].state = Fighter.State.DIZZY

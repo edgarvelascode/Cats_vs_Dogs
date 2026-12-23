@@ -245,9 +245,9 @@ static func is_secret(id: String) -> bool:
 	return id in LEGENDS and wins_missing(id) > 0 and not has_been("revealed", id)
 
 
-## Every climb, collar and unlocked pet is gone after this.
+## Every climb, collar, outfit and unlocked pet is gone after this.
 static func forget_everything() -> void:
-	for saved in FILES:
+	for saved: String in FILES + [Rush.FILE, Daily.FILE, Wardrobe.FILE]:
 		DirAccess.remove_absolute(saved)
 
 

@@ -6,11 +6,12 @@ extends CanvasLayer
 ## be a surprise, and in a tournament.
 signal picked(left: PetData, right: PetData, level: int)
 signal back_wanted
+signal dress_wanted(pet: PetData)
 
-enum Mode { TOURNAMENT, SINGLE, DUEL, TRAINING, ONLINE }
+enum Mode { TOURNAMENT, SINGLE, DUEL, TRAINING, ONLINE, RUSH }
 
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
-const TITLES: Array[String] = ["Pick your pet", "Pick your fighters", "Pick your fighters", "Pick who trains", "Pick your pet"]
+const TITLES: Array[String] = ["Pick your pet", "Pick your fighters", "Pick your fighters", "Pick who trains", "Pick your pet", "Boss Rush"]
 const SURPRISE := -1
 const CARD := Vector2(112, 112)
 
@@ -39,10 +40,14 @@ var _progress: Label
 var _fighters: Array[PetData] = []
 ## Each pet's saved tournament, in the order of `_fighters`.
 var _ladders: Array[Ladder] = []
+## Keeps the pictures of dressed-up pets.
+var _mirror: Node
 
 
 func _ready() -> void:
 	_fighters = pets + hidden
+	_mirror = Node.new()
+	add_child(_mirror)
 	add_child(Style.backdrop(preload("res://art/yard.jpg")))
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -58,7 +63,7 @@ func _ready() -> void:
 	column.add_child(picker)
 	picker.add_child(_make_slot(0))
 	picker.add_child(_make_grid())
-	picker.add_child(_make_cup_card() if mode == Mode.TOURNAMENT else _make_stranger() if mode == Mode.ONLINE else _make_slot(1))
+	picker.add_child(_make_cup_card() if mode in [Mode.TOURNAMENT, Mode.RUSH] else _make_stranger() if mode == Mode.ONLINE else _make_slot(1))
 
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
@@ -136,13 +141,13 @@ func _make_cup_card() -> PanelContainer:
 	column.add_theme_constant_override("separation", 10)
 	result.add_child(column)
 	var picture := TextureRect.new()
-	picture.texture = StartScreen.CUP_PICTURES[cup]
+	picture.texture = StartScreen.RUSH_PICTURE if mode == Mode.RUSH else StartScreen.CUP_PICTURES[cup]
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.custom_minimum_size = Vector2(150, 150)
 	column.add_child(picture)
-	column.add_child(Style.label("%d fights" % Ladder.FIGHTS[cup], 32, Style.HEAVY))
+	column.add_child(Style.label("%d fights" % (Rush.FIGHTS if mode == Mode.RUSH else Ladder.FIGHTS[cup]), 32, Style.HEAVY))
 	_progress = Style.label("", 20)
 	_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_progress.custom_minimum_size.x = 160
@@ -166,6 +171,11 @@ func _make_buttons() -> HBoxContainer:
 	var back := Style.button("Back", Style.PAPER, 26)
 	back.pressed.connect(go_back)
 	row.add_child(back)
+	var dress := Style.button("Wardrobe", Style.SUN, 26)
+	dress.pressed.connect(func() -> void:
+		if _pet_on(_side):
+			dress_wanted.emit(_pet_on(_side)))
+	row.add_child(dress)
 	if mode in [Mode.TOURNAMENT, Mode.SINGLE]:
 		row.add_child(_make_gap())
 		for i in LEVEL_NAMES.size():
@@ -174,8 +184,8 @@ func _make_buttons() -> HBoxContainer:
 			row.add_child(level)
 			_levels.append(level)
 	row.add_child(_make_gap())
-	_go = Style.button({ Mode.TOURNAMENT: "Go climb!", Mode.ONLINE: "Go online!" }.get(mode, "Pick a map"), Style.HEAVY, 34)
-	_go.pressed.connect(func() -> void: picked.emit(_pet_on(0), _pet_on(1) if mode not in [Mode.TOURNAMENT, Mode.ONLINE] else null, chosen_level))
+	_go = Style.button({ Mode.TOURNAMENT: "Go climb!", Mode.ONLINE: "Go online!", Mode.RUSH: "Bring them on!" }.get(mode, "Pick a map"), Style.HEAVY, 34)
+	_go.pressed.connect(func() -> void: picked.emit(_pet_on(0), _pet_on(1) if mode not in [Mode.TOURNAMENT, Mode.ONLINE, Mode.RUSH] else null, chosen_level))
 	row.add_child(_go)
 	return row
 
@@ -215,15 +225,23 @@ func _choose_pet(index: int) -> void:
 
 
 func _refresh() -> void:
+	for page in _mirror.get_children():
+		page.queue_free()
 	for side in _slots.size():
 		var pet := _pet_on(side)
 		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival"][side]
 		_fill(_slots[side], pet, "%s: %s" % [who, pet.name if pet else "surprise!"])
+		if pet and (side == 0 or mode == Mode.DUEL):
+			# What this pet wears shows here.
+			(_slots[side].get_node("Picture") as TextureRect).texture = Wardrobe.picture(_mirror, pet, Wardrobe.look_of(pet.name), pet.portrait, 0.6)
 		Style.mark(_slots[side], side == _side, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
 		Style.mark(_cards[i], i == chosen[_side], _fighters[i].color.lightened(0.45))
 	if mode == Mode.TOURNAMENT:
 		_show_progress(_ladders[chosen[0]])
+	elif mode == Mode.RUSH:
+		var best := Rush.record(_pet_on(0).name)
+		_progress.text = "One round each, one life bar, and a little rest in between.\n%s" % ("%s's best: %d of %d" % [_pet_on(0).name, best, Rush.FIGHTS] if best else "")
 	var shown := _pet_on(_side)
 	_about.text = "Tap a pet to pick your rival,\nor leave it as a surprise."
 	if shown:

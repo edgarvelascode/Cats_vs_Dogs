@@ -109,7 +109,7 @@ func _place(fighter: Fighter) -> void:
 		head = _head.position.lerp(Vector2(96, -26), 0.14)
 		turn = lerpf(_head.rotation, 0.5, 0.14)
 	_neck.reach_for(body * _neck.joint, head, 0.0)
-	_head.transform = Transform2D(turn, Vector2(0.5, 0.5), 0.0, _neck.hand_place())
+	_head.transform = Transform2D(turn, Vector2(0.5, 0.5) * head_size, 0.0, _neck.hand_place())
 
 	var swing := Vector2(sin(_clock * 3.0) * 6.0 - pose.tail * 30.0, cos(_clock * 3.0) * 3.0)
 	var tip := body * _tail.rest + swing + (Vector2(-16, 58) if beaten else pose.limbs[TAIL])

@@ -13,6 +13,9 @@ signal match_ready(pets: Array[String], seed_value: int, delay: int)
 signal message_came(message: PackedByteArray)
 ## The other player wants to go again.
 signal rematch_asked
+## The connection was gone for a moment, on either side, and is back.
+signal line_back
+signal emote_came(index: int)
 ## It's over, with the reason in plain words.
 signal lost(reason: String)
 
@@ -20,6 +23,10 @@ const SERVER_SETTING := "online/server"
 const PINGS := 6
 ## Seconds without a word from the server or the other player.
 const PATIENCE := 12.0
+## How long the server keeps a place free for a player whose connection broke.
+const HOLD := 25.0
+## Seconds between two signs of life while waiting for a rival.
+const SIGN_OF_LIFE := 20.0
 const REASONS := {
 	"no_room": "There is no room with that code.",
 	"full": "That room is already full.",
@@ -32,6 +39,13 @@ const REASONS := {
 var side := 0
 ## Name of the pet the player chose.
 var pet := ""
+var look := Vector2i.ZERO
+## The looks of the left and the right pet, once both are known.
+var looks: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+## Whether the yard joins in. Only when both players like that.
+var surprises := false
+## What is wrong with the connection right now, in plain words, or nothing.
+var trouble := ""
 
 var _socket: WebSocketPeer
 var _code := ""
@@ -46,6 +60,13 @@ var _pings: Array[float] = []
 var _ping_sent := 0.0
 var _wants_again := [false, false]
 var _is_playing := false
+var _their_look := Vector2i.ZERO
+var _they_like_surprises := false
+## Opens this player's place in the room again.
+var _key := ""
+## Seconds since the connection broke, or -1.
+var _away_for := -1.0
+var _alive_in := SIGN_OF_LIFE
 
 
 static func server() -> String:
@@ -84,6 +105,17 @@ func send(message: PackedByteArray) -> void:
 		_socket.send(message)
 
 
+func send_emote(index: int) -> void:
+	_tell({ "t": "emote", "n": index })
+
+
+## Call while the other side is silent. A line can be dead without a sound.
+func check_line() -> void:
+	if _key and _is_playing and trouble == "" and _silence > 4.0:
+		_socket.close(-1)
+		_come_back()
+
+
 ## Starts another match as soon as both sides have asked.
 func ask_again() -> void:
 	_wants_again[side] = true
@@ -104,13 +136,21 @@ func _call(path: String) -> void:
 	_silence = 0.0
 	_socket = WebSocketPeer.new()
 	var version := str(ProjectSettings.get_setting("application/config/version"))
-	if _socket.connect_to_url("%s/%s?v=%s" % [server(), path, version]) != OK:
+	var address := "%s/%s?v=%s&by=%s&back=1" % [server(), path, version, "touch" if Controls.is_touching else "keys"]
+	if _away_for >= 0.0:
+		address += "&side=%d&key=%s" % [side, _key]
+	if _socket.connect_to_url(address) != OK:
 		_give_up("Can't reach the server.")
 
 
 func _process(delta: float) -> void:
 	if _is_done:
 		return
+	if _away_for >= 0.0:
+		_away_for += delta
+		if _away_for > HOLD:
+			_give_up("The connection was lost.")
+			return
 	if _retry_in > 0.0:
 		_retry_in -= delta
 		if _retry_in <= 0.0:
@@ -119,6 +159,11 @@ func _process(delta: float) -> void:
 	if _socket == null:
 		return
 	_silence += delta
+	_alive_in -= delta
+	if _alive_in < 0.0 and not _is_matched:
+		_alive_in = SIGN_OF_LIFE
+		if _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			_socket.send_text("\"alive\"")
 	_socket.poll()
 	var socket := _socket
 	while socket == _socket and not _is_done and socket.get_available_packet_count() > 0:
@@ -132,8 +177,13 @@ func _process(delta: float) -> void:
 		return
 	match _socket.get_ready_state():
 		WebSocketPeer.STATE_CLOSED:
-			# The last words can get lost, but the reason for hanging up doesn't.
-			_turned_away(_socket.get_close_reason())
+			if _is_playing and _key and _socket.get_close_code() != 1000:
+				_come_back()
+			else:
+				# The last words can get lost, but the reason for hanging up doesn't.
+				_turned_away(_socket.get_close_reason())
+		WebSocketPeer.STATE_CONNECTING when _away_for >= 0.0 and _silence > 4.0:
+			_come_back()
 		WebSocketPeer.STATE_CONNECTING when _silence > PATIENCE:
 			_give_up("Can't reach the server. Are you online?")
 		WebSocketPeer.STATE_OPEN when _is_matched and not _is_playing and _silence > PATIENCE:
@@ -157,12 +207,27 @@ func _read(text: String) -> void:
 		"go":
 			_is_matched = true
 			side = 0 if said.get("side") == 0 else 1
-			_tell({ "t": "hello", "pet": pet })
+			_key = str(said.get("key", ""))
+			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "yard": Sound.surprises })
+		"away":
+			trouble = "Your rival's connection broke. Waiting..."
+			if not _is_playing:
+				_give_up("The connection was lost.")
+		"back":
+			_away_for = -1.0
+			trouble = ""
+			line_back.emit()
+			if _wants_again[side]:
+				_tell({ "t": "again" })
 		"taken", "no_room", "full", "version", "left", "timeout":
 			_turned_away(said.s)
 	match said.get("t", ""):
 		"hello":
 			_their_pet = str(said.get("pet", ""))
+			var worn: Variant = said.get("look")
+			if worn is Array and worn.size() == 2:
+				_their_look = Wardrobe.checked(Vector2i(int(worn[0]), int(worn[1])))
+			_they_like_surprises = said.get("yard") == true
 			if side == 0:
 				_ping()
 		"ping":
@@ -175,6 +240,8 @@ func _read(text: String) -> void:
 				_propose()
 		"start" when side == 1 and not _is_playing:
 			_start(int(said.get("seed", 0)), clampi(int(said.get("delay", 4)), 2, 20))
+		"emote":
+			emote_came.emit(int(said.get("n", -1)))
 		"again":
 			_wants_again[1 - side] = true
 			rematch_asked.emit()
@@ -183,7 +250,9 @@ func _read(text: String) -> void:
 
 ## The server hung up, for one of its reasons or for none at all.
 func _turned_away(reason: String) -> void:
-	if reason == "taken":
+	if _away_for >= 0.0:
+		_give_up("You were away for too long, so this fight is over." if reason == "no_room" else "The connection was lost.")
+	elif reason == "taken":
 		open_room()
 	elif reason == "no_room" and _code.begins_with("m") and _tries < 12:
 		# The other one was sent to the same room and will be there soon.
@@ -192,6 +261,14 @@ func _turned_away(reason: String) -> void:
 	else:
 		_give_up(REASONS.get(reason,
 			"The connection was lost." if _is_matched else "Can't reach the server. Are you online?"))
+
+
+## Knocks at the same room again, quickly at first.
+func _come_back() -> void:
+	trouble = "Connection lost. Getting it back..."
+	_retry_in = 0.2 if _away_for < 0.0 else 1.0
+	_away_for = maxf(_away_for, 0.0)
+	_path = "back/" + _code
 
 
 func _ping() -> void:
@@ -213,8 +290,11 @@ func _start(seed_value: int, delay: int) -> void:
 	_is_playing = true
 	_wants_again = [false, false]
 	var names: Array[String] = [pet, _their_pet]
+	looks = [look, _their_look]
+	surprises = Sound.surprises and _they_like_surprises
 	if side == 1:
 		names.reverse()
+		looks.reverse()
 	match_ready.emit(names, seed_value, delay)
 
 

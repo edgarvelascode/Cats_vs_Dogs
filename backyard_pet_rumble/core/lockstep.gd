@@ -8,6 +8,10 @@ extends RefCounted
 const BATCH := 2
 ## Every so often the two sides compare notes.
 const CHECK_FRAMES := 60
+## How many of its own frames a side remembers, in case some got lost, and how
+## many of them fit into one message.
+const MEMORY := 600
+const MOST := 400
 
 ## Which pet is played on this device, 0 or 1.
 var side := 0
@@ -23,6 +27,7 @@ var outbox: Array[PackedByteArray] = []
 var _pending := FightInput.new()
 var _mine := {} ## Frame -> packed input.
 var _theirs := {}
+var _sent := {} ## Frame -> packed input, also after it was played.
 var _unsent := PackedInt32Array()
 var _unsent_from := 0
 var _my_checks := {} ## Frame -> digest.
@@ -53,6 +58,8 @@ func take() -> Array[FightInput]:
 	var packed := _pending.pack()
 	_pending = FightInput.new()
 	_mine[frame + delay] = packed
+	_sent[frame + delay] = packed
+	_sent.erase(frame + delay - MEMORY)
 	_unsent.append(packed)
 	if _unsent.size() >= BATCH:
 		_send()
@@ -82,7 +89,7 @@ func compare(fight: Fight) -> void:
 
 ## A message from the other side. Nonsense is ignored.
 func receive(message: PackedByteArray) -> void:
-	if message.size() < 7:
+	if message.size() < 5:
 		return
 	var from := message.decode_u32(1)
 	if message[0] == 0:
@@ -93,18 +100,45 @@ func receive(message: PackedByteArray) -> void:
 	elif message[0] == 1 and message.size() == 9:
 		_their_checks[from] = message.decode_u32(5)
 		_match_checks(from)
+	elif message[0] == 2:
+		_send_again(from)
+
+
+## Call after the connection came back. Asks the other side to repeat whatever
+## didn't make it here.
+func catch_up() -> void:
+	var needed := frame
+	while needed in _theirs:
+		needed += 1
+	var message := PackedByteArray()
+	message.resize(5)
+	message[0] = 2
+	message.encode_u32(1, needed)
+	outbox.append(message)
+
+
+func _send_again(from: int) -> void:
+	var packed := PackedInt32Array()
+	while from + packed.size() in _sent:
+		packed.append(_sent[from + packed.size()])
+	for start in range(0, packed.size(), MOST):
+		outbox.append(_pack(from + start, packed.slice(start, start + MOST)))
 
 
 func _send() -> void:
-	var message := PackedByteArray()
-	message.resize(5 + _unsent.size() * 2)
-	message[0] = 0
-	message.encode_u32(1, _unsent_from)
-	for i in _unsent.size():
-		message.encode_u16(5 + i * 2, _unsent[i])
-	outbox.append(message)
+	outbox.append(_pack(_unsent_from, _unsent))
 	_unsent_from += _unsent.size()
 	_unsent.clear()
+
+
+func _pack(from: int, packed: PackedInt32Array) -> PackedByteArray:
+	var message := PackedByteArray()
+	message.resize(5 + packed.size() * 2)
+	message[0] = 0
+	message.encode_u32(1, from)
+	for i in packed.size():
+		message.encode_u16(5 + i * 2, packed[i])
+	return message
 
 
 func _match_checks(at: int) -> void:

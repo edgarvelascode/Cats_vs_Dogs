@@ -11,14 +11,14 @@ const HALF_SCALE := 0.8
 const WHOLE := -1
 const DEAD_ZONE := 0.28
 const HOP_ZONE := 0.62
-## Name, colour, radius and distance from the bottom right corner.
+## Name, colour and radius. TouchLayout knows where they go.
 const BUTTONS := {
-	"toss": ["Toss", Style.TOSS, 56.0, Vector2(424, 88)],
-	"quick": ["Quick", Style.QUICK, 62.0, Vector2(286, 92)],
-	"heavy": ["Heavy", Style.HEAVY, 62.0, Vector2(142, 92)],
-	"special": ["Special", Style.SPECIAL, 60.0, Vector2(212, 216)],
-	"guard": ["Guard", Style.GUARD, 52.0, Vector2(78, 224)],
-	"big_move": ["BIG", Style.BIG, 52.0, Vector2(344, 220)],
+	"toss": ["Toss", Style.TOSS, 56.0],
+	"quick": ["Quick", Style.QUICK, 62.0],
+	"heavy": ["Heavy", Style.HEAVY, 62.0],
+	"special": ["Special", Style.SPECIAL, 60.0],
+	"guard": ["Guard", Style.GUARD, 52.0],
+	"big_move": ["BIG", Style.BIG, 52.0],
 }
 ## What to tell somebody who asks how to do something.
 const HOW := {
@@ -31,6 +31,8 @@ var fighter: Fighter
 var half := WHOLE
 ## Who these are for, when that needs saying.
 var player := ""
+## Only to look at and to drag around. See TouchEditor.
+var is_sample := false
 ## Set when this person plays on something else.
 var is_off := false:
 	set(value):
@@ -48,13 +50,15 @@ var _area: Rect2:
 		return Rect2(Vector2.ZERO, size) if half == WHOLE else Rect2(size.x / 2.0 * half, 0, size.x / 2.0, size.y)
 var _scale: float:
 	get:
-		return 1.0 if half == WHOLE else HALF_SCALE
+		# Half a screen has no room for larger ones.
+		return TouchLayout.size if half == WHOLE else HALF_SCALE * minf(TouchLayout.size, 1.0)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	visible = DisplayServer.is_touchscreen_available() and not is_off
+	TouchLayout.ensure_loaded()
+	visible = is_sample or DisplayServer.is_touchscreen_available() and not is_off
 
 
 ## Adds what the thumbs are doing to `input`. Call once a frame.
@@ -74,7 +78,7 @@ func add_to(input: FightInput) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_off:
+	if is_off or is_sample:
 		return
 	if event is InputEventScreenTouch:
 		visible = true
@@ -106,7 +110,10 @@ func _finger_down(finger: int, at: Vector2) -> void:
 			_fingers[finger] = button
 			_pressed[button] = true
 			return
-	if at.x < _area.position.x + _area.size.x * (0.45 if half == WHOLE else 0.38) and at.y > size.y * 0.25 and _stick_finger == -1:
+	var across := (at.x - _area.position.x) / _area.size.x
+	if TouchLayout.is_left_handed:
+		across = 1.0 - across
+	if across < (0.45 if half == WHOLE else 0.38) and at.y > size.y * 0.25 and _stick_finger == -1:
 		_stick_finger = finger
 		_stick_center = at
 		_stick = Vector2.ZERO
@@ -120,27 +127,52 @@ func _finger_up(finger: int) -> void:
 
 
 func _place(button: String) -> Vector2:
-	return _area.end - BUTTONS[button][3] * _scale
+	return spot(button)
+
+
+## The middle of a button, or of the stick while nobody touches it.
+func spot(what: String) -> Vector2:
+	# Nobody can drag anything on half a screen, so everything is at home there.
+	var from: Vector2 = TouchLayout.spots[what] if half == WHOLE else TouchLayout.HOME[what] * HALF_SCALE
+	if (what == "stick") == TouchLayout.is_left_handed:
+		return _area.end - from
+	return Vector2(_area.position.x + from.x, _area.end.y - from.y)
+
+
+func what_is_at(at: Vector2) -> String:
+	for button in BUTTONS:
+		if at.distance_to(spot(button)) <= (BUTTONS[button][2] + 14.0) * _scale:
+			return button
+	return "stick" if at.distance_to(spot("stick")) <= STICK_RADIUS * _scale else ""
+
+
+func move_to(what: String, at: Vector2) -> void:
+	var edge := 50.0
+	at = at.clamp(Vector2(edge, 200.0), size - Vector2(edge, edge))
+	var is_right := (what == "stick") == TouchLayout.is_left_handed
+	TouchLayout.spots[what] = Vector2(size.x - at.x if is_right else at.x, size.y - at.y)
 
 
 func _process(_delta: float) -> void:
+	self_modulate.a = TouchLayout.fade / 0.8 if TouchLayout.fade < 0.8 else 1.0
 	if visible:
 		queue_redraw()
 
 
 func _draw() -> void:
-	var center := _stick_center if _stick_finger != -1 else Vector2(_area.position.x, _area.end.y) + Vector2(170, -160) * _scale
+	var solid := lerpf(0.78, 1.0, clampf((TouchLayout.fade - 0.8) / 0.2, 0.0, 1.0))
+	var center := _stick_center if _stick_finger != -1 else spot("stick")
 	var reach := STICK_RADIUS * _scale
 	if half == 1:
 		draw_line(_area.position + Vector2(0, _area.size.y * 0.62), Vector2(_area.position.x, _area.end.y), Color(1, 1, 1, 0.45), 4.0)
 	if player:
-		_draw_words(Vector2(_area.position.x + 170 * _scale, _area.end.y - 34 * _scale), player, 26, 8)
+		_draw_words(Vector2(spot("stick").x, _area.end.y - 34 * _scale), player, 26, 8)
 	draw_circle(center, reach, Color(1, 1, 1, 0.28))
 	draw_arc(center, reach, 0, TAU, 48, Color(1, 1, 1, 0.8), 5.0, true)
 	draw_circle(center + _stick * reach * 0.6, 42.0 * _scale, Color(Style.INK, 0.75))
 
 	for button in BUTTONS:
-		if button == "big_move" and not fighter.has_big_move():
+		if button == "big_move" and fighter and not fighter.has_big_move():
 			continue
 		var held: bool = button in _fingers.values()
 		var at := _place(button)
@@ -149,18 +181,21 @@ func _draw() -> void:
 		if button == "special":
 			_draw_special(at, radius, color)
 		else:
-			var empty: bool = button == "toss" and fighter.tosses_left == 0
-			draw_circle(at, radius, Color(color.darkened(0.55) if empty else color, 0.78))
+			var empty: bool = button == "toss" and fighter and fighter.tosses_left == 0
+			draw_circle(at, radius, Color(color.darkened(0.55) if empty else color, solid))
 		draw_arc(at, radius, 0, TAU, 48, Color.WHITE, 5.0, true)
 		_draw_words(at, BUTTONS[button][0], roundi(26 * _scale))
 		if button == "toss":
-			for i in fighter.tosses_left:
+			for i in fighter.tosses_left if fighter else Fighter.MAX_TOSSES:
 				draw_circle(at + Vector2((i - 1) * 18.0, 27.0) * _scale, 6.0 * _scale, Color.WHITE)
 
 
 ## The Special button fills up like a clock. It shows whichever special the
 ## stick would pick right now.
 func _draw_special(at: Vector2, radius: float, color: Color) -> void:
+	if fighter == null:
+		draw_circle(at, radius, Color(color, 0.95))
+		return
 	var toward := _stick.x * fighter.facing > DEAD_ZONE
 	var share := fighter.recharge_share(fighter.pet.special_2 if toward else fighter.pet.special_1)
 	if share >= 1.0:

@@ -4,6 +4,8 @@ extends CanvasLayer
 ## whoever is looking right now.
 
 signal back_wanted
+## The player wants to fight the computer until somebody comes.
+signal warm_up_wanted
 
 const DIGITS := 5
 const CHOICES: Array[Array] = [
@@ -31,7 +33,14 @@ func _ready() -> void:
 	_column.add_theme_constant_override("separation", 20)
 	center.add_child(_column)
 	link.room_opened.connect(_show_room)
-	link.searching.connect(_show_wait.bind("Looking for a rival", "This can take a while when nobody else is online."))
+	link.searching.connect(func() -> void:
+		_show_wait("Looking for a rival", "This can take a while when nobody else is online.")
+		var warm_up := Style.button("Fight the computer while you wait", Style.HEAVY, 30)
+		warm_up.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		warm_up.pressed.connect(warm_up_wanted.emit)
+		_column.add_child(warm_up)
+		_column.move_child(warm_up, -2)
+		warm_up.grab_focus.call_deferred())
 	link.lost.connect(_show_problem)
 	_show_choices()
 

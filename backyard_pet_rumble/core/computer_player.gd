@@ -40,6 +40,9 @@ var _dizzy_wait := 0
 ## How many of the rival's Quicks in a row it has thought about.
 var _quicks_seen := 0
 var _punishes := false
+## The surprise it last thought about, and whether it noticed.
+var _surprise: Surprise
+var _notices := false
 
 
 func _init(fight: Fight, side: int, difficulty: float, seed_value := 0) -> void:
@@ -80,6 +83,7 @@ func read() -> FightInput:
 	if not input.special:
 		input.move = _walk
 		_mind_traps(input)
+		_mind_surprise(input)
 	if _dash > 0:
 		_dash -= 1
 		input.move = _me.facing if _dash % 2 == 1 else 0
@@ -226,6 +230,22 @@ func _mind_traps(input: FightInput) -> void:
 		if trap.owner == _foe and not trap.move.is_cloud and ahead > 10.0 and ahead < 14.0:
 			if _random.randf() < _at_level(ALERTNESS) * 0.5:
 				input.hop = true
+
+
+## Steps out from under a falling thing, and goes for a treat.
+func _mind_surprise(input: FightInput) -> void:
+	var now := _fight.surprise
+	if now != _surprise:
+		_surprise = now
+		_notices = _random.randf() < _at_level(ALERTNESS) + 0.15
+	if now == null or not _notices or now.kind == Surprise.Kind.GUST:
+		return
+	var way := signf(now.x - _me.x)
+	if now.kind == Surprise.Kind.TREAT:
+		if _me.life < _me.pet.life * 0.85 and absf(now.x - _me.x) > 4.0:
+			input.move = way
+	elif now.age > _at_level(REACTION) and absf(now.x - _me.x) < Surprise.DROP_REACH + 3.0:
+		input.move = -way if way else 1.0
 
 
 func _at_level(values: Array[float]) -> float:

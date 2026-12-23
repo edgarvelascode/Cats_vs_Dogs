@@ -55,6 +55,12 @@ func _init() -> void:
 	_test_bracket()
 	_test_every_pet_has_words()
 	_test_homes()
+	_test_twists()
+	_test_surprises()
+	_test_combos()
+	_test_rush()
+	_test_daily()
+	_test_wardrobe()
 	_test_whole_matches_end()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
@@ -578,6 +584,8 @@ func _test_lockstep() -> void:
 		var lines := [[], []] ## Messages under way to each side, with their arrival time.
 		for side in 2:
 			var fight := Fight.new(_pet(pair[0]), _pet(pair[1]))
+			fight.has_surprises = true
+			fight.surprise_seed = 77
 			fight.start_round()
 			fights.append(fight)
 			steps.append(Lockstep.new(side, 5))
@@ -585,10 +593,24 @@ func _test_lockstep() -> void:
 		var random := RandomNumberGenerator.new()
 		random.seed = 5
 		var arrival := [0, 0]
+		var send := func(side: int, now: int) -> void:
+			for message in steps[side].outbox:
+				arrival[side] = maxi(arrival[side], now + random.randi_range(1, 9))
+				if now % 1000 < 910:
+					lines[1 - side].append([arrival[side], message])
+			steps[side].outbox.clear()
 		for now in 60 * 60 * 4:
+			# The connection breaks now and then, and whatever was under way is lost.
+			if now % 1000 == 910:
+				lines[0].clear()
+				lines[1].clear()
 			for side in 2:
+				if now % 1000 == 0 and now > 0:
+					steps[side].catch_up()
+					send.call(side, now)
 				while lines[side] and lines[side][0][0] <= now:
 					steps[side].receive(lines[side].pop_front()[1])
+					send.call(side, now)
 				if fights[side].phase == Fight.Phase.MATCH_OVER or (side == 1 and now < 40):
 					continue
 				steps[side].hear(players[side].read())
@@ -597,10 +619,7 @@ func _test_lockstep() -> void:
 				var inputs := steps[side].take()
 				fights[side].step(inputs[0], inputs[1])
 				steps[side].compare(fights[side])
-				for message in steps[side].outbox:
-					arrival[side] = maxi(arrival[side], now + random.randi_range(1, 9))
-					lines[1 - side].append([arrival[side], message])
-				steps[side].outbox.clear()
+				send.call(side, now)
 		_check("%s and %s fight the same fight on two devices" % pair, fights[0].phase == Fight.Phase.MATCH_OVER
 			and fights[0].digest() == fights[1].digest() and fights[0].wins == fights[1].wins
 			and not steps[0].is_broken and not steps[1].is_broken)
@@ -827,7 +846,8 @@ func _test_every_pet_has_words() -> void:
 	pets.append(_pet("bandit"))
 	pets.append_array(_legends())
 	for pet in pets:
-		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending and pet.finisher_title)
+		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending and pet.finisher_title
+			and pet.story_start.size() >= 2 and pet.story_middle.size() >= 2)
 		_check("%s has the prop for its finisher" % pet.name, pet.finisher_prop or pet.finisher == PetData.Finisher.LAUNCH)
 
 
@@ -848,6 +868,190 @@ func _test_homes() -> void:
 	for place in Location.NAMES.size():
 		_check("%s has pictures" % Location.NAMES[place], Location.texture(place).get_width() == 2800 and Location.thumbnail(place) != null)
 		_check("%s seats everybody" % Location.NAMES[place], Location.seats(place, 7).size() == 7)
+
+
+func _test_twists() -> void:
+	var quick := _biscuit.quick
+	for kind: Twist.Kind in Twist.Kind.values():
+		var fight := Fight.new(_biscuit, _marmalade)
+		fight.twist = kind
+		fight.start_round()
+		var target := fight.pets[1]
+		target.take_hit(fight.pets[0], quick, 1)
+		var hurt := target.pet.life - target.life
+		var normal := quick.damage * target.pet.damage_taken
+		var expected := { Twist.Kind.GIANTS: 0.6, Twist.Kind.GLASS: 2.4 }
+		_check("%s changes damage as promised" % Twist.TITLES[kind], is_equal_approx(hurt, normal * expected.get(kind, 1.0)))
+		var left := ComputerPlayer.new(fight, 0, 1.0, 3)
+		var right := ComputerPlayer.new(fight, 1, 1.0, 4)
+		for i in 60 * 60 * 5:
+			if fight.phase != Fight.Phase.MATCH_OVER:
+				fight.step(left.read(), right.read())
+		_check("%s lets a match end" % Twist.TITLES[kind], fight.phase == Fight.Phase.MATCH_OVER)
+	for list: Array in [Twist.TITLES, Twist.NOTES]:
+		_check("Every twist has words", list.size() == Twist.Kind.size())
+
+
+func _test_surprises() -> void:
+	var idle := FightInput.new()
+	var guard := FightInput.new()
+	guard.guard = true
+	var drop := func(fight: Fight, kind: Surprise.Kind, x: float) -> void:
+		fight.has_surprises = true
+		fight.surprise = Surprise.new()
+		fight.surprise.kind = kind
+		fight.surprise.x = x
+	var fight := _fight(_biscuit, _marmalade, 60.0)
+	fight.pets[0].life = 3.0
+	drop.call(fight, Surprise.Kind.DROP, fight.pets[0].x)
+	for i in Surprise.DROP_WARNING:
+		fight.step(idle, idle)
+	_check("Nothing falls without a warning", fight.pets[0].life == 3.0)
+	for i in Surprise.DROP_FALL + 5:
+		fight.step(idle, idle)
+	_check("A falling thing hurts but never knocks out", fight.pets[0].life == 1.0 and fight.pets[1].life == _marmalade.life)
+	_check("It stuns whoever it hits", fight.pets[0].state == Fighter.State.STUNNED)
+
+	fight = _fight(_biscuit, _marmalade, 60.0)
+	fight.pets[0].life = 50.0
+	drop.call(fight, Surprise.Kind.TREAT, fight.pets[0].x)
+	for i in Surprise.TREAT_FALL + 5:
+		fight.step(idle, idle)
+	_check("A treat heals", fight.pets[0].life == 50.0 + Surprise.TREAT_HEAL and fight.surprise == null)
+
+	fight = _fight(_biscuit, _marmalade, 40.0)
+	drop.call(fight, Surprise.Kind.GUST, 0.0)
+	var before := [fight.pets[0].x, fight.pets[1].x]
+	for i in Surprise.GUST_WARNING + 40:
+		fight.step(idle, guard)
+	_check("Wind pushes, and guarding holds on", fight.pets[0].x > before[0] + 5.0 and absf(fight.pets[1].x - before[1]) < 0.5)
+
+
+## Presses the buttons of one combo, one after the other.
+func _try_combo(pet: PetData, which: int, gap: float, in_air: int) -> bool:
+	var fight := _fight(pet, _marmalade if pet != _marmalade else _biscuit, gap)
+	fight.is_practice = true
+	var me := fight.pets[0]
+	var foe := fight.pets[1]
+	me.meter = Fighter.FULL_METER
+	foe.last_special = foe.pet.special_1
+	var combo := Combos.new(pet, which)
+	var clock := [0]
+	fight.happened.connect(func(what: String, who: Fighter, move: MoveData) -> void:
+		if who == foe and move and what in ["hit", "tail_dropped", "guard_broken"]:
+			combo.hit(move, me.state == Fighter.State.HOP, clock[0]))
+	var pressed := 0
+	var up := -1
+	while clock[0] < 420 and not combo.is_done():
+		clock[0] += 1
+		var input := FightInput.new()
+		var step: String = combo.steps[pressed] if pressed < combo.steps.size() else ""
+		if me.gap_to(foe) > 1.5 and (pressed > 0 or step != "toss"):
+			input.move = me.facing
+		if step == "special":
+			input.move = 0.0 if Combos.special_of(pet) == pet.special_1 else float(me.facing)
+		if step == "hop_quick":
+			input.move = me.facing
+			if up < 0 and me.can_act():
+				input.hop = true
+				up = 0
+			elif up >= 0:
+				up += 1
+				if up == in_air:
+					input.quick = true
+					pressed += 1
+		elif step and me.can_act() and combo.done >= pressed:
+			input.set(step, true)
+			pressed += 1
+		fight.step(input, FightInput.new())
+	return combo.is_done()
+
+
+func _test_combos() -> void:
+	var pets := _all_pets()
+	pets.append(_pet("bandit"))
+	pets.append_array(_legends())
+	for pet in pets:
+		for which in Combos.LIST.size():
+			var works := false
+			for gap: float in [3.0, 14.0, 30.0]:
+				for in_air: int in [6, 12, 18, 24]:
+					works = works or _try_combo(pet, which, gap, in_air)
+			_check("%s can do combo %d" % [pet.name, which + 1], works)
+	var combo := Combos.new(_biscuit, 1)
+	combo.hit(_biscuit.quick, false, 10)
+	combo.hit(_biscuit.quick, false, 40)
+	_check("Two hits in time count", combo.done == 2 and not combo.is_late(90))
+	combo.hit(_biscuit.heavy, false, 40 + Combos.WINDOW + 1)
+	_check("A late hit doesn't", combo.done == 0)
+
+
+func _test_rush() -> void:
+	var bosses := _legends()
+	bosses.insert(0, _pet("bandit"))
+	for pet in _all_pets() + bosses:
+		for unlocked in bosses.size() + 1:
+			var open := bosses.slice(0, unlocked)
+			var rush := Rush.new(pet, _all_pets(), open)
+			var names := rush.rivals.map(func(other: PetData) -> String: return other.name)
+			var strangers := bosses.slice(unlocked).filter(func(other: PetData) -> bool: return other.name in names)
+			var unique := {}
+			for id: String in names:
+				unique[id] = true
+			if unique.size() != Rush.FIGHTS or pet.name in names or strangers:
+				_check("%s gets a fair Boss Rush with %d bosses" % [pet.name, unlocked], false)
+	_checks += 1
+	var fight := Fight.new(_biscuit, _marmalade)
+	fight.rounds_to_win = 1
+	fight.start_round()
+	_knock_out(fight)
+	for i in 60 * 20:
+		fight.step(FightInput.new(), FightInput.new())
+	_check("One round is enough in a Boss Rush", fight.phase == Fight.Phase.MATCH_OVER and fight.round_number == 1)
+
+
+func _test_daily() -> void:
+	var pets := _all_pets()
+	var twists := {}
+	var before := Twist.Kind.NONE
+	for day in range(20000, 20100):
+		var daily := Daily.new(pets, day)
+		var again := Daily.new(pets, day)
+		if daily.pet == daily.rival or daily.twist == before or daily.twist == Twist.Kind.NONE or daily.pet != again.pet or daily.rival != again.rival or daily.level != again.level:
+			_check("Day %d has a proper challenge" % day, false)
+		before = daily.twist
+		twists[daily.twist] = true
+	_check("Every twist comes round", twists.size() == Twist.Kind.size() - 1)
+	DirAccess.remove_absolute(Daily.FILE)
+	Daily.win(100)
+	Daily.win(100)
+	_check("One win a day counts", Daily.streak(100) == 1 and Daily.wins() == 1 and Daily.is_done(100))
+	Daily.win(101)
+	_check("The next day makes two in a row", Daily.streak(101) == 2 and Daily.streak(102) == 2)
+	_check("A missed day ends the streak", Daily.streak(103) == 0)
+	Daily.win(103)
+	_check("It starts again at one", Daily.streak(103) == 1 and Daily.wins() == 3)
+	DirAccess.remove_absolute(Daily.FILE)
+
+
+func _test_wardrobe() -> void:
+	DirAccess.remove_absolute(Wardrobe.FILE)
+	var pets := _all_pets()
+	pets.append(_pet("bandit"))
+	pets.append_array(_legends())
+	for pet in pets:
+		_check("%s knows where a hat goes" % pet.name, pet.name in Wardrobe.PLACES)
+	for item in range(1, Wardrobe.ITEMS.size()):
+		_check("%s has a picture" % Wardrobe.ITEMS[item][0], load("res://art/wear/%s.png" % Wardrobe.ITEMS[item][1]) != null)
+	_check("Nothing is open at first", Wardrobe.open_names("Biscuit").is_empty())
+	for i in 3:
+		Wardrobe.count_win("Biscuit")
+	_check("Three wins open a color and a cap", Wardrobe.open_names("Biscuit") == (["Berry for Biscuit", "Cap"] as Array[String]))
+	_check("Colors belong to one pet, hats to everybody", Wardrobe.open_names("Echo") == (["Cap"] as Array[String]))
+	Wardrobe.wear("Biscuit", Vector2i(1, 1))
+	_check("A look is remembered", Wardrobe.look_of("Biscuit") == Vector2i(1, 1) and Wardrobe.look_of("Echo") == Vector2i.ZERO)
+	_check("Unknown looks are left out", Wardrobe.checked(Vector2i(99, -4)) == Vector2i.ZERO and Wardrobe.checked("hat") == Vector2i.ZERO)
+	DirAccess.remove_absolute(Wardrobe.FILE)
 
 
 ## Both sides play at `level`, unless the left one has a level of its own.

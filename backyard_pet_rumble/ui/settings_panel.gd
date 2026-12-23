@@ -46,8 +46,23 @@ func _show_settings() -> void:
 	_column.add_child(Style.label("Settings", 50))
 	_add_volume("Music", "music_volume")
 	_add_volume("Sounds", "sound_volume")
-	_add_switch("Pet introductions", "introductions")
-	_add_switch("Screen shake", "shake")
+	# Two switches to a row, or the page would not fit.
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 34)
+	grid.add_theme_constant_override("v_separation", 10)
+	_column.add_child(grid)
+	_add_switch(grid, "Pet introductions", "introductions")
+	_add_switch(grid, "Screen shake", "shake")
+	_add_switch(grid, "Yard surprises", "surprises")
+	_add_switch(grid, "Vibration", "vibration")
+	_add_switch(grid, "Emotes online", "emotes")
+	var layout := Style.button("Phone buttons", Style.SUN, 28)
+	layout.pressed.connect(func() -> void:
+		var page := TouchEditor.new()
+		page.closed.connect(layout.grab_focus)
+		add_sibling(page))
+	grid.add_child(layout)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -98,25 +113,27 @@ func _add_volume(title: String, setting: String) -> void:
 		row.add_child(part)
 
 
-func _add_switch(title: String, setting: String) -> void:
-	var row := _add_row(title)
+func _add_switch(grid: Control, title: String, setting: String) -> void:
+	var row := _add_row(title, grid)
 	var button := Style.button("On" if Sound.get(setting) else "Off", Style.SUN, 28)
 	button.custom_minimum_size.x = 120
 	button.pressed.connect(func() -> void:
 		Sound.set(setting, not Sound.get(setting))
-		button.text = "On" if Sound.get(setting) else "Off")
+		button.text = "On" if Sound.get(setting) else "Off"
+		if setting == "vibration":
+			Sound.rumble(0.6))
 	row.add_child(button)
 
 
-func _add_row(title: String) -> HBoxContainer:
+func _add_row(title: String, into: Control = null) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var label := Style.label(title, 30)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.custom_minimum_size.x = 330
+	label.custom_minimum_size.x = 270
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
-	_column.add_child(row)
+	(into if into else _column).add_child(row)
 	return row
 
 

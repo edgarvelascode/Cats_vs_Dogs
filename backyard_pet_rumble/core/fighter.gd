@@ -90,6 +90,15 @@ var safe_frames := 0
 ## Quicks in a row so far.
 var quicks := 0
 
+## A Twist changes these, for a whole fight. `softness` multiplies damage taken.
+var softness := 1.0
+var heavy_strength := 1.0
+var meter_gain := 1.0
+var haste := 1.0
+var hop_height := HOP_HEIGHT
+var hop_frames := HOP_FRAMES
+var toss_reload := TOSS_RELOAD_FRAMES
+
 var speed := 0.0 ## Steps a frame. Negative is left.
 
 var _rise := 0.0
@@ -194,6 +203,11 @@ func is_breathless() -> bool:
 	return state == State.RECOVER and move == pet.quick and quicks == 0
 
 
+## Out of the round, so nothing on the ground matters any more.
+func is_down() -> bool:
+	return state in [State.DIZZY, State.KNOCKED_OUT, State.WON]
+
+
 func can_act() -> bool:
 	return state == State.READY or state == State.GUARD
 
@@ -250,7 +264,7 @@ func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 
 	match state:
 		State.DASH:
-			speed = signf(speed) * DASH_SPEED * _slowdown() * clampf(frames / 9.0, 0.35, 1.0)
+			speed = signf(speed) * DASH_SPEED * haste * _slowdown() * clampf(frames / 9.0, 0.35, 1.0)
 			x += speed
 			# After the first few frames, a dash can turn into anything else.
 			if frames <= 0 or (frames < DASH_FRAMES - 4 and (_pressed or input.guard)):
@@ -269,7 +283,7 @@ func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 			_swing(input, fight)
 			_act_in_air(foe, fight)
 			y += _rise
-			_rise -= 8.0 * HOP_HEIGHT / (HOP_FRAMES * HOP_FRAMES)
+			_rise -= 8.0 * hop_height / (hop_frames * hop_frames)
 			if y <= 0.0:
 				y = 0.0
 				state = State.READY
@@ -298,7 +312,7 @@ func _act(input: FightInput, foe: Fighter, fight: Fight) -> void:
 		"hop":
 			_pressed = ""
 			state = State.HOP
-			_rise = 4.0 * HOP_HEIGHT / HOP_FRAMES
+			_rise = 4.0 * hop_height / hop_frames
 			_can_swing = pet.specialty == PetData.Specialty.SWING
 			speed = input.move * maxf(absf(speed), HOP_SPEED) * _slowdown()
 			fight.report("hop", self)
@@ -372,7 +386,7 @@ func _act_in_air(foe: Fighter, fight: Fight) -> void:
 
 
 func _pace() -> float:
-	return pet.speed * PACE / 60.0 * _slowdown()
+	return pet.speed * PACE * haste / 60.0 * _slowdown()
 
 
 func _slowdown() -> float:
@@ -406,7 +420,7 @@ func _swing(input: FightInput, fight: Fight) -> void:
 		return
 	_pressed = ""
 	_can_swing = false
-	_rise = 3.4 * HOP_HEIGHT / HOP_FRAMES
+	_rise = 3.4 * hop_height / hop_frames
 	speed = input.move * HOP_SPEED * _slowdown()
 	fight.report("swing", self)
 
@@ -436,7 +450,7 @@ func _reload_tosses() -> void:
 		_reload = 0
 		return
 	_reload += 1
-	if _reload >= TOSS_RELOAD_FRAMES:
+	if _reload >= toss_reload:
 		_reload = 0
 		tosses_left += 1
 
@@ -522,6 +536,31 @@ func shove(steps: float) -> void:
 	_shove = steps * 0.18
 
 
+## Hit by something that belongs to nobody. It hurts, but never knocks out.
+func bump(damage: float, stun: int, direction: int) -> String:
+	if safe_frames > 0:
+		return ""
+	var is_guarding := state == State.GUARD
+	life = maxf(minf(life, 1.0), life - damage * softness * (pet.guard_leak if is_guarding else 1.0))
+	unhurt_frames = 0
+	if is_guarding:
+		return "blocked"
+	_shove = direction * 1.1
+	if tucked_frames == 0:
+		state = State.STUNNED
+		frames = stun
+		air_move = null
+		speed = 0.0
+		_dash_wanted = 0
+		_pressed = ""
+	return "bumped"
+
+
+func eat(heal: float) -> void:
+	life = minf(pet.life, life + heal)
+	meter = minf(FULL_METER, meter + heal)
+
+
 func _is_ahead(foe: Fighter) -> bool:
 	return (foe.x - x) * facing >= -1.0
 
@@ -550,7 +589,7 @@ func settle() -> void:
 func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	if state == State.KNOCKED_OUT or safe_frames > 0:
 		return ""
-	var damage := hit.damage * pet.damage_taken
+	var damage := hit.damage * pet.damage_taken * softness
 	if attacker.is_stalking():
 		damage *= STALK_BONUS
 	if attacker.is_fuming():
@@ -560,6 +599,8 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	var is_heavy := hit == attacker.pet.heavy
 	if tucked_frames > 0:
 		damage *= TUCKED_DAMAGE
+	if is_heavy:
+		damage *= attacker.heavy_strength
 	if is_heavy and pet.specialty == PetData.Specialty.EIGHT_LEGS:
 		damage *= 1.2
 
@@ -579,9 +620,9 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 		damage *= 0.5
 
 	life = maxf(0.0, life - damage)
-	meter = minf(FULL_METER, meter + damage)
+	meter = minf(FULL_METER, meter + damage * meter_gain)
 	if hit != attacker.pet.big_move:
-		attacker.meter = minf(FULL_METER, attacker.meter + damage * 0.9)
+		attacker.meter = minf(FULL_METER, attacker.meter + damage * 0.9 * attacker.meter_gain)
 	# Friction in _slide turns this into a total slide of about hit.push steps.
 	_shove = direction * hit.push * (0.5 if result == "blocked" else 1.0) * 0.18
 

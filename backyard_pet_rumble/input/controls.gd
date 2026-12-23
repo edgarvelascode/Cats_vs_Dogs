@@ -20,7 +20,19 @@ const PAD_BUTTONS := {
 }
 
 
+## Whether the player last touched the screen, rather than a key or a gamepad.
+var is_touching := false
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		is_touching = true
+	elif event is InputEventKey or event is InputEventJoypadButton:
+		is_touching = false
+
+
 func _ready() -> void:
+	is_touching = DisplayServer.is_touchscreen_available()
 	for player in KEYS.size():
 		for control in KEYS[player]:
 			var action := _action(player, control)

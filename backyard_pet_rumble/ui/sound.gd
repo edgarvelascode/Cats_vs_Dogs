@@ -3,6 +3,8 @@ extends Node
 
 const FILE := "user://settings.cfg"
 const STEPS := 5
+## Settings that are on or off. All of them start on.
+const SWITCHES: Array[String] = ["shake", "introductions", "vibration", "surprises", "emotes"]
 const MUSIC := {
 	"start": "res://music/start.ogg",
 	"menu": "res://music/menu.ogg",
@@ -20,6 +22,10 @@ var music_volume := 3
 var sound_volume := 5
 var shake := true
 var introductions := true
+var vibration := true
+## The yard joins in during fights.
+var surprises := true
+var emotes := true
 
 var _playing := ""
 var _last_cries: Array[AudioStream] = []
@@ -45,8 +51,8 @@ func _ready() -> void:
 	if saved.load(FILE) == OK:
 		music_volume = clampi(saved.get_value("settings", "music", music_volume), 0, STEPS)
 		sound_volume = clampi(saved.get_value("settings", "sounds", sound_volume), 0, STEPS)
-		shake = saved.get_value("settings", "shake", shake)
-		introductions = saved.get_value("settings", "introductions", introductions)
+		for switch in SWITCHES:
+			set(switch, saved.get_value("settings", switch, true))
 	apply()
 
 
@@ -60,8 +66,8 @@ func save() -> void:
 	var saved := ConfigFile.new()
 	saved.set_value("settings", "music", music_volume)
 	saved.set_value("settings", "sounds", sound_volume)
-	saved.set_value("settings", "shake", shake)
-	saved.set_value("settings", "introductions", introductions)
+	for switch in SWITCHES:
+		saved.set_value("settings", switch, get(switch))
 	saved.save(FILE)
 
 
@@ -117,6 +123,15 @@ func cry(pet: PetData, is_hurt: bool, strength: float, volume := 0.0) -> void:
 	elif strength > 0.9:
 		# Sinks at the end.
 		player.create_tween().tween_property(player, "pitch_scale", pitch * 0.72, 0.9).set_delay(0.15)
+
+
+## Shakes the phone, and the gamepads. `strength` goes from 0 to 1.
+func rumble(strength: float) -> void:
+	if not vibration:
+		return
+	Input.vibrate_handheld(roundi(lerpf(18.0, 90.0, strength)), lerpf(0.3, 1.0, strength))
+	for pad in Input.get_connected_joypads():
+		Input.start_joy_vibration(pad, strength * 0.7, strength, lerpf(0.06, 0.25, strength))
 
 
 func play(stream: AudioStream, pitch := 1.0, volume := 0.0) -> AudioStreamPlayer:

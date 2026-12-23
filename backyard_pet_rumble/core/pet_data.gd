@@ -88,6 +88,9 @@ enum Finisher {
 ## it, when it joins. The visitor speaks first, then they take turns.
 @export var reveal_lines: Array[String] = []
 @export var join_lines: Array[String] = []
+## Told once, when this pet starts its first climb and before the last fight.
+@export var story_start: Array[String] = []
+@export var story_middle: Array[String] = []
 ## What happens after this pet wins the tournament.
 @export_multiline var ending := ""
 @export var entrance := Entrance.WALK

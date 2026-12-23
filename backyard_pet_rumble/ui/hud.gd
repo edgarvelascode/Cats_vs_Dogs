@@ -55,7 +55,7 @@ func _draw_side(side: int) -> void:
 	else:
 		_words(Vector2(_at(side, METER.x + 12), 92), _status(fighter), 20, Color.WHITE, align, 8)
 
-	for i in Fight.ROUNDS_TO_WIN:
+	for i in fight.rounds_to_win:
 		var at := Vector2(_at(side, BAR.x - 14 - i * 34), 86)
 		draw_circle(at, 13, Style.INK)
 		draw_circle(at, 9, Style.SUN if fight.wins[side] > i else Color("8d8794"))

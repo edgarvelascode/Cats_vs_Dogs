@@ -13,6 +13,10 @@ the golden phoenix, who is unlocked by winning. Until then the game shows nothin
 a hidden pet. Each one steps out of the dark in a scene at its own home before the fight,
 and has a talk about joining after it (`ui/unlock_screen.gd`).
 
+Whoever wins a Backyard Cup may try the Boss Rush: five tough rivals, one round each, on
+one life bar. The daily challenge is two pets and one odd rule, the same for everybody on
+that date. Wins open colors and things to wear. They change nothing but looks.
+
 Open this folder in Godot 4.8 or newer and press F5.
 
 ## Controls
@@ -30,7 +34,9 @@ Open this folder in Godot 4.8 or newer and press F5.
 | Special 2 | toward the rival + H | toward the rival + / | toward the rival + B / Circle |
 | Big Move (full meter) | R | L | RT / R2 |
 
-Esc pauses. On a touchscreen, a thumb stick and buttons appear.
+Esc pauses. On a touchscreen, a thumb stick and buttons appear. Settings > Phone buttons
+moves them, resizes them, fades them and swaps the hands. In online fights, 1 to 6 say
+something. On a gamepad, press the right stick, push it left or right, and press it again.
 
 Quick beats Heavy, Heavy beats Guard, and Guard beats Quick.
 Four Quicks in a row leave a pet out of breath for a moment.
@@ -40,15 +46,19 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 
 - `core/` has the rules of a fight. It draws nothing, so matches can run in tests.
   `ladder.gd` holds both tournaments: who waits on each post, how hard they fight, which wins unlock whom and what is saved.
-  `bracket.gd` holds the friends cup.
+  `bracket.gd` holds the friends cup, `rush.gd` the Boss Rush and `daily.gd` the daily challenge with its rules in `twist.gd`.
+  `surprise.gd` is what the yard does during a fight, and `combos.gd` lists the combo challenges in Training.
 - `pets/` has one folder per pet. Edit a pet's `.tres` file in Godot to tune its life, speed and attacks, or to change what it says.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
 - `fight/` shows a fight: movement, effects and sound, plus the introductions, entrances, finishers and practice lessons.
   `location.gd` lists the places to fight in: a home for every pet (`art/homes/`), where its ladder fight takes place, and four shared ones.
 - `ui/` has the start screen, picking pets (`pet_select.gd`) and maps (`place_select.gd`), the tournament ladder, the friends cup, settings, life bars and touch buttons.
-  `sound.gd` plays all music and sounds and remembers the settings.
+  `sound.gd` plays all music and sounds, shakes the phone and remembers the settings.
+  `wardrobe.gd` lists the colors and things to wear (`art/wear/`), what opens them and where they go on each head. `dress_screen.gd` is where they are picked.
+  `story_screen.gd` tells the short stories from the pets' `.tres` files.
 - `online/online_link.gd` is the line to a player on another device, and `core/lockstep.gd` keeps the two fights the same: only button presses travel.
   `online_server/` is the small Cloudflare Worker that introduces two players. Its address, starting with `wss://`, goes in `online/server` in `project.godot` only while the Windows and Android versions are exported. Don't commit it, because this repository is public.
+  When a connection breaks, the server keeps the place free for 25 seconds. The game gets back in by itself, and `lockstep.gd` sends again what got lost.
   Without an address, and in the web version, the Online tile stays hidden. Only players with the same game version can meet.
   To try it at home, run `npx wrangler dev` in that folder and start the game twice with `-- server=ws://127.0.0.1:8787`.
 - `store/` has the big app icon. It stays out of the game itself.

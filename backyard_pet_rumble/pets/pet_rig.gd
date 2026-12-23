@@ -55,6 +55,8 @@ class Pose:
 
 ## Holds the pose it is in, whatever happens.
 var is_frozen := false
+## For fights with big heads.
+var head_size := 1.0
 
 var _pose := Pose.new()
 var _phase := 0.0
