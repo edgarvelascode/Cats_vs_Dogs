@@ -158,7 +158,7 @@ func _show_elements(delta: float) -> void:
 		if fighter.move in [pet.quick, pet.toss]:
 			continue
 		var big := fighter.move == pet.big_move
-		_effects.add_element(pet.element, _rigs[i].spot_on_back(), 1.3 if big else 0.85, 2 if big else 1)
+		_effects.add_element(pet.element, _rigs[i].spot_around_body(), 1.3 if big else 0.85, 2 if big else 1)
 	for toss in fight.tosses:
 		_effects.add_element(toss.owner.pet.element, _to_screen(toss.x, toss.y), 0.5)
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cq6i3bgqq22ap"
-path="res://.godot/imported/chest.png-d72971b2dc3e7a217fceaad4eaf62ef5.ctex"
+uid="uid://bohojy8co84id"
+path="res://.godot/imported/hand.png-5886406ba6ef628a4dbf1a3cf65c9c12.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/biscuit/chest.png"
-dest_files=["res://.godot/imported/chest.png-d72971b2dc3e7a217fceaad4eaf62ef5.ctex"]
+source_file="res://pets/biscuit/hand.png"
+dest_files=["res://.godot/imported/hand.png-5886406ba6ef628a4dbf1a3cf65c9c12.ctex"]
 
 [params]
 

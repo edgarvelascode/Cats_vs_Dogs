@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dynmnrayoe2u"
-path="res://.godot/imported/chest.png-6787986e22488f97ef73034eb916b549.ctex"
+uid="uid://dmfgt3emk317f"
+path="res://.godot/imported/arm.png-91b4101ff4a537aed72961c81cc0fb08.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/marmalade/chest.png"
-dest_files=["res://.godot/imported/chest.png-6787986e22488f97ef73034eb916b549.ctex"]
+source_file="res://pets/marmalade/arm.png"
+dest_files=["res://.godot/imported/arm.png-91b4101ff4a537aed72961c81cc0fb08.ctex"]
 
 [params]
 

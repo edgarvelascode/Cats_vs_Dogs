@@ -4,19 +4,18 @@
 [ext_resource type="Script" path="res://pets/pet_limb.gd" id="limb"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/tail.png" id="tail"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/body.png" id="body"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/chest.png" id="chest"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/head.png" id="head"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/head_attack.png" id="head_attack"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/head_hurt.png" id="head_hurt"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/leg_back.png" id="leg_back"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/leg_front.png" id="leg_front"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/paw.png" id="paw"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/paw_claws.png" id="paw_claws"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/arm.png" id="arm"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/leg.png" id="leg"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/hand.png" id="hand"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/hand_open.png" id="hand_open"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/foot.png" id="foot"]
 
 [node name="BiscuitRig" type="Node2D"]
 texture_filter = 4
 script = ExtResource("rig")
-mouth = Vector2(44, -2)
 head_calm = ExtResource("head")
 head_attack = ExtResource("head_attack")
 head_hurt = ExtResource("head_hurt")
@@ -24,67 +23,80 @@ head_hurt = ExtResource("head_hurt")
 [node name="Parts" type="Node2D" parent="."]
 
 [node name="Tail" type="Sprite2D" parent="Parts"]
-position = Vector2(-120.7, -126.5)
+position = Vector2(-26.9, -50)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("tail")
 centered = false
-offset = Vector2(-97.9, -84.3)
+offset = Vector2(-80, -78)
 
-[node name="LegBackFar" type="Node2D" parent="Parts"]
+[node name="ArmFar" type="Node2D" parent="Parts"]
 script = ExtResource("limb")
-hip = Vector2(-68, -96)
-rest = Vector2(-74, -6)
-bend = 1.0
-tint = Color(0.7, 0.58, 0.68, 1)
-leg = ExtResource("leg_back")
-paw = ExtResource("paw")
-paw_with_claws = ExtResource("paw")
-
-[node name="LegFrontFar" type="Node2D" parent="Parts"]
-script = ExtResource("limb")
-hip = Vector2(56, -92)
-rest = Vector2(66, -6)
+joint = Vector2(23.1, -84.6)
+rest = Vector2(47, -79)
+length = 49.2
+most_stretch = 2.7
 bend = -1.0
-tint = Color(0.7, 0.58, 0.68, 1)
-leg = ExtResource("leg_front")
-paw = ExtResource("paw")
-paw_with_claws = ExtResource("paw_claws")
+tint = Color(0.78, 0.7, 0.76, 1)
+limb = ExtResource("arm")
+limb_joint = Vector2(40, 29)
+limb_end = 127.5
+hand = ExtResource("hand")
+hand_middle = Vector2(50, 45)
+open_hand = ExtResource("hand_open")
+open_hand_middle = Vector2(50, 47)
+
+[node name="LegFar" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(18.5, -49.2)
+rest = Vector2(28, -8.5)
+length = 35.4
+most_stretch = 1.7
+bend = 1.0
+tint = Color(0.78, 0.7, 0.76, 1)
+limb = ExtResource("leg")
+limb_joint = Vector2(45, 34)
+limb_end = 104.8
+hand = ExtResource("foot")
+hand_middle = Vector2(48, 42)
 
 [node name="Body" type="Sprite2D" parent="Parts"]
-position = Vector2(-13.6, -85.7)
+position = Vector2(0, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("body")
 centered = false
-offset = Vector2(-240.0, -159.8)
+offset = Vector2(-99, -250)
 
-[node name="LegBackNear" type="Node2D" parent="Parts"]
+[node name="LegNear" type="Node2D" parent="Parts"]
 script = ExtResource("limb")
-hip = Vector2(-92, -100)
-rest = Vector2(-106, -4)
+joint = Vector2(-19.2, -49.2)
+rest = Vector2(-26, -8.5)
+length = 35.4
+most_stretch = 1.7
 bend = 1.0
-leg = ExtResource("leg_back")
-paw = ExtResource("paw")
-paw_with_claws = ExtResource("paw")
-
-[node name="LegFrontNear" type="Node2D" parent="Parts"]
-script = ExtResource("limb")
-hip = Vector2(34, -92)
-rest = Vector2(33, -4)
-bend = -1.0
-leg = ExtResource("leg_front")
-paw = ExtResource("paw")
-paw_with_claws = ExtResource("paw_claws")
-
-[node name="Chest" type="Sprite2D" parent="Parts"]
-position = Vector2(47.6, -112.9)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("chest")
-centered = false
-offset = Vector2(-104.7, -125.8)
+limb = ExtResource("leg")
+limb_joint = Vector2(45, 34)
+limb_end = 104.8
+hand = ExtResource("foot")
+hand_middle = Vector2(48, 42)
 
 [node name="Head" type="Sprite2D" parent="Parts"]
-position = Vector2(61.2, -147.6)
+position = Vector2(4.6, -104.6)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("head")
 centered = false
-offset = Vector2(-95.9, -248.9)
+offset = Vector2(-253, -368)
+
+[node name="ArmNear" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(-22.3, -82.3)
+rest = Vector2(9, -68)
+length = 49.2
+most_stretch = 2.7
+bend = -1.0
+limb = ExtResource("arm")
+limb_joint = Vector2(40, 29)
+limb_end = 127.5
+hand = ExtResource("hand")
+hand_middle = Vector2(50, 45)
+open_hand = ExtResource("hand_open")
+open_hand_middle = Vector2(50, 47)

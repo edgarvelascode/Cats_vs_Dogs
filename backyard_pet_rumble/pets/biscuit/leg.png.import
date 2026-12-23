@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ceamejr162fdh"
-path="res://.godot/imported/paw_claws.png-92bcb6ae9569077565d59d5dc3bcab1b.ctex"
+uid="uid://kh0ca8ly28i2"
+path="res://.godot/imported/leg.png-417cf6a40ce8b9ada51464448c718068.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/marmalade/paw_claws.png"
-dest_files=["res://.godot/imported/paw_claws.png-92bcb6ae9569077565d59d5dc3bcab1b.ctex"]
+source_file="res://pets/biscuit/leg.png"
+dest_files=["res://.godot/imported/leg.png-417cf6a40ce8b9ada51464448c718068.ctex"]
 
 [params]
 
