@@ -1,0 +1,116 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/petunia/petunia_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/petunia/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/squeal.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/petunia/stink.png" id="stink_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Scratch"
+motion = 2
+kind = 0
+damage = 3.7
+windup = 7
+recovery = 12
+reach = 9.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Double Claw"
+motion = 3
+kind = 0
+damage = 13.0
+windup = 20
+recovery = 24
+reach = 11.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Stink Bomb"
+motion = 5
+kind = 1
+damage = 1.9
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("stink_picture")
+flight_speed = 1.0
+path = 1
+lingers = 2.5
+is_cloud = true
+spin = 0.6
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Stink Cloud"
+motion = 11
+kind = 0
+damage = 10.2
+windup = 20
+recovery = 24
+reach = 21.0
+stun = 26
+push = 6.0
+recharge = 3.5
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Tail Smack"
+motion = 11
+kind = 0
+damage = 11.2
+windup = 14
+recovery = 22
+reach = 15.0
+stun = 26
+push = 14.0
+recharge = 4.0
+step_in = 4.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Total Stink-Out"
+motion = 4
+kind = 0
+damage = 21.4
+windup = 16
+recovery = 30
+reach = 40.0
+stun = 40
+push = 14.0
+
+[resource]
+script = ExtResource("pet")
+name = "Petunia"
+species = "Skunk"
+about = "Lingering Stink: specials keep hurting for 3 more damage over 3 seconds."
+specialty = 12
+life = 95.0
+speed = 23.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.47, 0.4, 0.55, 1)
+element = 12
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

@@ -37,6 +37,17 @@ const STALK_FRAMES := 120
 const STALK_BONUS := 1.3
 ## Extra recovery after a blocked Quick, so Guard beats Quick.
 const BLOCKED_QUICK_FRAMES := 10
+const SLOWED_PACE := 0.5
+const MAX_STASH := 3
+const STASH_FRAMES := 150
+const COPY_STRENGTH := 0.8
+const REGROW_DELAY := 120
+## Life healed or lost each second.
+const REGROW_RATE := 1.5
+const POISON_RATE := 1.0
+const POISON_FRAMES := 180
+## Share of the damage a tucked-in pet still takes.
+const TUCKED_DAMAGE := 0.4
 
 var pet: PetData
 var x := 0.0
@@ -54,6 +65,14 @@ var tosses_left := MAX_TOSSES
 ## An attack made during a hop, and the frames left until it lands.
 var air_move: MoveData
 var air_frames := 0
+## What a Copycat would repeat.
+var last_special: MoveData
+var slow_frames := 0
+var poison_frames := 0
+var tucked_frames := 0
+## Seeds stored by a Cheek Stash.
+var stash := 0
+var unhurt_frames := 0
 
 var speed := 0.0 ## Steps a frame. Negative is left.
 
@@ -67,6 +86,10 @@ var _dash_wanted := 0
 var _last_push := 0
 var _push_age := 100
 var _was_pushing := 0
+var _stash_age := 0
+var _can_swing := false
+var _tail_attached := true
+var _copies := {}
 
 
 func _init(data: PetData) -> void:
@@ -90,6 +113,14 @@ func start_round(at: float, direction: int) -> void:
 	_rise = 0.0
 	_shove = 0.0
 	_pressed = ""
+	last_special = null
+	slow_frames = 0
+	poison_frames = 0
+	tucked_frames = 0
+	stash = 1 if pet.specialty == PetData.Specialty.CHEEK_STASH else 0
+	unhurt_frames = 0
+	_stash_age = 0
+	_tail_attached = true
 	# The meter carries over between rounds. Specials start half a second away.
 	recharge = { pet.special_1: 30, pet.special_2: 30 }
 
@@ -104,6 +135,19 @@ func is_stalking() -> bool:
 
 func has_big_move() -> bool:
 	return meter >= FULL_METER
+
+
+func is_regrowing() -> bool:
+	return pet.specialty == PetData.Specialty.REGROW and unhurt_frames >= REGROW_DELAY and life < pet.life
+
+
+## Whether pressing the button now would do anything.
+func can_use(special: MoveData, foe: Fighter) -> bool:
+	if recharge.get(special, 0) > 0:
+		return false
+	if special.kind == MoveData.Kind.COPY:
+		return foe.last_special != null
+	return not special.uses_stash or stash > 0
 
 
 func can_act() -> bool:
@@ -154,12 +198,14 @@ func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 	for special in recharge:
 		recharge[special] = maxi(0, recharge[special] - 1)
 	_reload_tosses()
+	if fight.phase == Fight.Phase.FIGHTING:
+		_feel_effects()
 	_slide()
 	frames -= 1
 
 	match state:
 		State.DASH:
-			speed = signf(speed) * DASH_SPEED * clampf(frames / 9.0, 0.35, 1.0)
+			speed = signf(speed) * DASH_SPEED * _slowdown() * clampf(frames / 9.0, 0.35, 1.0)
 			x += speed
 			# After the first few frames, a dash can turn into anything else.
 			if frames <= 0 or (frames < DASH_FRAMES - 4 and (_pressed or input.guard)):
@@ -173,8 +219,9 @@ func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 		State.LUNGE:
 			_lunge(foe, fight)
 		State.HOP:
-			speed = lerpf(speed, input.move * HOP_SPEED, AIR_GRIP)
+			speed = lerpf(speed, input.move * HOP_SPEED * _slowdown(), AIR_GRIP)
 			x += speed
+			_swing(input, fight)
 			_act_in_air(foe, fight)
 			y += _rise
 			_rise -= 8.0 * HOP_HEIGHT / (HOP_FRAMES * HOP_FRAMES)
@@ -207,7 +254,8 @@ func _act(input: FightInput, foe: Fighter, fight: Fight) -> void:
 			_pressed = ""
 			state = State.HOP
 			_rise = 4.0 * HOP_HEIGHT / HOP_FRAMES
-			speed = input.move * maxf(absf(speed), HOP_SPEED)
+			_can_swing = pet.specialty == PetData.Specialty.SWING
+			speed = input.move * maxf(absf(speed), HOP_SPEED) * _slowdown()
 			fight.report("hop", self)
 			return
 		"quick":
@@ -220,8 +268,15 @@ func _act(input: FightInput, foe: Fighter, fight: Fight) -> void:
 				tosses_left -= 1
 		"special":
 			chosen = pet.special_2 if input.move * facing > 0.0 else pet.special_1
-			if recharge[chosen] > 0:
+			if not can_use(chosen, foe):
 				chosen = null
+				_pressed = "" # Or it could come out as the other special.
+			elif chosen.kind == MoveData.Kind.COPY:
+				recharge[chosen] = roundi(chosen.recharge * 60.0)
+				last_special = foe.last_special
+				chosen = _copy_of(foe.last_special)
+			else:
+				last_special = chosen
 		"big_move":
 			if has_big_move():
 				chosen = pet.big_move
@@ -266,13 +321,62 @@ func _act_in_air(foe: Fighter, fight: Fight) -> void:
 		return
 	fight.report("air_attack", self)
 	if air_move.kind == MoveData.Kind.TOSS:
-		fight.add_toss(self, air_move)
+		fight.throw(self, air_move)
 	elif gap_to(foe) <= air_move.reach and absf(foe.y - y) < TALL and _is_ahead(foe):
 		fight.connect_hit(self, foe, air_move)
 
 
 func _pace() -> float:
-	return pet.speed * PACE / 60.0
+	return pet.speed * PACE / 60.0 * _slowdown()
+
+
+func _slowdown() -> float:
+	return SLOWED_PACE if slow_frames > 0 else 1.0
+
+
+## Things that happen to a pet over time, whatever else it is doing.
+func _feel_effects() -> void:
+	slow_frames = maxi(0, slow_frames - 1)
+	tucked_frames = maxi(0, tucked_frames - 1)
+	unhurt_frames += 1
+	if state == State.KNOCKED_OUT:
+		return
+	if poison_frames > 0:
+		poison_frames -= 1
+		# Stink wears a pet down but never finishes it off.
+		life = maxf(minf(life, 1.0), life - POISON_RATE / 60.0)
+	if is_regrowing():
+		life = minf(pet.life, life + REGROW_RATE / 60.0)
+	if pet.specialty == PetData.Specialty.CHEEK_STASH and stash < MAX_STASH:
+		_stash_age += 1
+		if _stash_age >= STASH_FRAMES:
+			_stash_age = 0
+			stash += 1
+
+
+## A second hop, once in each trip through the air.
+func _swing(input: FightInput, fight: Fight) -> void:
+	if not _can_swing or _pressed != "hop":
+		return
+	_pressed = ""
+	_can_swing = false
+	_rise = 3.4 * HOP_HEIGHT / HOP_FRAMES
+	speed = input.move * HOP_SPEED * _slowdown()
+	fight.report("swing", self)
+
+
+## A weaker version of someone else's move.
+func _copy_of(original: MoveData) -> MoveData:
+	if original not in _copies:
+		var copy: MoveData = original.duplicate()
+		copy.damage *= COPY_STRENGTH
+		copy.recharge = 0.0
+		# There is no stash to spit from, so throw a full one.
+		if copy.uses_stash:
+			copy.uses_stash = false
+			copy.shots = MAX_STASH
+		_copies[original] = copy
+	return _copies[original]
 
 
 ## Keeps some of the pet's momentum while it is busy with something else.
@@ -308,7 +412,16 @@ func _release(foe: Fighter, fight: Fight) -> void:
 				fight.connect_hit(self, foe, move)
 			_recover()
 		MoveData.Kind.TOSS:
-			fight.add_toss(self, move)
+			fight.throw(self, move)
+			if move.uses_stash:
+				stash = 0
+			_recover()
+		MoveData.Kind.TRAP:
+			fight.add_trap(self, move, x + facing * minf(move.reach, gap_to(foe) + 8.0))
+			_recover()
+		MoveData.Kind.TUCK:
+			life = minf(pet.life, life + move.heal)
+			tucked_frames = move.recovery
 			_recover()
 		MoveData.Kind.LUNGE:
 			state = State.LUNGE
@@ -331,6 +444,8 @@ func _recover() -> void:
 	speed *= 0.4
 	state = State.RECOVER
 	frames = move.recovery
+	if pet.specialty == PetData.Specialty.ONE_TWO and move == pet.quick:
+		frames = roundi(frames * 0.67)
 
 
 func _is_ahead(foe: Fighter) -> bool:
@@ -352,6 +467,12 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	if attacker.is_stalking():
 		damage *= STALK_BONUS
 	attacker.frames_since_hit = 0
+	unhurt_frames = 0
+	var is_heavy := hit == attacker.pet.heavy
+	if tucked_frames > 0:
+		damage *= TUCKED_DAMAGE
+	if is_heavy and pet.specialty == PetData.Specialty.EIGHT_LEGS:
+		damage *= 1.2
 
 	var result := "hit"
 	if state == State.GUARD:
@@ -360,6 +481,13 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 		damage *= pet.guard_leak
 		if attacker.state == State.RECOVER and attacker.move == hit and hit == attacker.pet.quick:
 			attacker.frames += BLOCKED_QUICK_FRAMES
+
+	elif is_heavy and _tail_attached and pet.specialty == PetData.Specialty.DROPPED_TAIL:
+		damage *= 0.5
+		_tail_attached = false
+		result = "tail_dropped"
+	elif result == "guard_broken" and pet.specialty == PetData.Specialty.HARD_SHELL:
+		damage *= 0.5
 
 	life = maxf(0.0, life - damage)
 	meter = minf(FULL_METER, meter + damage)
@@ -371,9 +499,21 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	if life <= 0.0:
 		state = State.KNOCKED_OUT
 		return "knockout"
-	if result != "blocked" and not _shrugs_off(attacker, hit):
+	if result == "blocked":
+		return result
+	slow_frames = maxi(slow_frames, roundi(hit.slow * 60.0))
+	if hit.lock > 0.0:
+		for special in recharge:
+			recharge[special] = maxi(recharge[special], roundi(hit.lock * 60.0))
+	if attacker.pet.specialty == PetData.Specialty.LINGERING_STINK and hit in [attacker.pet.special_1, attacker.pet.special_2]:
+		poison_frames = POISON_FRAMES
+	if tucked_frames == 0 and not _shrugs_off(attacker, hit):
 		state = State.STUNNED
 		frames = hit.stun
+		if pet.specialty == PetData.Specialty.EIGHT_LEGS:
+			frames = roundi(frames * 0.75)
+		if result == "guard_broken" and pet.specialty == PetData.Specialty.HARD_SHELL:
+			frames = roundi(frames * 0.5)
 		air_move = null
 		speed = 0.0
 		_dash_wanted = 0

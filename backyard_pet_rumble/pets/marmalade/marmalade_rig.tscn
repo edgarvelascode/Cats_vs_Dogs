@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://pets/pet_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://pets/upright_rig.gd" id="rig"]
 [ext_resource type="Script" path="res://pets/pet_limb.gd" id="limb"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/tail.png" id="tail"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/body.png" id="body"]
@@ -34,7 +34,7 @@ script = ExtResource("limb")
 joint = Vector2(23.1, -84.6)
 rest = Vector2(47, -79)
 length = 49.2
-most_stretch = 2.7
+most_stretch = 3.4
 bend = -1.0
 tint = Color(0.78, 0.7, 0.76, 1)
 limb = ExtResource("arm")
@@ -91,7 +91,7 @@ script = ExtResource("limb")
 joint = Vector2(-22.3, -82.3)
 rest = Vector2(9, -68)
 length = 49.2
-most_stretch = 2.7
+most_stretch = 3.4
 bend = -1.0
 limb = ExtResource("arm")
 limb_joint = Vector2(40, 29)

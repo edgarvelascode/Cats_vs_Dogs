@@ -27,6 +27,7 @@ var fight: Fight
 
 var _rigs: Array[PetRig] = []
 var _toss_sprites := {}
+var _trap_sprites := {}
 ## Places one frame ago. Drawing between the two keeps motion smooth on
 ## screens that refresh faster or slower than 60 times a second.
 var _last_places: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
@@ -46,6 +47,7 @@ func _ready() -> void:
 	fight = Fight.new(left, right)
 	fight.happened.connect(_on_happened)
 	fight.tosses_clashed.connect(_on_tosses_clashed)
+	fight.toss_landed.connect(_on_toss_landed)
 	fight.round_started.connect(_on_round_started)
 	fight.round_ended.connect(_on_round_ended)
 	fight.match_ended.connect(_on_match_ended)
@@ -66,6 +68,8 @@ func _ready() -> void:
 		rig.scale = Vector2.ONE * PET_SIZE
 		add_child(rig)
 		_rigs.append(rig)
+	if left == right:
+		_rigs[1].modulate = Color(0.78, 0.86, 1.0) # Tells twins apart.
 	_effects = Effects.new()
 	add_child(_effects)
 
@@ -112,6 +116,7 @@ func _process(delta: float) -> void:
 		# Hold the pose while a hit freezes the action.
 		_rigs[i].show_fighter(fighter, place.x, place.y, delta if fight.freeze == 0 else delta * 0.2)
 	_show_tosses(delta, blend)
+	_show_traps()
 	_show_elements(delta)
 	_follow(delta)
 	_shake = maxf(0.0, _shake - delta * 60.0)
@@ -144,7 +149,8 @@ func _to_screen(x: float, y: float) -> Vector2:
 	return Vector2(640.0 + (x - MIDDLE) * PetRig.STEP, GROUND - y * PetRig.STEP)
 
 
-## Lightning or fire plays over a pet during its stronger attacks.
+## Each pet's element plays over it during its stronger attacks. Pets that are
+## slowed, poisoned, healing or tucked in show that too.
 func _show_elements(delta: float) -> void:
 	_flicker -= delta
 	if _flicker > 0.0 or fight.freeze > 0:
@@ -153,14 +159,25 @@ func _show_elements(delta: float) -> void:
 	for i in 2:
 		var fighter := fight.pets[i]
 		var pet := fighter.pet
+		var spot := _rigs[i].spot_around_body()
+		if fighter.poison_frames > 0 and randf() < 0.4:
+			_effects.add_element(PetData.Element.POISON, spot, 0.6)
+		if fighter.slow_frames > 0 and randf() < 0.3:
+			_effects.add("puff", _rigs[i].position + Vector2(randf_range(-40, 40), -6), Color("cfc8e4"), 0.7, 0.4)
+		if (fighter.is_regrowing() or fighter.tucked_frames > 0) and randf() < 0.25:
+			_effects.add("words", spot, Color("8ee06a"), 1.0, 0.5, "+")
 		if fighter.state not in [Fighter.State.WINDUP, Fighter.State.LUNGE]:
 			continue
 		if fighter.move in [pet.quick, pet.toss]:
 			continue
 		var big := fighter.move == pet.big_move
-		_effects.add_element(pet.element, _rigs[i].spot_around_body(), 1.3 if big else 0.85, 2 if big else 1)
+		_effects.add_element(pet.element, spot, 1.3 if big else 0.85, 2 if big else 1)
 	for toss in fight.tosses:
 		_effects.add_element(toss.owner.pet.element, _to_screen(toss.x, toss.y), 0.5)
+	for trap in fight.traps:
+		if trap.move.is_cloud:
+			for i in 3:
+				_effects.add("puff", _to_screen(trap.x + randf_range(-14, 14), randf_range(0, 9)), Color("a8dc4a"), 1.5, 0.5)
 
 
 func _show_tosses(delta: float, blend: float) -> void:
@@ -168,7 +185,8 @@ func _show_tosses(delta: float, blend: float) -> void:
 		if toss not in _toss_sprites:
 			var sprite := Sprite2D.new()
 			sprite.texture = toss.move.texture
-			sprite.scale = Vector2.ONE * 0.2 * toss.move.size
+			sprite.scale = Vector2.ONE * 0.34 * toss.move.size
+			sprite.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			add_child(sprite)
 			_toss_sprites[toss] = sprite
 		var behind := toss.direction * toss.move.flight_speed * (1.0 - blend)
@@ -180,6 +198,34 @@ func _show_tosses(delta: float, blend: float) -> void:
 			_toss_sprites.erase(toss)
 
 
+## Bananas and webs lying in wait. They blink before they disappear.
+func _show_traps() -> void:
+	for trap in fight.traps:
+		if trap.move.is_cloud:
+			continue
+		if trap not in _trap_sprites:
+			var sprite := Sprite2D.new()
+			sprite.texture = trap.move.texture
+			sprite.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			sprite.scale = Vector2.ONE * (0.34 if trap.move.kind == MoveData.Kind.TOSS else 0.6)
+			sprite.position = _to_screen(trap.x, 0.0) + Vector2(0, -6)
+			add_child(sprite)
+			move_child(sprite, _rigs[0].get_index())
+			_trap_sprites[trap] = sprite
+		var left_over: float = trap.move.lingers * 60.0 - trap.age
+		_trap_sprites[trap].visible = left_over > 60.0 or int(left_over / 6.0) % 2 == 0
+	for trap in _trap_sprites.keys():
+		if trap not in fight.traps:
+			_trap_sprites[trap].queue_free()
+			_trap_sprites.erase(trap)
+
+
+func _on_toss_landed(toss: Fight.Toss) -> void:
+	var at := _to_screen(toss.x, maxf(0.0, toss.y))
+	_effects.add_element(toss.owner.pet.element, at, 0.7, 4)
+	_play("thump.wav", 1.5, -14.0)
+
+
 func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 	var rig := _rigs[fight.pets.find(who)]
 	var feet := _to_screen(who.x, who.y)
@@ -189,6 +235,10 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 		"hop":
 			_effects.add("dust", feet, sand, 0.8, 0.35)
 			_play("whoosh.wav", 1.4, -16.0)
+		"swing":
+			_effects.add("ring", feet, Color.WHITE, 0.3, 0.2)
+			_effects.add_element(who.pet.element, feet, 0.9, 4)
+			_play("whoosh.wav", 1.6, -12.0)
 		"land":
 			_effects.add("dust", feet, sand, 0.9, 0.35)
 			rig.bounce(2.6)
@@ -201,6 +251,8 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_play("whoosh.wav", randf_range(0.9, 1.15), -8.0)
 			if move == who.pet.big_move:
 				_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 0.9, move.title + "!")
+			elif move not in [who.pet.quick, who.pet.heavy, who.pet.toss]:
+				_effects.add("words", feet + Vector2(0, -215), Color.WHITE, 1.0, 0.7, move.title)
 			if move != who.pet.quick:
 				_play_stream(who.pet.attack_sound, 0.85 if move == who.pet.big_move else 1.0,
 					-6.0 if move == who.pet.toss else 0.0)
@@ -211,9 +263,14 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_effects.add("dust", feet, sand, 1.3, 0.45)
 			elif move.motion == MoveData.Motion.ROAR:
 				_effects.add("ring", feet + Vector2(who.facing * 70.0, -120.0), Color("ffb13c"), 1.0, 0.4)
-				for i in 3:
-					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (95.0 + i * 38.0), -105.0), 1.0 + i * 0.25, 4)
-		"hit", "guard_broken", "knockout":
+				for i in ceili(move.reach / 7.0):
+					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (95.0 + i * 42.0), -105.0), 1.0 + i * 0.2, 4)
+			elif move.motion in [MoveData.Motion.TAIL, MoveData.Motion.KICK, MoveData.Motion.POUNCE]:
+				for i in ceili(move.reach / 7.0):
+					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (80.0 + i * 42.0), -70.0), 1.0, 3)
+			elif move.kind == MoveData.Kind.TUCK:
+				_effects.add("ring", feet + Vector2(0, -60), Color("8ee06a"), 0.6, 0.35)
+		"hit", "guard_broken", "tail_dropped", "knockout":
 			var weight := clampf(move.damage / 12.0, 0.6, 1.8)
 			_effects.add("star", chest, Style.SUN if weight < 1.2 else Color("ff7a3c"), weight, 0.28)
 			if move.damage >= 9.0:
@@ -224,6 +281,10 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			rig.flash()
 			if move.damage >= 9.0 or what == "knockout":
 				_play_stream(who.pet.hurt_sound, randf_range(0.95, 1.1))
+			if move.lock > 0.0:
+				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Specials locked!")
+			if what == "tail_dropped":
+				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Dropped the tail!")
 			if what == "guard_broken":
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Guard broken!")
 		"blocked":

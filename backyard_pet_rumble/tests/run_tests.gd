@@ -26,6 +26,16 @@ func _init() -> void:
 	_test_big_move_needs_meter()
 	_test_pets_stay_apart_and_in_yard()
 	_test_time_out()
+	_test_hard_shell()
+	_test_copycat()
+	_test_stash()
+	_test_second_hop()
+	_test_dropped_tail()
+	_test_regrow_and_stink()
+	_test_slow_and_lock()
+	_test_ground_traps()
+	_test_boomerang_hits_twice()
+	_test_every_pet_can_finish_a_match()
 	_test_whole_matches_end()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
@@ -208,6 +218,139 @@ func _test_time_out() -> void:
 	_check("The pet with more life left wins on time", fight.wins == ([1, 0] as Array[int]))
 
 
+func _pet(id: String) -> PetData:
+	return load("res://pets/%s/%s.tres" % [id, id])
+
+
+func _test_hard_shell() -> void:
+	var boulder := _pet("boulder")
+	var fight := _fight(_marmalade, boulder, 5.0)
+	fight.step(_press("quick"), _press("guard"))
+	_run(fight, 12, "", "guard")
+	_check("Boulder's Guard lets nothing through", fight.pets[1].life == boulder.life)
+	fight = _fight(_marmalade, boulder, 5.0)
+	fight.step(_press("heavy"), _press("guard"))
+	_run(fight, 24, "", "guard")
+	_check("A Heavy only half breaks it", is_equal_approx(fight.pets[1].life,
+		boulder.life - _marmalade.heavy.damage * boulder.damage_taken * 0.5))
+	fight = _fight(_marmalade, boulder, 60.0)
+	fight.pets[1].life = 50.0
+	fight.step(_press(), _press("special"))
+	_run(fight, 12)
+	_check("Tucking in heals", fight.pets[1].life > 50.0 and fight.pets[1].tucked_frames > 0)
+
+
+func _test_copycat() -> void:
+	var fight := _fight(_pet("echo"), _biscuit, 60.0)
+	fight.step(_press("special", 1.0), _press())
+	_check("Nothing to copy at first", fight.pets[0].state == Fighter.State.READY)
+	_run(fight, Fighter.EARLY_PRESS_FRAMES + 2) # Let that press be forgotten.
+	fight.step(_press(), _press("special"))
+	_run(fight, 10)
+	fight.step(_press("special", 1.0), _press())
+	_check("Copycat repeats the last special",
+		fight.pets[0].move != null and fight.pets[0].move.title == _biscuit.special_1.title)
+	_check("A copy is weaker",
+		is_equal_approx(fight.pets[0].move.damage, _biscuit.special_1.damage * Fighter.COPY_STRENGTH))
+
+
+func _test_stash() -> void:
+	var fight := _fight(_pet("peanut"), _biscuit, 90.0)
+	_run(fight, Fighter.STASH_FRAMES * 2 + 5)
+	_check("Seeds are stored up to three", fight.pets[0].stash == Fighter.MAX_STASH)
+	fight.step(_press("special"), _press())
+	_run(fight, 12)
+	_check("Seed Spit throws them all",
+		fight.tosses.size() == Fighter.MAX_STASH and fight.pets[0].stash == 0)
+
+
+func _test_second_hop() -> void:
+	for id in ["pocket", "biscuit"]:
+		var fight := _fight(_pet(id), _marmalade, 60.0)
+		var frames := 1
+		fight.step(_press("hop"), _press())
+		_run(fight, 16)
+		fight.step(_press("hop"), _press())
+		while fight.pets[0].state == Fighter.State.HOP and frames < 90:
+			fight.step(_press(), _press())
+			frames += 1
+		if id == "pocket":
+			_check("Pocket hops again in mid-air", frames > 24)
+		else:
+			_check("Other pets cannot", frames < 16)
+
+
+func _test_dropped_tail() -> void:
+	var iggy := _pet("iggy")
+	var fight := _fight(_marmalade, iggy, 5.0)
+	var full := _marmalade.heavy.damage * iggy.damage_taken
+	fight.pets[1].take_hit(fight.pets[0], _marmalade.heavy, 1)
+	_check("The first Heavy does half", is_equal_approx(fight.pets[1].life, iggy.life - full / 2.0))
+	fight.pets[1].take_hit(fight.pets[0], _marmalade.heavy, 1)
+	_check("The second does it all", is_equal_approx(fight.pets[1].life, iggy.life - full * 1.5))
+
+
+func _test_regrow_and_stink() -> void:
+	var axel := _pet("axel")
+	var petunia := _pet("petunia")
+	var fight := _fight(axel, petunia, 80.0)
+	fight.pets[0].life = 50.0
+	_run(fight, 60)
+	_check("No healing before two seconds", fight.pets[0].life == 50.0)
+	_run(fight, 120)
+	_check("Healing after that", fight.pets[0].life > 50.5)
+	fight.pets[0].take_hit(fight.pets[1], petunia.special_2, 1)
+	var after_hit := fight.pets[0].life
+	_run(fight, 110)
+	_check("Stink keeps hurting", fight.pets[0].life < after_hit - 1.5)
+
+
+func _test_slow_and_lock() -> void:
+	var velvet := _pet("velvet")
+	var fight := _fight(velvet, _biscuit, 90.0)
+	fight.pets[1].take_hit(fight.pets[0], velvet.special_1, 1)
+	_run(fight, 40)
+	var from := fight.pets[1].x
+	for i in 30:
+		fight.step(_press(), _press("", 1.0))
+	_check("Webs slow a pet down", fight.pets[1].x - from < _biscuit.speed * Fighter.PACE / 2.0 * 0.6)
+	var pocket := _pet("pocket")
+	fight = _fight(pocket, _biscuit, 5.0)
+	fight.pets[1].take_hit(fight.pets[0], pocket.special_2, 1)
+	_check("Snatch locks specials", not fight.pets[1].can_use(_biscuit.special_1, fight.pets[0]))
+
+
+func _test_ground_traps() -> void:
+	var velvet := _pet("velvet")
+	var fight := _fight(velvet, _biscuit, 60.0)
+	fight.step(_press("special", 1.0), _press())
+	_run(fight, 40)
+	_check("A silk trap waits on the ground", fight.traps.size() == 1)
+	for i in 90:
+		fight.step(_press(), _press("", -1.0))
+	_check("It goes off when stepped on", fight.traps.is_empty() and fight.pets[1].life < _biscuit.life)
+	fight = _fight(_pet("pocket"), _biscuit, 100.0)
+	fight.step(_press("toss"), _press())
+	_run(fight, 90)
+	_check("A banana lands and stays", fight.traps.size() == 1)
+
+
+func _test_boomerang_hits_twice() -> void:
+	var fight := _fight(_pet("matilda"), _biscuit, 25.0)
+	fight.step(_press("toss"), _press())
+	_run(fight, 34)
+	var after_first := fight.pets[1].life
+	_run(fight, 70)
+	_check("A boomerang hits on the way out", after_first < _biscuit.life)
+	_check("And on the way home", fight.pets[1].life < after_first)
+	_check("Then it is caught", fight.tosses.is_empty())
+
+
+func _test_every_pet_can_finish_a_match() -> void:
+	for id in ["monty", "peanut", "boulder", "echo", "iggy", "pocket", "velvet", "matilda", "axel", "petunia"]:
+		_check("%s can finish a match" % id, _play(ComputerPlayer.Level.NORMAL, 5, -1, _pet(id)).winner >= 0)
+
+
 func _test_levels_get_harder() -> void:
 	for level: ComputerPlayer.Level in [ComputerPlayer.Level.NORMAL, ComputerPlayer.Level.HARD]:
 		var wins := 0
@@ -226,8 +369,8 @@ func _test_a_long_hop_passes_a_pet() -> void:
 
 
 ## Both sides play at `level`, unless the left one has a level of its own.
-func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1) -> Dictionary:
-	var fight := Fight.new(_biscuit, _marmalade)
+func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1, left_pet := _biscuit) -> Dictionary:
+	var fight := Fight.new(left_pet, _marmalade)
 	var left := ComputerPlayer.new(fight, 0, (level if left_level < 0 else left_level) as ComputerPlayer.Level, seed_value)
 	var right := ComputerPlayer.new(fight, 1, level, seed_value + 100000)
 	fight.start_round()

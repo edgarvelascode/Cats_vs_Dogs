@@ -19,6 +19,7 @@ extends Node2D
 ## Where the joint and the end of the limb are in the picture.
 @export var limb_joint := Vector2.ZERO
 @export var limb_end := 100.0
+## Left empty when something else is drawn at the end.
 @export var hand: Texture2D
 @export var hand_middle := Vector2.ZERO
 ## Shown while striking. Feet leave this empty.
@@ -55,6 +56,8 @@ func hand_place() -> Vector2:
 
 func _draw() -> void:
 	_draw_limb()
+	if hand == null:
+		return
 	var striking := open and open_hand != null
 	draw_set_transform(_hand, _hand_angle, Vector2.ONE * hand_size / PIXELS)
 	draw_texture(open_hand if striking else hand, -(open_hand_middle if striking else hand_middle), tint)

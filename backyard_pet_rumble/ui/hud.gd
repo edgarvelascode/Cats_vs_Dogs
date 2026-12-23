@@ -48,8 +48,8 @@ func _draw_side(side: int) -> void:
 	_words(Vector2(_at(side, 0), 124), fighter.pet.name, 30, Color.WHITE, align, 10)
 	if fighter.has_big_move():
 		_words(Vector2(_at(side, METER.x + 12), 92), "BIG MOVE!", 19, Style.SUN, align, 8)
-	elif fighter.is_stalking():
-		_words(Vector2(_at(side, METER.x + 12), 92), "Stalking", 22, Color.WHITE, align, 8)
+	else:
+		_words(Vector2(_at(side, METER.x + 12), 92), _status(fighter), 20, Color.WHITE, align, 8)
 
 	for i in Fight.ROUNDS_TO_WIN:
 		var at := Vector2(_at(side, BAR.x - 14 - i * 34), 86)
@@ -60,6 +60,8 @@ func _draw_side(side: int) -> void:
 	for i in 2:
 		var at := Vector2(_at(side, 18 + i * 44), 152)
 		var ready := fighter.recharge_share(specials[i])
+		if ready >= 1.0 and not fighter.can_use(specials[i], fight.pets[1 - side]):
+			ready = 0.0 # Nothing to copy, or no seeds to spit.
 		draw_circle(at, 17, Style.INK)
 		draw_arc(at, 8, -PI / 2, -PI / 2 + TAU * ready, 24,
 			Style.SPECIAL.lightened(0.35) if ready >= 1.0 else Color("8d8794"), 12)
@@ -68,9 +70,26 @@ func _draw_side(side: int) -> void:
 	var toss: Texture2D = fighter.pet.toss.texture
 	for i in Fighter.MAX_TOSSES:
 		var tint := Color.WHITE if i < fighter.tosses_left else Color(0.1, 0.08, 0.12, 0.45)
-		draw_set_transform(Vector2(_at(side, 118 + i * 46), 152), -0.5, Vector2.ONE * 0.12)
+		draw_set_transform(Vector2(_at(side, 118 + i * 46), 152), -0.5, Vector2.ONE * 0.19)
 		draw_texture(toss, -toss.get_size() / 2.0, tint)
 	draw_set_transform(Vector2.ZERO)
+
+
+## What is happening to this pet right now, in a word or two.
+func _status(fighter: Fighter) -> String:
+	if fighter.is_stalking():
+		return "Stalking"
+	if fighter.tucked_frames > 0:
+		return "Tucked in"
+	if fighter.poison_frames > 0:
+		return "Stinky"
+	if fighter.slow_frames > 0:
+		return "Slowed"
+	if fighter.is_regrowing():
+		return "Healing"
+	if fighter.pet.specialty == PetData.Specialty.CHEEK_STASH:
+		return "Seeds %d" % fighter.stash
+	return ""
 
 
 ## Distance in from this side's edge of the screen.

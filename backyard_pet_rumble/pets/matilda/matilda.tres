@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/matilda/matilda_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/matilda/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/grunt.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/bleat.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/matilda/boomerang.png" id="boomerang_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Jab"
+motion = 2
+kind = 0
+damage = 4.2
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Haymaker"
+motion = 3
+kind = 0
+damage = 10.6
+windup = 20
+recovery = 24
+reach = 12.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Boomerang"
+motion = 5
+kind = 1
+damage = 3.2
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("boomerang_picture")
+flight_speed = 1.9
+path = 4
+spin = 3.2
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Double Kick"
+motion = 9
+kind = 0
+damage = 11.6
+windup = 14
+recovery = 24
+reach = 14.0
+stun = 32
+push = 24.0
+recharge = 5.0
+step_in = 6.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Boxing Rush"
+motion = 8
+kind = 2
+damage = 6.4
+windup = 10
+recovery = 18
+reach = 30.0
+stun = 24
+push = 6.0
+recharge = 3.5
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Knockout Bounce"
+motion = 9
+kind = 2
+damage = 27.5
+windup = 16
+recovery = 30
+reach = 38.0
+stun = 40
+push = 20.0
+leap = 14.0
+
+[resource]
+script = ExtResource("pet")
+name = "Matilda"
+species = "Kangaroo"
+about = "One-Two: recovers from each Quick a third sooner. Fast punches, but gloves make a poor Guard."
+specialty = 10
+life = 92.0
+speed = 28.0
+damage_taken = 1.0
+guard_leak = 0.4
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.82, 0.56, 0.36, 1)
+element = 10
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

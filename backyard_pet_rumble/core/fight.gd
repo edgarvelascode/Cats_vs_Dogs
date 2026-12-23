@@ -5,6 +5,8 @@ extends RefCounted
 ## Something worth showing or hearing. `who` is the pet it happened to.
 signal happened(what: String, who: Fighter, move: MoveData)
 signal tosses_clashed(x: float, y: float)
+## A projectile broke or landed without hitting anyone.
+signal toss_landed(toss: Toss)
 signal round_started(number: int)
 ## `winner` is 0 or 1, or -1 for a draw.
 signal round_ended(winner: int)
@@ -22,6 +24,14 @@ const TOSS_HEIGHT := 11.0
 const TOSS_REACH := 8.5
 ## How far a pet's tucked paws can dip into a toss without being hit.
 const CLEARANCE := 3.0
+const GRAVITY := 0.032
+const RETURN_FRAMES := 40
+const FLOAT_FRAMES := 170
+## How close a pet has to step to a trap to set it off.
+const TRAP_REACH := 11.0
+const CLOUD_REACH := 17.0
+## Frames before something on the ground becomes dangerous.
+const TRAP_DELAY := 18
 
 
 class Toss:
@@ -29,13 +39,29 @@ class Toss:
 	var move: MoveData
 	var x := 0.0
 	var y := 0.0
-	var fall := 0.0
+	## The height it was thrown from, and how fast it is rising.
+	var from_y := 0.0
+	var rise := 0.0
 	var direction := 1
+	var age := 0
+	var spent := false
+	## Already hit someone on this leg of a boomerang's trip.
+	var has_hit := false
+	var slices_left := 0
+
+
+## Something left on the ground.
+class Trap:
+	var owner: Fighter
+	var move: MoveData
+	var x := 0.0
+	var age := 0
 	var spent := false
 
 
 var pets: Array[Fighter] = []
 var tosses: Array[Toss] = []
+var traps: Array[Trap] = []
 var wins: Array[int] = [0, 0]
 var round_number := 0
 var phase := Phase.INTRO
@@ -58,6 +84,7 @@ func start_round() -> void:
 	frames_left = ROUND_SECONDS * 60
 	freeze = 0
 	tosses.clear()
+	traps.clear()
 	_hits.clear()
 	var middle := (Fighter.YARD + Fighter.BODY) / 2.0
 	var offset := (START_GAP + Fighter.BODY) / 2.0
@@ -98,6 +125,7 @@ func _fight(left: FightInput, right: FightInput) -> void:
 	frames_left -= 1
 	_step_pets(left, right)
 	_step_tosses()
+	_step_traps()
 	_apply_hits()
 	if pets[0].life <= 0.0 or pets[1].life <= 0.0 or frames_left <= 0:
 		_end_round()
@@ -128,36 +156,109 @@ func _keep_apart() -> void:
 	a.x = clampf(b.x - direction * Fighter.BODY, low, high)
 
 
-func add_toss(owner: Fighter, move: MoveData) -> void:
-	var toss := Toss.new()
-	toss.owner = owner
-	toss.move = move
-	toss.direction = owner.facing
-	toss.x = owner.x + owner.facing * Fighter.BODY / 2.0
-	toss.y = owner.y + TOSS_HEIGHT
-	# Thrown from a hop, it drops towards the ground.
-	toss.fall = 0.45 if owner.y > 2.0 else 0.0
-	tosses.append(toss)
+## Throws every shot in the move.
+func throw(owner: Fighter, move: MoveData) -> void:
+	var shots := owner.stash if move.uses_stash else move.shots
+	for i in shots:
+		var toss := Toss.new()
+		toss.owner = owner
+		toss.move = move
+		toss.direction = owner.facing
+		toss.slices_left = 1 if move.slices else 0
+		var trail := 0.0 if move.spread > 0.0 else i * 7.0
+		toss.x = owner.x + owner.facing * (Fighter.BODY / 2.0 - trail)
+		toss.y = owner.y + TOSS_HEIGHT
+		toss.from_y = toss.y
+		toss.rise = (i - (shots - 1) / 2.0) * move.spread
+		# Thrown from a hop, it drops towards the ground.
+		if owner.y > 2.0:
+			toss.rise -= 0.45
+		elif move.path == MoveData.Path.ARC:
+			toss.rise = 0.62
+		tosses.append(toss)
 
 
 func _step_tosses() -> void:
 	for toss in tosses:
-		toss.x += toss.direction * toss.move.flight_speed
-		toss.y -= toss.fall
+		_fly(toss)
 		var foe := pets[1] if toss.owner == pets[0] else pets[0]
-		if absf(foe.x - toss.x) < TOSS_REACH and toss.y > foe.y + CLEARANCE and toss.y < foe.y + Fighter.TALL:
-			toss.spent = true
+		var touches := absf(foe.x - toss.x) < TOSS_REACH and toss.y > foe.y + CLEARANCE and toss.y < foe.y + Fighter.TALL
+		if touches and not toss.has_hit:
+			toss.has_hit = true
+			toss.spent = toss.move.path != MoveData.Path.RETURN
 			connect_hit(toss.owner, foe, toss.move, toss.direction)
-		elif toss.y < 0.0 or toss.x < -20.0 or toss.x > Fighter.YARD + Fighter.BODY + 20.0:
+		elif toss.y < 0.0:
+			toss.spent = true
+			if toss.move.lingers > 0.0:
+				add_trap(toss.owner, toss.move, toss.x)
+			toss_landed.emit(toss)
+		elif toss.x < -20.0 or toss.x > Fighter.YARD + Fighter.BODY + 20.0:
 			toss.spent = true
 	# Tosses that meet in the air knock each other down.
 	for a in tosses:
 		for b in tosses:
-			if a.owner != b.owner and absf(a.x - b.x) < 4.0 and absf(a.y - b.y) < 5.0:
-				a.spent = true
-				b.spent = true
+			if a.spent or b.spent or a.owner != pets[0] or b.owner != pets[1]:
+				continue
+			if absf(a.x - b.x) < 4.0 and absf(a.y - b.y) < 5.0:
+				for toss: Toss in [a, b]:
+					toss.spent = toss.slices_left <= 0
+					toss.slices_left -= 1
 				tosses_clashed.emit((a.x + b.x) / 2.0, a.y)
 	tosses = tosses.filter(func(toss: Toss) -> bool: return not toss.spent)
+
+
+func _fly(toss: Toss) -> void:
+	toss.age += 1
+	var pace := toss.move.flight_speed
+	match toss.move.path:
+		MoveData.Path.ARC:
+			toss.rise -= GRAVITY
+		MoveData.Path.SKIM:
+			toss.y = move_toward(toss.y, 5.5, 0.6)
+		MoveData.Path.DRIFT:
+			toss.from_y += toss.rise
+			toss.y = toss.from_y + 4.0 * sin(toss.age * 0.2)
+		MoveData.Path.RETURN:
+			if toss.age == RETURN_FRAMES:
+				toss.direction *= -1
+				toss.has_hit = false
+			pace *= clampf(absf(toss.age - RETURN_FRAMES) / 14.0, 0.1, 1.0)
+			if toss.age > RETURN_FRAMES and (toss.owner.x - toss.x) * toss.direction <= 0.0:
+				toss.spent = true
+		MoveData.Path.FLOAT:
+			pace *= clampf(1.0 - toss.age / 50.0, 0.12, 1.0)
+			if toss.age > FLOAT_FRAMES:
+				toss.spent = true
+				toss_landed.emit(toss)
+	toss.x += toss.direction * pace
+	if toss.move.path != MoveData.Path.DRIFT:
+		toss.y += toss.rise
+
+
+## Puts something on the ground. A pet can have one of each kind out.
+func add_trap(owner: Fighter, move: MoveData, at: float) -> void:
+	traps = traps.filter(func(old: Trap) -> bool: return old.owner != owner or old.move != move)
+	var trap := Trap.new()
+	trap.owner = owner
+	trap.move = move
+	trap.x = clampf(at, 0.0, Fighter.YARD + Fighter.BODY)
+	traps.append(trap)
+
+
+func _step_traps() -> void:
+	for trap in traps:
+		trap.age += 1
+		var foe := pets[1] if trap.owner == pets[0] else pets[0]
+		var reach := CLOUD_REACH if trap.move.is_cloud else TRAP_REACH
+		if trap.age > TRAP_DELAY and absf(foe.x - trap.x) < reach and foe.y < CLEARANCE:
+			if trap.move.is_cloud:
+				foe.poison_frames = maxi(foe.poison_frames, 60)
+			else:
+				trap.spent = true
+				connect_hit(trap.owner, foe, trap.move)
+		if trap.age > trap.move.lingers * 60.0:
+			trap.spent = true
+	traps = traps.filter(func(trap: Trap) -> bool: return not trap.spent)
 
 
 ## Hits are applied after both pets have moved, so two that land on the same
@@ -199,6 +300,7 @@ func _end_round() -> void:
 		wins[winner] += 1
 		pets[winner].state = Fighter.State.WON
 	tosses.clear()
+	traps.clear()
 	phase = Phase.ROUND_OVER
 	_phase_frames = ROUND_OVER_FRAMES
 	round_ended.emit(winner)

@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://pets/marmalade/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/meow.mp3" id="hurt"]
-[ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.svg" id="fishbone_picture"]
+[ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.png" id="fishbone_picture"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")

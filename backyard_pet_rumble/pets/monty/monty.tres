@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/monty/monty_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/monty/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/monty/egg.png" id="egg_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Bite"
+motion = 0
+kind = 0
+damage = 5.1
+windup = 9
+recovery = 12
+reach = 12.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Fang Strike"
+motion = 1
+kind = 0
+damage = 10.2
+windup = 22
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Egg"
+motion = 5
+kind = 1
+damage = 4.1
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("egg_picture")
+flight_speed = 0.95
+path = 1
+spin = 0.6
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Tail Whip"
+motion = 11
+kind = 0
+damage = 14.3
+windup = 18
+recovery = 24
+reach = 19.0
+stun = 28
+push = 10.0
+recharge = 6.5
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Coil Grab"
+motion = 7
+kind = 0
+damage = 4.1
+windup = 14
+recovery = 18
+reach = 15.0
+stun = 50
+push = 0.0
+recharge = 4.5
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Big Squeeze"
+motion = 12
+kind = 0
+damage = 20.5
+windup = 14
+recovery = 28
+reach = 24.0
+stun = 50
+push = 2.0
+step_in = 10.0
+breaks_guard = true
+
+[resource]
+script = ExtResource("pet")
+name = "Monty"
+species = "Ball python"
+about = "Constrict: the coil grab goes straight through Guard. Longest reach, low life."
+specialty = 3
+life = 91.0
+speed = 21.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.79, 0.62, 0.33, 1)
+element = 3
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

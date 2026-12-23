@@ -7,10 +7,22 @@ enum Specialty {
 	NONE,
 	STUBBORN, ## Only a Heavy or a Big Move can interrupt this pet's Heavy.
 	STALK, ## After 2 seconds without landing a hit, the next one does 30% more.
+	CONSTRICT, ## The grab goes straight through Guard. The move itself does this.
+	CHEEK_STASH, ## Stores a seed every 2.5 seconds and spits them all at once.
+	HARD_SHELL, ## A Heavy only half breaks this pet's Guard.
+	COPYCAT, ## Repeats the rival's last special.
+	DROPPED_TAIL, ## The first Heavy that lands each round does half damage.
+	SWING, ## A second hop in mid-air.
+	EIGHT_LEGS, ## Recovers from hits 25% sooner, but Heavies hurt 20% more.
+	ONE_TWO, ## Recovers from each Quick a third sooner.
+	REGROW, ## Heals after 2 seconds without being hit.
+	LINGERING_STINK, ## Specials keep hurting for 3 seconds.
 }
 
 ## The power that shows in this pet's attacks. It changes looks, not damage.
-enum Element { NONE, LIGHTNING, FIRE }
+enum Element {
+	NONE, LIGHTNING, FIRE, STEEL, WIND, STONE, SOUND, SUNLIGHT, JUNGLE, SHADOW, SAND, WATER, POISON,
+}
 
 @export var name := ""
 @export var species := ""

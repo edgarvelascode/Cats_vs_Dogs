@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pets/snake_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://pets/pet_limb.gd" id="limb"]
+[ext_resource type="Texture2D" path="res://pets/monty/body.png" id="body"]
+[ext_resource type="Texture2D" path="res://pets/monty/head.png" id="head"]
+[ext_resource type="Texture2D" path="res://pets/monty/head_attack.png" id="head_attack"]
+[ext_resource type="Texture2D" path="res://pets/monty/head_hurt.png" id="head_hurt"]
+[ext_resource type="Texture2D" path="res://pets/monty/arm.png" id="arm"]
+[ext_resource type="Texture2D" path="res://pets/monty/leg.png" id="leg"]
+[ext_resource type="Texture2D" path="res://pets/monty/foot.png" id="foot"]
+
+[node name="MontyRig" type="Node2D"]
+texture_filter = 4
+script = ExtResource("rig")
+head_calm = ExtResource("head")
+head_attack = ExtResource("head_attack")
+head_hurt = ExtResource("head_hurt")
+
+[node name="Parts" type="Node2D" parent="."]
+
+[node name="Tail" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(-73.1, -26.9)
+rest = Vector2(-116, -84)
+length = 57.7
+most_stretch = 4.0
+bend = 1.0
+limb = ExtResource("leg")
+limb_joint = Vector2(42, 34)
+limb_end = 149.4
+hand = ExtResource("foot")
+hand_middle = Vector2(121, 31)
+
+[node name="Coils" type="Sprite2D" parent="Parts"]
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("body")
+centered = false
+offset = Vector2(-211, -164)
+
+[node name="Neck" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(-7.7, -67.7)
+rest = Vector2(10, -124)
+length = 76.9
+most_stretch = 4.0
+bend = 1.0
+limb = ExtResource("arm")
+limb_joint = Vector2(59, 47)
+limb_end = 200.8
+
+[node name="Head" type="Sprite2D" parent="Parts"]
+position = Vector2(10, -124)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("head")
+centered = false
+offset = Vector2(-197, -277)

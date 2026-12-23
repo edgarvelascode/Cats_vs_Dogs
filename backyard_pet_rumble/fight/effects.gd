@@ -5,6 +5,27 @@ extends Node2D
 const FONT: Font = preload("res://art/lilita_one.woff2")
 
 
+## The shape and colour of each element's little pieces.
+const PIECES := {
+	PetData.Element.STEEL: ["shard", Color("dfe8f4")],
+	PetData.Element.WIND: ["gust", Color("8fe8d8")],
+	PetData.Element.STONE: ["rock", Color("b3a292")],
+	PetData.Element.SOUND: ["wave", Color("ffc93c")],
+	PetData.Element.SUNLIGHT: ["ray", Color("ffd23e")],
+	PetData.Element.JUNGLE: ["leaf", Color("6cc04a")],
+	PetData.Element.SHADOW: ["puff", Color("5b3f8a")],
+	PetData.Element.SAND: ["puff", Color("eac274")],
+	PetData.Element.WATER: ["drop", Color("58b8f0")],
+	PetData.Element.POISON: ["puff", Color("a8dc4a")],
+}
+const SHAPES := {
+	"shard": [Vector2(-0.5, 0.9), Vector2(-0.6, 0), Vector2(0, -1.7), Vector2(0.6, 0), Vector2(0.5, 0.9)],
+	"rock": [Vector2(-1, 0.1), Vector2(-0.4, -0.9), Vector2(0.7, -0.8), Vector2(1, 0.3), Vector2(0.1, 0.9)],
+	"leaf": [Vector2(-1.4, 0), Vector2(-0.4, -0.7), Vector2(0.6, -0.6), Vector2(1.5, 0), Vector2(0.6, 0.6), Vector2(-0.4, 0.7)],
+	"drop": [Vector2(0, -1.5), Vector2(0.75, 0.1), Vector2(0.5, 0.8), Vector2(-0.5, 0.8), Vector2(-0.75, 0.1)],
+}
+
+
 class Effect:
 	var kind := ""
 	var at := Vector2.ZERO
@@ -14,6 +35,7 @@ class Effect:
 	var age := 0.0
 	var life := 0.3
 	var turn := 0.0
+	var speed := Vector2.ZERO
 
 
 var _effects: Array[Effect] = []
@@ -23,7 +45,7 @@ func _init() -> void:
 	z_index = 2 # Above paws, which rise in front of faces.
 
 
-## A few sparks or flames, depending on the pet's element.
+## A few sparks, flames, rocks or leaves, depending on the pet's element.
 func add_element(element: PetData.Element, at: Vector2, size: float, count := 1) -> void:
 	for i in count:
 		var spread := Vector2.from_angle(randf() * TAU) * 26.0 * size * minf(1.0, count - 1.0)
@@ -34,6 +56,10 @@ func add_element(element: PetData.Element, at: Vector2, size: float, count := 1)
 				for tongue in 2:
 					add("flame", at + spread + Vector2(randf_range(-20.0, 20.0), randf_range(-8.0, 8.0)) * size,
 						Color("ff4a1c"), size * randf_range(0.4, 1.0), randf_range(0.25, 0.45))
+			_ when element in PIECES:
+				var piece: Array = PIECES[element]
+				add(piece[0], at + spread * 0.6, piece[1], size * randf_range(0.6, 1.1), randf_range(0.3, 0.5))
+				_effects[-1].speed = spread.normalized() * randf_range(60.0, 200.0) + Vector2(0, -70)
 
 
 func add(kind: String, at: Vector2, color: Color, size := 1.0, life := 0.3, words := "") -> void:
@@ -51,6 +77,10 @@ func add(kind: String, at: Vector2, color: Color, size := 1.0, life := 0.3, word
 func _process(delta: float) -> void:
 	for effect in _effects:
 		effect.age += delta
+		effect.at += effect.speed * delta
+		if effect.kind in SHAPES:
+			effect.speed.y += 500.0 * delta
+			effect.turn += delta * 5.0
 	_effects = _effects.filter(func(effect: Effect) -> bool: return effect.age < effect.life)
 	queue_redraw()
 
@@ -87,6 +117,28 @@ func _draw() -> void:
 				draw_colored_polygon(_flame(place, radius, effect.turn + t * 6.0), Color(effect.color, fade))
 				draw_colored_polygon(_flame(place, radius * 0.68, effect.turn + t * 6.0), Color(1.0, 0.62, 0.12, fade))
 				draw_colored_polygon(_flame(place, radius * 0.36, effect.turn + t * 6.0), Color(1.0, 0.95, 0.6, fade))
+			"shard", "rock", "leaf", "drop":
+				var piece: PackedVector2Array = Transform2D(effect.turn, Vector2.ONE * 11.0 * effect.size, 0.0, effect.at) \
+					* PackedVector2Array(SHAPES[effect.kind])
+				draw_colored_polygon(piece, Color(effect.color, fade))
+				piece.append(piece[0])
+				draw_polyline(piece, Color(Style.INK, fade), 3.0, true)
+			"puff":
+				for i in 3:
+					var puff := effect.at + Vector2.from_angle(effect.turn + i * 2.1) * 9.0 * effect.size
+					draw_circle(puff, effect.size * (8.0 + 9.0 * t), Color(effect.color, fade * 0.55))
+			"gust":
+				draw_arc(effect.at, effect.size * (16.0 + 14.0 * t), effect.turn + t * 7.0, effect.turn + t * 7.0 + 3.6, 16,
+					Color(effect.color, fade), 5.0 * effect.size * (1.0 - t) + 1.0, true)
+			"wave":
+				for i in 2:
+					draw_arc(effect.at, effect.size * (10.0 + i * 11.0 + 14.0 * t), effect.speed.angle() - 0.8,
+						effect.speed.angle() + 0.8, 10, Color(effect.color, fade), 5.0 * effect.size, true)
+			"ray":
+				var radius := effect.size * 15.0 * (1.0 - t * 0.6)
+				draw_circle(effect.at, radius * 1.7, Color(effect.color, fade * 0.25))
+				draw_colored_polygon(_star(effect.at, radius, effect.turn), Color(effect.color, fade))
+				draw_colored_polygon(_star(effect.at, radius * 0.5, effect.turn), Color(1, 1, 1, fade))
 			"ring":
 				draw_arc(effect.at, effect.size * (30.0 + 160.0 * t), 0, TAU, 48,
 					Color(effect.color, fade), 14.0 * (1.0 - t) + 2.0, true)

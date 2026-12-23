@@ -60,6 +60,7 @@ func read() -> FightInput:
 		_choose(input)
 	if not input.special:
 		input.move = _walk
+		_mind_traps(input)
 	if _dash > 0:
 		_dash -= 1
 		input.move = _me.facing if _dash % 2 == 1 else 0
@@ -130,6 +131,10 @@ func _choose(input: FightInput) -> void:
 	if gap > 26.0 and _random.randf() < 0.15:
 		_dash = 4
 		return
+	if pet.specialty == PetData.Specialty.SWING and _random.randf() < 0.15:
+		input.hop = true
+		_walk = toward
+		return
 	if gap > pet.heavy.reach:
 		# Now and then, back off or hop in instead of walking straight ahead.
 		var mood := _random.randf()
@@ -152,8 +157,31 @@ func _choose(input: FightInput) -> void:
 
 
 func _is_useful(special: MoveData, gap: float) -> bool:
-	if _me.recharge[special] > 0:
+	if not _me.can_use(special, _foe):
 		return false
-	if special.kind == MoveData.Kind.TOSS:
-		return gap > 14.0
+	match special.kind:
+		MoveData.Kind.COPY:
+			return _suits(_foe.last_special, gap)
+		MoveData.Kind.TOSS when special.uses_stash:
+			return gap > 8.0 and _me.stash >= 2
+	return _suits(special, gap)
+
+
+func _suits(special: MoveData, gap: float) -> bool:
+	match special.kind:
+		MoveData.Kind.TOSS:
+			return gap > 14.0
+		MoveData.Kind.TRAP:
+			return gap > 10.0 and gap < 60.0
+		MoveData.Kind.TUCK:
+			return _me.life < _me.pet.life * 0.8 and gap > 16.0
 	return gap <= special.reach
+
+
+## Hops over things on the ground, more often at harder levels.
+func _mind_traps(input: FightInput) -> void:
+	for trap in _fight.traps:
+		var ahead := (trap.x - _me.x) * _walk
+		if trap.owner == _foe and not trap.move.is_cloud and ahead > 10.0 and ahead < 14.0:
+			if _random.randf() < ALERTNESS[level] * 0.5:
+				input.hop = true

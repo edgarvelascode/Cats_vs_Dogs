@@ -1,8 +1,20 @@
 extends Node
 ## Swaps between the menu and the fight.
 
-const BISCUIT: PetData = preload("res://pets/biscuit/biscuit.tres")
-const MARMALADE: PetData = preload("res://pets/marmalade/marmalade.tres")
+const PETS: Array[PetData] = [
+	preload("res://pets/biscuit/biscuit.tres"),
+	preload("res://pets/marmalade/marmalade.tres"),
+	preload("res://pets/monty/monty.tres"),
+	preload("res://pets/peanut/peanut.tres"),
+	preload("res://pets/boulder/boulder.tres"),
+	preload("res://pets/echo/echo.tres"),
+	preload("res://pets/iggy/iggy.tres"),
+	preload("res://pets/pocket/pocket.tres"),
+	preload("res://pets/velvet/velvet.tres"),
+	preload("res://pets/matilda/matilda.tres"),
+	preload("res://pets/axel/axel.tres"),
+	preload("res://pets/petunia/petunia.tres"),
+]
 
 var _screen: Node
 
@@ -13,14 +25,17 @@ func _ready() -> void:
 
 func show_menu() -> void:
 	var menu := Menu.new()
-	menu.pets = [BISCUIT, MARMALADE]
-	menu.solo_chosen.connect(_start_solo)
-	menu.duel_chosen.connect(func() -> void: _start(BISCUIT, MARMALADE, -1))
+	menu.pets = PETS
+	menu.solo_chosen.connect(func(left: PetData, right: PetData, level: ComputerPlayer.Level) -> void:
+		_start(left, right if right else _surprise(left), level))
+	menu.duel_chosen.connect(func(left: PetData, right: PetData) -> void:
+		_start(left, right if right else _surprise(left), -1))
 	_show(menu)
 
 
-func _start_solo(pet: PetData, level: ComputerPlayer.Level) -> void:
-	_start(pet, MARMALADE if pet == BISCUIT else BISCUIT, level)
+## Any pet but this one.
+func _surprise(pet: PetData) -> PetData:
+	return PETS.filter(func(other: PetData) -> bool: return other != pet).pick_random()
 
 
 ## `level` is -1 when a second person plays the pet on the right.

@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/pocket/pocket_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/pocket/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/chatter.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/chatter2.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/pocket/banana.png" id="banana_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Slap"
+motion = 2
+kind = 0
+damage = 4.1
+windup = 5
+recovery = 12
+reach = 9.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Overhand"
+motion = 3
+kind = 0
+damage = 11.3
+windup = 16
+recovery = 24
+reach = 11.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Banana"
+motion = 5
+kind = 1
+damage = 3.1
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 22
+push = 1.5
+texture = ExtResource("banana_picture")
+flight_speed = 1.0
+path = 1
+lingers = 5.0
+spin = 1.6
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Banana Bunch"
+motion = 5
+kind = 1
+damage = 4.1
+windup = 14
+recovery = 18
+reach = 60.0
+stun = 16
+push = 3.0
+texture = ExtResource("banana_picture")
+flight_speed = 1.5
+recharge = 3.0
+shots = 3
+spread = 0.3
+spin = 1.6
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Snatch"
+motion = 3
+kind = 2
+damage = 10.3
+windup = 12
+recovery = 22
+reach = 26.0
+stun = 24
+push = 4.0
+recharge = 5.5
+lock = 2.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Barrel of Me"
+motion = 10
+kind = 2
+damage = 27.8
+windup = 14
+recovery = 28
+reach = 42.0
+stun = 36
+push = 14.0
+
+[resource]
+script = ExtResource("pet")
+name = "Pocket"
+species = "Capuchin monkey"
+about = "Swing: a second hop in mid-air. Hard to hit, and shuts off the rival's specials."
+specialty = 8
+life = 92.0
+speed = 29.0
+damage_taken = 1.05
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.62, 0.42, 0.3, 1)
+element = 8
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

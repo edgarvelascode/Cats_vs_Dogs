@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/echo/echo_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/echo/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/squawk.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/squawk2.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/echo/feather.png" id="feather_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Peck"
+motion = 0
+kind = 0
+damage = 5.0
+windup = 6
+recovery = 12
+reach = 9.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Wing Slap"
+motion = 3
+kind = 0
+damage = 12.1
+windup = 18
+recovery = 24
+reach = 12.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Feather"
+motion = 5
+kind = 1
+damage = 3.0
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("feather_picture")
+flight_speed = 1.4
+path = 3
+spin = 0.0
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Feather Fan"
+motion = 5
+kind = 1
+damage = 4.5
+windup = 16
+recovery = 22
+reach = 60.0
+stun = 20
+push = 3.0
+texture = ExtResource("feather_picture")
+flight_speed = 1.7
+recharge = 3.0
+shots = 3
+spread = 0.3
+size = 1.1
+spin = 0.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Copycat"
+motion = 4
+kind = 5
+damage = 0.0
+windup = 10
+recovery = 20
+reach = 40.0
+stun = 0
+push = 0.0
+recharge = 7.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Say It Louder"
+motion = 4
+kind = 0
+damage = 26.2
+windup = 18
+recovery = 30
+reach = 44.0
+stun = 40
+push = 18.0
+
+[resource]
+script = ExtResource("pet")
+name = "Echo"
+species = "Macaw"
+about = "Copycat: repeats the rival's last special at 80% strength. A different fight every time."
+specialty = 6
+life = 94.0
+speed = 28.0
+damage_taken = 1.05
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.89, 0.22, 0.22, 1)
+element = 6
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

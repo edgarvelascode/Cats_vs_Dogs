@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/axel/axel_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/axel/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/blub.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/blub2.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/axel/bubble.png" id="bubble_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Slap"
+motion = 2
+kind = 0
+damage = 4.1
+windup = 7
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Belly Bump"
+motion = 1
+kind = 0
+damage = 10.2
+windup = 19
+recovery = 24
+reach = 12.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Bubble"
+motion = 5
+kind = 1
+damage = 2.5
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("bubble_picture")
+flight_speed = 1.5
+path = 5
+spin = 0.1
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Giant Bubble"
+motion = 5
+kind = 1
+damage = 7.1
+windup = 14
+recovery = 18
+reach = 60.0
+stun = 22
+push = 8.0
+texture = ExtResource("bubble_picture")
+flight_speed = 1.1
+recharge = 3.0
+size = 2.0
+spin = 0.1
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Mud Splash"
+motion = 9
+kind = 0
+damage = 8.1
+windup = 14
+recovery = 22
+reach = 17.0
+stun = 26
+push = 14.0
+recharge = 6.0
+slow = 1.5
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Tidal Flop"
+motion = 12
+kind = 2
+damage = 25.4
+windup = 16
+recovery = 30
+reach = 42.0
+stun = 38
+push = 18.0
+leap = 10.0
+
+[resource]
+script = ExtResource("pet")
+name = "Axel"
+species = "Axolotl"
+about = "Regrow: heals after 2 seconds without being hit. Outlasts rivals who hang back."
+specialty = 11
+life = 105.0
+speed = 24.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.97, 0.65, 0.77, 1)
+element = 11
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")

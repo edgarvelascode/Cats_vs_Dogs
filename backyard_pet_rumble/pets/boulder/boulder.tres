@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="PackedScene" path="res://pets/boulder/boulder_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/boulder/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/croak.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/grunt.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/boulder/lily.png" id="lily_picture"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Snap"
+motion = 0
+kind = 0
+damage = 4.5
+windup = 9
+recovery = 12
+reach = 8.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Shell Bash"
+motion = 1
+kind = 0
+damage = 12.5
+windup = 24
+recovery = 24
+reach = 11.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Lily Pad"
+motion = 5
+kind = 1
+damage = 2.7
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("lily_picture")
+flight_speed = 1.5
+path = 2
+slices = true
+spin = 1.5
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Tuck In"
+motion = 13
+kind = 4
+damage = 0.0
+windup = 8
+recovery = 100
+reach = 0.0
+stun = 0
+push = 0.0
+recharge = 9.5
+heal = 3.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Shell Spin"
+motion = 10
+kind = 2
+damage = 8.1
+windup = 16
+recovery = 24
+reach = 32.0
+stun = 24
+push = 14.0
+recharge = 6.5
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Landslide"
+motion = 12
+kind = 2
+damage = 24.2
+windup = 18
+recovery = 32
+reach = 34.0
+stun = 40
+push = 14.0
+leap = 11.0
+breaks_guard = true
+
+[resource]
+script = ExtResource("pet")
+name = "Boulder"
+species = "Snapping turtle"
+about = "Hard Shell: Guard blocks everything, and a Heavy only half breaks it. Toughest and slowest pet."
+specialty = 5
+life = 112.0
+speed = 20.0
+damage_taken = 0.85
+guard_leak = 0.0
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.53, 0.67, 0.31, 1)
+element = 5
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
