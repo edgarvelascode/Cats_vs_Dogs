@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/petunia/petunia_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/petunia/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/petunia_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/petunia_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/petunia/stink.png" id="stink_picture"]
 
@@ -114,3 +114,12 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+nickname = "The Last Warning"
+intro_lines = PackedStringArray("This is your only warning. The next one lingers.", "Everyone keeps their distance. Smart.", "Do you smell that? That's defeat.")
+rival_line = "Matilda. A nose clip? How sweet. It won't help."
+win_line = "It washes out. In about a month."
+ending = "Petunia bottled the scent of victory and sold it at the gate. Nobody has ever opened a bottle twice. The burglars, however, stopped coming, and she was made head of security."
+entrance = 0
+finisher_title = "Perfume Sample"
+finisher = 3
+finisher_prop = ExtResource("stink_picture")

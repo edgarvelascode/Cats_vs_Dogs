@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://pets/peanut/head.png" id="portrait"]
 [ext_resource type="AudioStream" path="res://sounds/peanut_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/peanut_hurt.wav" id="hurt"]
+[ext_resource type="Texture2D" path="res://pets/peanut/ball.png" id="ball_picture"]
 [ext_resource type="Texture2D" path="res://pets/peanut/seed.png" id="seed_picture"]
 
 [sub_resource type="Resource" id="quick"]
@@ -117,3 +118,12 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+nickname = "The Midnight Runner"
+intro_lines = PackedStringArray("I ran nine miles last night. On the spot.", "Small? I'm travel size.", "You blink. I win. That's the plan.")
+rival_line = "Monty! I am NOT a snack!"
+win_line = "Wheel see you next time!"
+ending = "Peanut asked for the biggest wheel ever built. It powers the porch light, two fans and the neighbor's doorbell. If it rings at three in the morning, you know who to thank."
+entrance = 2
+finisher_title = "Hamster Ball"
+finisher = 4
+finisher_prop = ExtResource("ball_picture")

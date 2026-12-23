@@ -21,6 +21,9 @@ var just_won := false
 var _scene: Control
 var _faces: Array[TextureRect] = []
 var _climber: TextureRect
+## The champion's dance.
+var _rig: PetRig
+var _dancer: Fighter
 
 
 func _ready() -> void:
@@ -42,6 +45,11 @@ func _ready() -> void:
 		_show_champion()
 	else:
 		_show_climb()
+
+
+func _process(delta: float) -> void:
+	if _rig:
+		_rig.show_fighter(_dancer, 0.0, 0.0, delta)
 
 
 func _show_climb() -> void:
@@ -115,14 +123,24 @@ func _show_champion() -> void:
 		var x := 640.0 + (i - 3.5) * 132.0
 		var face := _add_face(ladder.rivals[i], Vector2(x, 590), 96)
 		face.modulate = Color(0.75, 0.75, 0.82)
-	var collar := make_collar(GOLD if gold else SILVER, 92.0)
-	collar.position = Vector2(640, 392)
+	var story := Style.label(ladder.pet.ending, 24)
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	story.custom_minimum_size.x = 500
+	var page := PanelContainer.new()
+	page.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 22, 5))
+	page.position = Vector2(620, 186)
+	page.add_child(story)
+	_scene.add_child(page)
+	_dancer = Fighter.new(ladder.pet)
+	_dancer.act_out(Fighter.State.WON)
+	_rig = ladder.pet.rig.instantiate()
+	_rig.scale = Vector2.ONE * 0.98
+	_rig.position = Vector2(330, 480)
+	_scene.add_child(_rig)
+	var collar := make_collar(GOLD if gold else SILVER, 46.0)
+	collar.position = Vector2(560, 190)
 	_scene.add_child(collar)
-	var champion := _add_face(ladder.pet, Vector2(640, 480), 300)
-	champion.pivot_offset = Vector2(150, 300)
-	var bounce := champion.create_tween().set_loops()
-	bounce.tween_property(champion, "scale", Vector2(1.05, 0.95), 0.35).set_trans(Tween.TRANS_SINE)
-	bounce.tween_property(champion, "scale", Vector2(0.98, 1.04), 0.35).set_trans(Tween.TRANS_SINE)
 	_add_label("All eight beaten without a loss. That earns the gold collar!" if gold else
 		"All eight beaten! Do it without a loss for the gold collar.",
 		26, Style.PAPER, Rect2(0, 118, 1280, 40), 12)

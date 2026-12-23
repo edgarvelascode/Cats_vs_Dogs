@@ -4,9 +4,10 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/iggy/iggy_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/iggy/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/iggy_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/iggy_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/iggy/hibiscus.png" id="hibiscus_picture"]
+[ext_resource type="Texture2D" path="res://pets/iggy/pot.png" id="pot_picture"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -113,3 +114,12 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+nickname = "The Sun King"
+intro_lines = PackedStringArray("You're standing in my sunshine.", "Took the tail off once. Grew a better one.", "Cold blood. Warm-up done.")
+rival_line = "Velvet. Stop knitting on my rock."
+win_line = "Back to the rock. Do not disturb."
+ending = "Iggy won a heat lamp, a flat rock and the right to do nothing. It is the hardest any champion has ever worked. Between two and four in the afternoon he even opens one eye."
+entrance = 0
+finisher_title = "Potted Plant"
+finisher = 0
+finisher_prop = ExtResource("pot_picture")

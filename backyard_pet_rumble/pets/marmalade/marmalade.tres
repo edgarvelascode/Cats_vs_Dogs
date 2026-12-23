@@ -4,9 +4,10 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/marmalade/marmalade_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/hiss.mp3" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/meow.mp3" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/marmalade_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/marmalade_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.png" id="fishbone_picture"]
+[ext_resource type="Texture2D" path="res://pets/marmalade/tub.png" id="prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -110,3 +111,12 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+nickname = "The Porch King"
+intro_lines = PackedStringArray("You woke me up. That was your first mistake.", "I have nine lives. I'll only need one.", "Purring? No. That's a growl.")
+rival_line = "Biscuit. Your bed was lumpy anyway."
+win_line = "Now, where was I? Ah yes. The sunny spot."
+ending = "Marmalade claimed the sunniest plank of the porch and slept for three days. Nobody dared to step over that tail. On the fourth day it was moved slightly to the left, and peace returned to the yard."
+entrance = 0
+finisher_title = "Bath Time"
+finisher = 1
+finisher_prop = ExtResource("prop")

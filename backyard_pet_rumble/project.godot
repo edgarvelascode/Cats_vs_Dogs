@@ -13,6 +13,7 @@ config/icon="res://pets/marmalade/head_attack.png"
 [autoload]
 
 Controls="*res://input/controls.gd"
+Sound="*res://ui/sound.gd"
 
 [display]
 

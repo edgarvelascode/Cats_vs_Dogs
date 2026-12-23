@@ -34,6 +34,7 @@ var _answered := false
 var _walk := 0.0
 ## Counts down through the two quick pushes that make a dash.
 var _dash := 0
+var _dizzy_wait := 0
 
 
 func _init(fight: Fight, side: int, difficulty: float, seed_value := 0) -> void:
@@ -47,6 +48,8 @@ func _init(fight: Fight, side: int, difficulty: float, seed_value := 0) -> void:
 
 func read() -> FightInput:
 	var input := FightInput.new()
+	if _fight.phase == Fight.Phase.DIZZY and _fight.pets[_fight.last_winner] == _me:
+		_finish_off(input)
 	if _fight.phase != Fight.Phase.FIGHTING:
 		return input
 	_guard_frames -= 1
@@ -69,6 +72,15 @@ func read() -> FightInput:
 		_dash -= 1
 		input.move = _me.facing if _dash % 2 == 1 else 0
 	return input
+
+
+## Walks up to a dizzy rival and does the finisher.
+func _finish_off(input: FightInput) -> void:
+	if _me.gap_to(_foe) > Fight.FINISHER_REACH - 12.0:
+		input.move = _me.facing
+	else:
+		_dizzy_wait += 1
+		input.heavy = _dizzy_wait > 25
 
 
 ## Answers an attack once it has been visible for long enough.

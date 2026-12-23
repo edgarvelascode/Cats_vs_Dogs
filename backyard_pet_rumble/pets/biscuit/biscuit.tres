@@ -4,9 +4,10 @@
 [ext_resource type="Script" path="res://core/move_data.gd" id="move"]
 [ext_resource type="PackedScene" path="res://pets/biscuit/biscuit_rig.tscn" id="rig"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/head.png" id="portrait"]
-[ext_resource type="AudioStream" path="res://sounds/bark.mp3" id="attack"]
-[ext_resource type="AudioStream" path="res://sounds/growl.mp3" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/biscuit_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/biscuit_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="bone_picture"]
+[ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -113,3 +114,12 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+nickname = "The Tiny Tank"
+intro_lines = PackedStringArray("This yard has one good boy. You're looking at him.", "I've chased bigger mailmen than you.", "Short legs. Long list of beaten rivals.")
+rival_line = "Marmalade. You sat in MY bed. We finish this today."
+win_line = "Good fight. Now drop the ball and go home."
+ending = "Biscuit buried the trophy under the big tree, forgot where, and dug up the whole yard to find it. The mailman was asked to judge the holes. He gave them ten out of ten, from behind the gate."
+entrance = 1
+finisher_title = "Bury the Bone"
+finisher = 0
+finisher_prop = ExtResource("prop")

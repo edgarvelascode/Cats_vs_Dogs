@@ -187,6 +187,17 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			pose.limbs[FOOT_NEAR] = Vector2(-16, 0)
 			pose.tail = 0.4
 			return 48.0
+		Fighter.State.DIZZY:
+			# Sways round in circles, arms hanging.
+			_show_face(head_hurt)
+			var sway := sin(_clock * 3.4)
+			pose.lean = 0.16 * sway
+			pose.shift = Vector2(12.0 * sway, 4)
+			pose.head = Vector2(8.0 * sway, 5.0 + 4.0 * cos(_clock * 6.8))
+			pose.head_turn = 0.2 * sway
+			pose.limbs[HAND_NEAR] = Vector2(-10.0 + 8.0 * sway, 34)
+			pose.limbs[HAND_FAR] = Vector2(-6.0 + 8.0 * sway, 38)
+			return 14.0
 		Fighter.State.KNOCKED_OUT:
 			# Flat on its back with its feet in the air.
 			_show_face(head_hurt)

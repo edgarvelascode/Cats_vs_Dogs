@@ -3,7 +3,7 @@ extends RefCounted
 ## The rules for one pet in a fight. It knows nothing about drawing or sound,
 ## so whole matches can be played in a test without opening a window.
 
-enum State { READY, DASH, HOP, GUARD, WINDUP, LUNGE, RECOVER, STUNNED, KNOCKED_OUT, WON }
+enum State { READY, DASH, HOP, GUARD, WINDUP, LUNGE, RECOVER, STUNNED, DIZZY, KNOCKED_OUT, WON }
 
 const YARD := 170.0
 ## Width of a pet's body. Distances between pets are measured from body to body.
@@ -123,6 +123,16 @@ func start_round(at: float, direction: int) -> void:
 	_tail_attached = true
 	# The meter carries over between rounds. Specials start half a second away.
 	recharge = { pet.special_1: 30, pet.special_2: 30 }
+
+
+## Strikes a pose without playing by the rules, for entrances and finishers.
+func act_out(pose: State, motion := MoveData.Motion.BITE, rising := 0.0, pace := 0.0) -> void:
+	state = pose
+	speed = pace
+	_rise = rising
+	if move == null or move.motion != motion:
+		move = MoveData.new()
+		move.motion = motion
 
 
 func gap_to(foe: Fighter) -> float:

@@ -14,6 +14,8 @@ const TITLES: Array[String] = [
 const LEVELS: Array[float] = [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]
 ## Added to all eight when the player picks Normal or Hard in the menu.
 const HARDER := 0.4
+## Bandit's twin, who takes over as the boss when Bandit does the climbing.
+const TWIN := "Rascal"
 ## The pet waiting in fight 6.
 const RIVALS := {
 	"Biscuit": "Marmalade", "Marmalade": "Biscuit",
@@ -54,11 +56,12 @@ func start_over() -> void:
 	losses = 0
 	rivals.clear()
 	var others := _pets.filter(func(other: PetData) -> bool:
-		return other != pet and other.name != RIVALS[pet.name])
+		return other != pet and other.name != RIVALS.get(pet.name, ""))
 	others.shuffle()
 	for i in 6:
 		rivals.append(others[i])
-	rivals.insert(5, _find(RIVALS[pet.name]))
+	# Bandit has no old rival, so a seventh pet waits there.
+	rivals.insert(5, _find(RIVALS[pet.name]) if pet.name in RIVALS else others[6])
 	_robbed = randi_range(0, 6)
 	_robbed_second = randf() < 0.5
 	rivals.append(_bandit())
@@ -120,6 +123,17 @@ func load_progress() -> void:
 	rivals.append(_bandit())
 
 
+## True once any pet has finished a climb. That makes Bandit playable.
+static func is_boss_unlocked(from := "user://tournament.cfg") -> bool:
+	var saved := ConfigFile.new()
+	if saved.load(from) != OK:
+		return false
+	for id in saved.get_sections():
+		if saved.get_value(id, "collar", Collar.NONE) != Collar.NONE:
+			return true
+	return false
+
+
 func _find(id: String) -> PetData:
 	for other in _pets:
 		if other.name == id:
@@ -129,12 +143,22 @@ func _find(id: String) -> PetData:
 
 ## The boss, with a special stolen from one of the seven pets before.
 func _bandit() -> PetData:
-	var robbed := rivals[_robbed]
+	var result := steal(_boss, rivals[_robbed], _robbed_second)
+	if pet.name == _boss.name:
+		result.name = TWIN
+		result.nickname = "The Other Twin"
+		result.win_line = "Mum always liked me best."
+		result.rival_line = "Hello, twin. That collar is mine. I licked it."
+	return result
+
+
+## Bandit with a special taken from another pet.
+static func steal(boss: PetData, robbed: PetData, second: bool) -> PetData:
 	var choices := [robbed.special_1, robbed.special_2].filter(func(move: MoveData) -> bool:
 		# These two only work with their owner's specialty.
 		return move.kind != MoveData.Kind.COPY and not move.uses_stash)
-	var loot: MoveData = choices[-1 if _robbed_second else 0]
-	var result: PetData = _boss.duplicate()
+	var loot: MoveData = choices[-1 if second else 0]
+	var result: PetData = boss.duplicate()
 	result.special_1 = loot
 	result.about = "Stole %s from %s!" % [loot.title, robbed.name]
 	return result

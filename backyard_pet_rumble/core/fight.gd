@@ -11,13 +11,20 @@ signal round_started(number: int)
 ## `winner` is 0 or 1, or -1 for a draw.
 signal round_ended(winner: int)
 signal match_ended(winner: int)
+## The match is decided and the loser is dizzy: time for one last move.
+signal dizzy(loser: int)
+signal finisher_started(winner: int)
 
-enum Phase { INTRO, FIGHTING, ROUND_OVER, MATCH_OVER }
+enum Phase { INTRO, FIGHTING, DIZZY, FINISHER, ROUND_OVER, MATCH_OVER }
 
 const ROUND_SECONDS := 60
 const ROUNDS_TO_WIN := 2
 const INTRO_FRAMES := 100
 const ROUND_OVER_FRAMES := 170
+## How long a dizzy rival stays up, and how long a finisher plays.
+const DIZZY_FRAMES := 170
+const FINISHER_FRAMES := 170
+const FINISHER_REACH := 42.0
 const START_GAP := 40.0
 const TOSS_HEIGHT := 11.0
 ## How close to the middle of a pet a toss has to be to hit it.
@@ -69,6 +76,11 @@ var frames_left := 0
 ## Both pets freeze for a moment when a hit lands, which gives it weight.
 var freeze := 0
 
+## In practice, nobody loses and the clock stands still.
+var is_practice := false
+## Who won the round that is being finished, or -1.
+var last_winner := -1
+
 var _hits: Array[Dictionary] = []
 var _phase_frames := 0
 
@@ -105,6 +117,12 @@ func step(left: FightInput, right: FightInput) -> void:
 				phase = Phase.FIGHTING
 		Phase.FIGHTING:
 			_fight(left, right)
+		Phase.DIZZY:
+			_wait_for_finisher(left if last_winner == 0 else right)
+		Phase.FINISHER:
+			_phase_frames -= 1
+			if _phase_frames <= 0:
+				_finish_round()
 		Phase.ROUND_OVER:
 			_phase_frames -= 1
 			_step_pets(FightInput.new(), FightInput.new())
@@ -122,13 +140,55 @@ func _fight(left: FightInput, right: FightInput) -> void:
 	if freeze > 0:
 		freeze -= 1
 		return
-	frames_left -= 1
+	if is_practice:
+		_keep_practising()
+	else:
+		frames_left -= 1
 	_step_pets(left, right)
 	_step_tosses()
 	_step_traps()
 	_apply_hits()
 	if pets[0].life <= 0.0 or pets[1].life <= 0.0 or frames_left <= 0:
 		_end_round()
+
+
+func _keep_practising() -> void:
+	for pet in pets:
+		pet.life = minf(pet.pet.life, maxf(pet.life, pet.pet.life * 0.3) + 0.25)
+		if pet.state == Fighter.State.KNOCKED_OUT:
+			pet.state = Fighter.State.READY
+
+
+## How far the pause before a round has run, from 0 to 1.
+func intro_share() -> float:
+	return 1.0 - float(_phase_frames) / INTRO_FRAMES if phase == Phase.INTRO else 1.0
+
+
+## How far the finisher has played, from 0 to 1.
+func finisher_share() -> float:
+	return 1.0 - float(_phase_frames) / FINISHER_FRAMES if phase == Phase.FINISHER else 0.0
+
+
+## The loser sways on the spot. Any attack from close by starts the finisher.
+func _wait_for_finisher(input: FightInput) -> void:
+	var winner := pets[last_winner]
+	var loser := pets[1 - last_winner]
+	_phase_frames -= 1
+	freeze = 0
+	var attacks := input.quick or input.heavy or input.special or input.big_move or input.toss
+	var walk := FightInput.new()
+	walk.move = input.move
+	winner.step(walk, loser, self)
+	loser.y = maxf(0.0, loser.y - 1.2)
+	_keep_apart()
+	if attacks and winner.can_act() and winner.gap_to(loser) <= FINISHER_REACH:
+		phase = Phase.FINISHER
+		_phase_frames = FINISHER_FRAMES
+		winner.speed = 0.0
+		winner.state = Fighter.State.READY
+		finisher_started.emit(last_winner)
+	elif _phase_frames <= 0:
+		_finish_round()
 
 
 func _step_pets(left: FightInput, right: FightInput) -> void:
@@ -294,13 +354,27 @@ func report(what: String, who: Fighter) -> void:
 func _end_round() -> void:
 	var left := pets[0].life / pets[0].pet.life
 	var right := pets[1].life / pets[1].pet.life
-	var winner := -1
+	last_winner = -1
 	if not is_equal_approx(left, right):
-		winner = 0 if left > right else 1
-		wins[winner] += 1
-		pets[winner].state = Fighter.State.WON
+		last_winner = 0 if left > right else 1
 	tosses.clear()
 	traps.clear()
+	if last_winner >= 0 and wins[last_winner] + 1 >= ROUNDS_TO_WIN and pets[1 - last_winner].life <= 0.0:
+		phase = Phase.DIZZY
+		_phase_frames = DIZZY_FRAMES
+		pets[1 - last_winner].state = Fighter.State.DIZZY
+		dizzy.emit(1 - last_winner)
+	else:
+		_finish_round()
+
+
+func _finish_round() -> void:
+	if last_winner >= 0:
+		wins[last_winner] += 1
+		pets[last_winner].state = Fighter.State.WON
+		pets[last_winner].y = 0.0
+		if pets[1 - last_winner].state == Fighter.State.DIZZY:
+			pets[1 - last_winner].state = Fighter.State.KNOCKED_OUT
 	phase = Phase.ROUND_OVER
 	_phase_frames = ROUND_OVER_FRAMES
-	round_ended.emit(winner)
+	round_ended.emit(last_winner)

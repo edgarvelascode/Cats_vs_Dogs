@@ -8,14 +8,19 @@ signal duel_chosen(left: PetData, right: PetData)
 ## Starts or continues this pet's tournament.
 signal climb_chosen(pet: PetData, difficulty: int)
 
+signal practice_chosen(pet: PetData, rival: PetData)
+signal friends_chosen
+
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
 const SURPRISE := -1
 
 ## Remembered between visits to the menu. The first is player 1's pet.
 static var chosen := [0, SURPRISE]
 static var chosen_level := 1
+static var chosen_place := Location.YARD
 
 var pets: Array[PetData] = []
+## Joins the others once somebody has finished a tournament.
 var boss: PetData
 
 ## Which of the two the next tap on a pet will change.
@@ -25,11 +30,14 @@ var _cards: Array[Button] = []
 var _levels: Array[Button] = []
 var _about: Label
 var _climb: Button
+var _place: Button
+var _is_boss_unlocked := false
 ## Each pet's saved tournament, in the order of `pets`.
 var _ladders: Array[Ladder] = []
 
 
 func _ready() -> void:
+	_is_boss_unlocked = Ladder.is_boss_unlocked()
 	var backdrop := TextureRect.new()
 	backdrop.texture = preload("res://art/yard.jpg")
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -41,34 +49,50 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 10)
 	center.add_child(column)
-	column.add_child(Style.label("Backyard Pet Rumble", 62, Style.SUN, 20))
+	column.add_child(Style.label("Backyard Pet Rumble", 54, Style.SUN, 20))
 
 	var picker := HBoxContainer.new()
 	picker.alignment = BoxContainer.ALIGNMENT_CENTER
-	picker.add_theme_constant_override("separation", 20)
+	picker.add_theme_constant_override("separation", 16)
 	column.add_child(picker)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	for i in pets.size():
-		var card := _card(Vector2(136, 114), 20)
-		_fill(card, pets[i], pets[i].name)
+	var fighters := pets.duplicate()
+	fighters.append(boss)
+	for i in fighters.size():
+		var card := _card(Vector2(126, 110), 19)
+		_fill(card, fighters[i], fighters[i].name)
+		if fighters[i] == boss and not _is_boss_unlocked:
+			(card.get_node("Picture") as TextureRect).modulate = Color(0.12, 0.08, 0.16)
+			(card.get_node("Title") as Label).text = "Locked"
 		card.pressed.connect(_choose_pet.bind(i))
 		grid.add_child(card)
 		_cards.append(card)
-		var ladder := Ladder.new(pets[i], pets, boss)
+		var ladder := Ladder.new(fighters[i], pets, boss)
 		ladder.load_progress()
 		_ladders.append(ladder)
 		if ladder.collar:
 			var color := LadderScreen.GOLD if ladder.collar == Ladder.Collar.GOLD else LadderScreen.SILVER
 			var badge := LadderScreen.make_collar(color, 17.0)
-			badge.position = Vector2(110, 14)
+			badge.position = Vector2(102, 14)
 			card.add_child(badge)
+	var surprise := _card(Vector2(126, 110), 19)
+	_fill(surprise, null, "Surprise")
+	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
+	surprise.pressed.connect(_choose_surprise)
+	_mark(surprise, false, Style.PAPER)
+	grid.add_child(surprise)
+	_place = _card(Vector2(126, 110), 19)
+	(_place.get_node("Picture") as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_place.pressed.connect(_choose_place)
+	_mark(_place, false, Style.PAPER)
+	grid.add_child(_place)
 	for side in 2:
-		var slot := _card(Vector2(250, 362), 26)
+		var slot := _card(Vector2(214, 350), 23)
 		slot.pressed.connect(_choose_side.bind(side))
 		_slots.append(slot)
 	picker.add_child(_slots[0])
@@ -86,10 +110,14 @@ func _ready() -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 12)
 	column.add_child(actions)
+	var extras := HBoxContainer.new()
+	extras.alignment = BoxContainer.ALIGNMENT_CENTER
+	extras.add_theme_constant_override("separation", 12)
+	column.add_child(extras)
 	for i in LEVEL_NAMES.size():
 		var level := Style.button(LEVEL_NAMES[i], Style.PAPER, 24)
 		level.pressed.connect(_choose_level.bind(i))
-		actions.add_child(level)
+		extras.add_child(level)
 		_levels.append(level)
 	_climb = Style.button("", Style.HEAVY, 30)
 	_climb.pressed.connect(func() -> void: climb_chosen.emit(_pet_on(0), chosen_level))
@@ -102,14 +130,32 @@ func _ready() -> void:
 	duel.tooltip_text = "Two players on one keyboard, or with gamepads"
 	duel.pressed.connect(func() -> void: duel_chosen.emit(_pet_on(0), _pet_on(1)))
 	actions.add_child(duel)
+	var friends := Style.button("Friends cup", Style.SUN, 30)
+	friends.pressed.connect(friends_chosen.emit)
+	actions.add_child(friends)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 30
+	extras.add_child(gap)
+	var practice := Style.button("Practice", Style.PAPER, 24)
+	practice.pressed.connect(func() -> void: practice_chosen.emit(_pet_on(0), _pet_on(1)))
+	extras.add_child(practice)
+	var settings := Style.button("Settings", Style.PAPER, 24)
+	settings.pressed.connect(func() -> void:
+		var page := SettingsPanel.new()
+		page.closed.connect(settings.grab_focus)
+		add_child(page))
+	extras.add_child(settings)
 
+	_show_place()
 	_choose_side(0)
 	_choose_level(chosen_level)
 	_climb.grab_focus()
 
 
 func _pet_on(side: int) -> PetData:
-	return null if chosen[side] == SURPRISE else pets[chosen[side]]
+	if chosen[side] == SURPRISE:
+		return null
+	return boss if chosen[side] == pets.size() else pets[chosen[side]]
 
 
 ## A button with room for a picture and a name under it.
@@ -154,7 +200,25 @@ func _choose_side(side: int) -> void:
 	_refresh()
 
 
+func _choose_surprise() -> void:
+	chosen[_side] = SURPRISE if _side == 1 else randi() % pets.size()
+	_refresh()
+
+
+func _choose_place() -> void:
+	chosen_place = (chosen_place + 1) % Location.NAMES.size()
+	_show_place()
+
+
+func _show_place() -> void:
+	(_place.get_node("Picture") as TextureRect).texture = load(Location.PICTURES[chosen_place])
+	(_place.get_node("Title") as Label).text = Location.NAMES[chosen_place]
+
+
 func _choose_pet(index: int) -> void:
+	if index == pets.size() and not _is_boss_unlocked:
+		_about.text = "Someone is hiding here.\nFinish a tournament with any pet to let them out."
+		return
 	chosen[_side] = index
 	_refresh()
 
@@ -166,7 +230,7 @@ func _refresh() -> void:
 		_fill(_slots[side], pet, "%s: %s" % [who, pet.name if pet else "surprise!"])
 		_mark(_slots[side], side == _side, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
-		_mark(_cards[i], i == chosen[_side], pets[i].color.lightened(0.45))
+		_mark(_cards[i], i == chosen[_side], (boss if i == pets.size() else pets[i]).color.lightened(0.45))
 	var climbed := _ladders[chosen[0]].step
 	_climb.text = "Tournament" if climbed in [0, Ladder.FIGHTS] else "Tournament: fight %d" % (climbed + 1)
 	var shown := _pet_on(_side)

@@ -38,6 +38,12 @@ func _init() -> void:
 	_test_every_pet_can_finish_a_match()
 	_test_ladder()
 	_test_ladder_is_remembered()
+	_test_finishers()
+	_test_practice_goes_on()
+	_test_bandit_climbs()
+	_test_unlocking_bandit()
+	_test_bracket()
+	_test_every_pet_has_words()
 	_test_whole_matches_end()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
@@ -436,6 +442,99 @@ func _test_ladder_is_remembered() -> void:
 	other.load_progress()
 	_check("Every pet has a climb of its own", other.step == 0)
 	DirAccess.remove_absolute(file)
+
+
+## Ends the round with the right pet knocked out.
+func _knock_out(fight: Fight) -> void:
+	fight.phase = Fight.Phase.FIGHTING
+	fight.pets[1].life = 0.0
+	fight.step(_press(), _press())
+
+
+func _test_finishers() -> void:
+	var fight := _fight(_biscuit, _marmalade, 5.0)
+	_knock_out(fight)
+	_check("The first round ends without a finisher", fight.phase == Fight.Phase.ROUND_OVER)
+	fight = _fight(_biscuit, _marmalade, 5.0)
+	fight.wins[0] = 1
+	_knock_out(fight)
+	_check("The deciding round leaves the loser dizzy", fight.phase == Fight.Phase.DIZZY and fight.pets[1].state == Fighter.State.DIZZY)
+	fight.step(_press("quick"), _press())
+	_check("An attack starts the finisher", fight.phase == Fight.Phase.FINISHER)
+	for i in Fight.FINISHER_FRAMES + Fight.ROUND_OVER_FRAMES + 2:
+		fight.step(_press(), _press())
+	_check("Then the match is over", fight.phase == Fight.Phase.MATCH_OVER and fight.wins[0] == 2)
+	fight = _fight(_biscuit, _marmalade, 5.0)
+	fight.wins[0] = 1
+	_knock_out(fight)
+	for i in Fight.DIZZY_FRAMES + Fight.ROUND_OVER_FRAMES + 2:
+		fight.step(_press(), _press())
+	_check("Waiting too long still wins the match", fight.phase == Fight.Phase.MATCH_OVER and fight.wins[0] == 2)
+
+
+func _test_practice_goes_on() -> void:
+	var fight := _fight(_biscuit, _marmalade, 5.0)
+	fight.is_practice = true
+	var clock := fight.frames_left
+	fight.pets[1].life = 0.0
+	for i in 60:
+		fight.step(_press(), _press())
+	_check("Nobody loses in practice", fight.phase == Fight.Phase.FIGHTING and fight.pets[1].life > 0.0)
+	_check("The clock stands still in practice", fight.frames_left == clock)
+
+
+func _test_bandit_climbs() -> void:
+	var bandit := _pet("bandit")
+	var ladder := Ladder.new(bandit, _all_pets(), bandit)
+	var met := ladder.rivals.map(func(pet: PetData) -> String: return pet.name)
+	_check("Bandit's climb has eight rivals", met.size() == 8 and "Bandit" not in met)
+	_check("And ends with a twin", met[-1] == Ladder.TWIN)
+
+
+func _test_unlocking_bandit() -> void:
+	var file := "user://test_unlock.cfg"
+	var ladder := Ladder.new(_biscuit, _all_pets(), _pet("bandit"))
+	ladder.file = file
+	for i in 7:
+		ladder.record(true)
+	_check("Bandit stays locked during a climb", not Ladder.is_boss_unlocked(file))
+	ladder.record(true)
+	_check("A finished climb unlocks Bandit", Ladder.is_boss_unlocked(file))
+	ladder.start_over()
+	ladder.save_progress()
+	_check("A new climb keeps Bandit unlocked", Ladder.is_boss_unlocked(file))
+	DirAccess.remove_absolute(file)
+
+
+func _test_bracket() -> void:
+	for size: int in [4, 8]:
+		var entrants: Array[Bracket.Entrant] = []
+		for pet in _all_pets().slice(0, size):
+			entrants.append(Bracket.Entrant.new(pet, "Player 1" if entrants.is_empty() else ""))
+		var bracket := Bracket.new(entrants)
+		var matches := 0
+		while not bracket.champion():
+			_check("Two pets meet in match %d of %d" % [matches + 1, size], bracket.next_pair().size() == 2)
+			_check("Those still in are not out", not bracket.beaten().any(func(out: Bracket.Entrant) -> bool: return out in bracket.next_pair()))
+			bracket.record(matches % 2)
+			matches += 1
+		_check("A cup of %d takes %d matches" % [size, size - 1], matches == size - 1)
+		_check("All but one are out", bracket.beaten().size() == size - 1 and bracket.champion() not in bracket.beaten())
+	var pair: Array[Bracket.Entrant] = []
+	for pet in _all_pets().slice(0, 4):
+		pair.append(Bracket.Entrant.new(pet))
+	var played := Bracket.new(pair)
+	for i in 3:
+		played.settle_next(i + 1)
+	_check("The computer can play a whole cup", played.champion() != null)
+
+
+func _test_every_pet_has_words() -> void:
+	var pets := _all_pets()
+	pets.append(_pet("bandit"))
+	for pet in pets:
+		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending and pet.finisher_title)
+		_check("%s has the prop for its finisher" % pet.name, pet.finisher_prop or pet.finisher == PetData.Finisher.LAUNCH)
 
 
 ## Both sides play at `level`, unless the left one has a level of its own.

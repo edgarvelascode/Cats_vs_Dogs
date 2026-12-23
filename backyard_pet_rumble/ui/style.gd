@@ -59,13 +59,3 @@ static func label(text: String, size := 28, color := INK, outline := 0) -> Label
 		result.add_theme_constant_override("outline_size", outline)
 		result.add_theme_color_override("font_outline_color", INK)
 	return result
-
-
-## The yard, placed so the pets' feet sit on the sandy path.
-static func yard() -> Sprite2D:
-	var result := Sprite2D.new()
-	result.texture = preload("res://art/yard.jpg")
-	result.centered = false
-	result.position = Vector2(YARD_LEFT, YARD_TOP)
-	result.scale = Vector2.ONE * 0.8
-	return result

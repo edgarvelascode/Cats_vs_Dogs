@@ -7,6 +7,7 @@
 [ext_resource type="AudioStream" path="res://sounds/boulder_attack.wav" id="attack"]
 [ext_resource type="AudioStream" path="res://sounds/boulder_hurt.wav" id="hurt"]
 [ext_resource type="Texture2D" path="res://pets/boulder/lily.png" id="lily_picture"]
+[ext_resource type="Texture2D" path="res://pets/boulder/rock.png" id="rock_picture"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -115,3 +116,12 @@ rig = ExtResource("rig")
 portrait = ExtResource("portrait")
 attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
+nickname = "The Slow Landslide"
+intro_lines = PackedStringArray("I left home on Monday to get here.", "Go on. Hit the shell. Everyone does, once.", "No hurry. You're not going anywhere.")
+rival_line = "Axel. You grew back. Good. I wasn't finished."
+win_line = "Told you. Slow... and steady."
+ending = "Boulder began the victory lap that same afternoon. The crowd went home, slept, had breakfast and came back. He was just reaching the first corner, and he was smiling."
+entrance = 0
+finisher_title = "Rock Bottom"
+finisher = 0
+finisher_prop = ExtResource("rock_picture")
