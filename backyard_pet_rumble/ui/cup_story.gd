@@ -158,7 +158,7 @@ func _show_scene(index: int) -> void:
 	_index = index
 	_age = 0.0
 	_scene = STORIES[cup][index][0]
-	_words.text = STORIES[cup][index][1]
+	_words.text = tr(STORIES[cup][index][1])
 	_words.visible_characters = 0
 	if _world:
 		_world.queue_free()

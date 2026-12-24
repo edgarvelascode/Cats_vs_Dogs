@@ -53,7 +53,7 @@ func _ready() -> void:
 	if chosen not in places:
 		chosen = Location.RIVALS_HOME
 	for place: int in places:
-		var card := Style.card(CARD, 17)
+		var card := Style.card(CARD, 20)
 		_fill(card, place)
 		card.pressed.connect(_choose.bind(place))
 		grid.add_child(card)
@@ -96,7 +96,7 @@ func _choose(place: int) -> void:
 	var shown := place
 	if place == Location.RIVALS_HOME and rival:
 		shown = Location.home(rival)
-		_title.text = "%s's home: %s" % [rival.name, Location.NAMES[shown]]
+		_title.text = tr("%s's home: %s") % [rival.name, tr(Location.NAMES[shown])]
 	elif place == Location.RIVALS_HOME:
 		_title.text = "Wherever your surprise rival lives"
 	elif place == RANDOM:

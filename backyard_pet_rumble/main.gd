@@ -29,6 +29,8 @@ const HIDDEN: Array[PetData] = [
 var _screen: Node
 ## Only while playing against somebody on another device.
 var _link: OnlineLink
+## Only while in an online Friends cup.
+var _cup: CupLink
 ## Shows on top of a fight, while the player changes pets for a rematch.
 var _picker: PetSelect
 ## The room from a friend's link, until the player is in it.
@@ -37,6 +39,9 @@ var _invited_to := ""
 
 func _ready() -> void:
 	if _follow_invite():
+		return
+	if CupLink.open_cup_of_mine() and OnlineLink.is_possible():
+		_enter_online_cup()
 		return
 	# The phone may have closed the game while the player sent a room's code.
 	var room := OnlineLink.open_room_of_mine()
@@ -57,9 +62,12 @@ func _follow_invite() -> bool:
 			code = Invite.code_in(word)
 	if code == "" or not OnlineLink.is_possible() or OnlineLink.open_room_of_mine().get("code") == code:
 		return false
-	if _screen is FightScreen and (_screen as FightScreen).lockstep:
+	if _cup or _screen is FightScreen and (_screen as FightScreen).lockstep:
 		return false # In the middle of something with somebody else.
 	_hang_up()
+	if code.begins_with("c"):
+		_enter_online_cup(code.trim_prefix("c"))
+		return true
 	_invited_to = code
 	_pick_pets(PetSelect.Mode.ONLINE)
 	return true
@@ -92,6 +100,10 @@ func _notification(what: int) -> void:
 func show_start(opens_cups := false) -> void:
 	_invited_to = ""
 	_hang_up()
+	if _cup:
+		_cup.leave()
+		_cup = null
+	Backup.keep_up(self)
 	var screen := StartScreen.new()
 	screen.pets = _playable()
 	screen.opens_cups = opens_cups
@@ -100,13 +112,35 @@ func show_start(opens_cups := false) -> void:
 	screen.single_chosen.connect(_pick_pets.bind(PetSelect.Mode.SINGLE))
 	screen.duel_chosen.connect(_pick_pets.bind(PetSelect.Mode.DUEL))
 	screen.training_chosen.connect(_pick_pets.bind(PetSelect.Mode.TRAINING))
-	screen.friends_chosen.connect(_welcome.bind(_show_bracket))
+	screen.friends_chosen.connect(_welcome.bind(_choose_cup))
 	screen.online_chosen.connect(_pick_pets.bind(PetSelect.Mode.ONLINE))
 	screen.rush_chosen.connect(_pick_pets.bind(PetSelect.Mode.RUSH))
 	screen.daily_chosen.connect(_show_daily)
 	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
+	screen.backup_wanted.connect(_show_backup)
+	screen.first_lesson_wanted.connect(_teach)
 	_show(screen)
 	Sound.play_music("start")
+
+
+func _show_backup() -> void:
+	var screen := BackupScreen.new()
+	screen.back_wanted.connect(show_start)
+	_show(screen)
+
+
+## The first lessons, and then an easy fight.
+func _teach() -> void:
+	var screen := FightScreen.new()
+	screen.left = PETS[0]
+	screen.right = PETS[1]
+	screen.place = Location.YARD
+	screen.computer_level = 0.0
+	screen.is_practice = true
+	screen.is_first_time = true
+	screen.menu_wanted.connect(show_start)
+	screen.first_fight_wanted.connect(_start.bind(PETS[0], PETS[1], 0, Location.home(PETS[0])))
+	_show(screen)
 
 
 ## The first time, a cup opens with its story.
@@ -294,18 +328,26 @@ func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 	screen.looks = _link.looks
 	if _screen is FightScreen and (_screen as FightScreen).lockstep == null:
 		Sound.play(preload("res://sounds/bell.wav"), 1.2)
-		screen.note = "Rival found: %s!" % _link.their_name
+		screen.note = tr("Rival found: %s!") % _link.their_name
 	screen.players = [Rivals.my_name(), _link.their_name]
 	if _link.side == 1:
 		screen.players.reverse()
 	var id := _link.their_id
 	var who := _link.their_name
+	screen.is_cup_fight = _link.is_cup
 	screen.settled.connect(func(has_won: bool) -> void:
 		Rivals.count(id, who, has_won)
 		if id:
-			screen.standing = "You against %s: %s" % [who, Rivals.in_words(Rivals.against(id))])
+			screen.standing = tr("You against %s: %s") % [who, Rivals.in_words(Rivals.against(id))])
 	_reward(screen, _link.side)
 	screen.menu_wanted.connect(show_start)
+	if _link.is_cup:
+		var fight := _cup.my_fight()
+		var side := _link.side
+		screen.settled.connect(func(has_won: bool) -> void:
+			if _cup and fight:
+				_cup.report(fight.round, fight.at, side if has_won else 1 - side))
+		screen.climb_wanted.connect(_show_online_cup)
 	screen.rematch_wanted.connect(_link.ask_again)
 	screen.other_pet_wanted.connect(_change_pet.bind(screen))
 	_show(screen)
@@ -315,21 +357,33 @@ func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 ## Picks another pet for a rematch, on top of the fight that has just ended.
 func _change_pet(screen: FightScreen) -> void:
 	screen.show_result(false)
+	var picker := _pick_on_top(screen, _link.pet, "Rematch!", func(pet: PetData) -> void:
+		_link.pet = pet.name
+		_link.look = Wardrobe.look_of(pet.name)
+		screen.show_result(true)
+		screen.ask_for_rematch())
+	picker.back_wanted.connect(screen.show_result.bind(true))
+	# The rival may leave, or be quicker.
+	_link.lost.connect(picker.leave)
+	_link.rematch_asked.connect(picker.show_rival_ready)
+	if _link.is_rival_ready():
+		picker.show_rival_ready()
+
+
+## The page with all pets, on top of a screen that stays where it is.
+func _pick_on_top(screen: Node, current: String, go_text: String, then: Callable) -> PetSelect:
 	var picker := PetSelect.new()
 	_picker = picker
 	picker.mode = PetSelect.Mode.ONLINE
-	picker.go_text = "Rematch!"
+	picker.go_text = go_text
 	picker.pets = PETS
 	picker.hidden = HIDDEN
 	picker.boss = BANDIT
 	picker.layer = 5
 	for i in PETS.size() + HIDDEN.size():
-		if (PETS + HIDDEN)[i].name == _link.pet:
+		if (PETS + HIDDEN)[i].name == current:
 			PetSelect.chosen[0] = i
-	var close := func() -> void:
-		picker.queue_free()
-		screen.show_result(true)
-	picker.back_wanted.connect(close)
+	picker.back_wanted.connect(picker.queue_free)
 	picker.dress_wanted.connect(func(pet: PetData) -> void:
 		var dressing := DressScreen.new()
 		dressing.pet = pet
@@ -340,16 +394,120 @@ func _change_pet(screen: FightScreen) -> void:
 			picker.refresh())
 		picker.add_child(dressing))
 	picker.picked.connect(func(pet: PetData, _right: PetData, _level: int) -> void:
-		_link.pet = pet.name
-		_link.look = Wardrobe.look_of(pet.name)
-		close.call()
-		screen.ask_for_rematch())
+		picker.queue_free()
+		then.call(pet))
 	screen.add_child(picker)
-	# The rival may leave, or be quicker.
-	_link.lost.connect(picker.leave)
-	_link.rematch_asked.connect(picker.show_rival_ready)
-	if _link.is_rival_ready():
-		picker.show_rival_ready()
+	return picker
+
+
+## A Friends cup takes place on one device or on many.
+func _choose_cup() -> void:
+	if not OnlineLink.is_possible():
+		_show_bracket()
+		return
+	var screen := OnlineScreen.new()
+	screen.is_for_cup = true
+	screen.back_wanted.connect(show_start)
+	screen.one_device_wanted.connect(_show_bracket)
+	screen.cup_wanted.connect(func(code: String) -> void: _enter_online_cup(code, true))
+	_show(screen)
+
+
+## Joins the cup with this code, or opens one. Without either, goes back to
+## the cup that this player is still in.
+func _enter_online_cup(code := "", is_new := false) -> void:
+	if Rivals.my_name() == "":
+		_ask_name(_enter_online_cup.bind(code, is_new), show_start)
+		return
+	_cup = CupLink.new()
+	add_child(_cup)
+	var mine := CupLink.open_cup_of_mine()
+	var pet: PetData = _playable()[0]
+	for other in _playable():
+		if other.name == mine.get("pet") or not mine and PetSelect.chosen[0] >= 0 and other == (PETS + HIDDEN)[PetSelect.chosen[0]]:
+			pet = other
+	_cup.pet = pet.name
+	_cup.look = Wardrobe.look_of(pet.name)
+	if code:
+		_cup.join(code)
+	elif is_new:
+		_cup.open()
+	else:
+		_cup.come_back()
+	_show_online_cup()
+	Sound.play_music("ladder")
+
+
+func _show_online_cup() -> void:
+	_hang_up()
+	var screen := CupScreen.new()
+	screen.link = _cup
+	screen.pets = _playable()
+	screen.all_pets = PETS + HIDDEN
+	screen.leave_wanted.connect(show_start)
+	screen.my_fight_wanted.connect(_start_cup_fight)
+	screen.pet_wanted.connect(func() -> void:
+		_pick_on_top(screen, _cup.pet, "Take this one", func(pet: PetData) -> void:
+			_cup.pet = pet.name
+			_cup.look = Wardrobe.look_of(pet.name)
+			_cup.introduce()))
+	if not _cup.changed.is_connected(_check_cup_call):
+		_cup.changed.connect(_check_cup_call)
+	_show(screen)
+
+
+## The rival may have given up while this player was waiting for them.
+func _check_cup_call() -> void:
+	var screen := _screen as CupScreen
+	if screen and screen.is_calling and _link and _link.get_meta("room", "") != _cup.my_fight().get("room", ""):
+		_hang_up()
+		screen.is_calling = false
+		screen.refresh()
+
+
+func _start_cup_fight(fight: Dictionary) -> void:
+	if fight.room:
+		_call_cup_rival(fight)
+		return
+	var pet: PetData
+	var rival: PetData
+	for other in PETS + HIDDEN:
+		pet = other if other.name == _cup.pet else pet
+		rival = other if other.name == fight.rival.pet else rival
+	if rival == null:
+		rival = PETS[0]
+	var screen := FightScreen.new()
+	screen.left = _dressed(pet, rival)
+	screen.right = _dressed(rival, pet)
+	screen.looks = [_cup.look, Vector2i.ZERO]
+	screen.place = Location.home(rival)
+	screen.computer_level = float(_cup.cup.level)
+	screen.is_cup_fight = true
+	screen.next_button = "Back to the cup"
+	screen.match_won.connect(func(winner: int) -> void:
+		_cup.report(fight.round, fight.at, fight.side if winner == 0 else 1 - fight.side))
+	_reward(screen)
+	screen.climb_wanted.connect(_show_online_cup)
+	screen.menu_wanted.connect(show_start)
+	_show(screen)
+
+
+## Both players go to the room that the server has set aside for them.
+func _call_cup_rival(fight: Dictionary) -> void:
+	_hang_up()
+	_link = OnlineLink.new()
+	_link.pet = _cup.pet
+	_link.look = _cup.look
+	_link.set_meta("room", fight.room)
+	add_child(_link)
+	_link.match_ready.connect(_start_online)
+	var link := _link
+	_link.lost.connect(func(_reason: String) -> void:
+		# Try again, unless the fight had begun or the cup has gone on without it.
+		await get_tree().create_timer(2.0).timeout
+		if is_instance_valid(link) and link == _link and _screen is CupScreen and _cup and _cup.my_fight().get("room") == fight.room:
+			_call_cup_rival(fight))
+	_link.enter_room(fight.room, fight.side == 0, _cup.me)
 
 
 func _hang_up() -> void:
@@ -363,7 +521,7 @@ func _climb(pet: PetData, cup: Ladder.Cup, difficulty: int) -> void:
 	var ladder := Ladder.new(pet, PETS, BANDIT, cup, HIDDEN)
 	ladder.load_progress()
 	ladder.difficulty = difficulty
-	if ladder.step == 0 and _tell_story(ladder, "story_start", "%s's story", "Climb!", _show_ladder.bind(ladder)):
+	if ladder.step == 0 and _tell_story(ladder, "story_start", tr("%s's story"), "Climb!", _show_ladder.bind(ladder)):
 		return
 	_show_ladder(ladder)
 
@@ -390,7 +548,7 @@ func _show_ladder(ladder: Ladder, just_won := false) -> void:
 	if ladder.is_finished() and _newcomers():
 		_welcome(_show_ladder.bind(ladder))
 		return
-	if ladder.is_final() and _tell_story(ladder, "story_middle", "%s, one fight to go", "To the last one!", _show_ladder.bind(ladder, just_won)):
+	if ladder.is_final() and _tell_story(ladder, "story_middle", tr("%s, one fight to go"), "To the last one!", _show_ladder.bind(ladder, just_won)):
 		return
 	var screen := LadderScreen.new()
 	screen.ladder = ladder
@@ -490,11 +648,11 @@ func _start_rush(rush: Rush) -> void:
 	screen.rounds_to_win = 1
 	screen.life_left = rush.life
 	screen.music = "boss"
-	screen.opening = "%d of %d: %s" % [rush.step + 1, Rush.FIGHTS, rival.name]
+	screen.opening = tr("%d of %d: %s") % [rush.step + 1, Rush.FIGHTS, rival.name]
 	screen.next_button = "Finish" if rush.is_final() else "Next one!"
 	screen.end_titles = [
-		"%s beat them all!" % rush.pet.name if rush.is_final() else "%s is out! %d to go" % [rival.name, Rush.FIGHTS - rush.step - 1],
-		"%s ends the rush. You beat %d." % [rival.name, rush.step],
+		tr("%s beat them all!") % rush.pet.name if rush.is_final() else tr("%s is out! %d to go") % [rival.name, Rush.FIGHTS - rush.step - 1],
+		tr("%s ends the rush. You beat %d.") % [rival.name, rush.step],
 	]
 	_reward(screen, 0, func() -> void: rush.win(screen.fight.pets[0].life / screen.left.life))
 	screen.climb_wanted.connect(func() -> void:
@@ -527,7 +685,7 @@ func _start_daily(daily: Daily) -> void:
 	screen.has_introductions = false
 	screen.opening = Twist.TITLES[daily.twist]
 	screen.next_button = "Go on"
-	screen.end_titles = ["Challenge won!", "%s wins this one." % daily.rival.name]
+	screen.end_titles = ["Challenge won!", tr("%s wins this one.") % daily.rival.name]
 	_reward(screen, 0, Daily.win)
 	screen.climb_wanted.connect(_show_daily)
 	screen.rematch_wanted.connect(_start_daily.bind(daily))

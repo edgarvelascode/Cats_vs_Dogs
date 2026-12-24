@@ -23,6 +23,11 @@ signal lost(reason: String)
 
 const SERVER_SETTING := "online/server"
 const PINGS := 6
+## Seconds between two checks of the connection during a fight.
+const BEAT := 2.0
+## Up to how many milliseconds, there and back, it counts as good and as fair.
+const GOOD_LAG := 130.0
+const FAIR_LAG := 260.0
 ## Seconds without a word from the server or the other player.
 const PATIENCE := 12.0
 ## How long the server keeps a place free for a player whose connection broke.
@@ -35,6 +40,8 @@ const ROOM_SECONDS := 3600.0
 const ROOM_FILE := "user://room.cfg"
 ## A gap this long between two frames means that the player was in another app.
 const NAP := 3.0
+## A sign of life, which the server sends right back.
+const ALIVE := "\"alive\""
 const REASONS := {
 	"no_room": "There is no room with that code.",
 	"full": "That room is already full.",
@@ -42,6 +49,7 @@ const REASONS := {
 	"left": "The other player left.",
 	"away": "You were away for too long, so this fight is over.",
 	"timeout": "Nobody came, so the room was closed.",
+	"banned": "You can't play online for now, because other players reported you.",
 }
 
 ## Which pet is played on this device, 0 or 1.
@@ -54,8 +62,14 @@ var looks: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 ## What the other player goes by, and what tells them from others of that name.
 var their_name := ""
 var their_id := ""
+## A fight in an online Friends cup. Its players wait for each other for as
+## long as it takes.
+var is_cup := false
 ## Whether the yard joins in. Only when both players like that.
 var surprises := false
+## Milliseconds to the other player and back, or to the server while waiting.
+## -1 before anybody knows.
+var lag := -1.0
 ## What is wrong with the connection right now, in plain words, or nothing.
 var trouble := ""
 
@@ -79,6 +93,8 @@ var _key := ""
 ## Seconds since the connection broke, or -1.
 var _away_for := -1.0
 var _alive_in := SIGN_OF_LIFE
+var _alive_at := 0
+var _beat_in := BEAT
 ## Shows the server that it is the same player who comes back to a room.
 var _me := ""
 var _last_frame := 0.0
@@ -129,6 +145,14 @@ func join_room(code: String) -> void:
 	_code = code
 	_me = Crypto.new().generate_random_bytes(16).hex_encode()
 	_call("join/" + code)
+
+
+## Goes to the room that was set aside for a fight in a cup.
+func enter_room(code: String, is_host: bool, me: String) -> void:
+	is_cup = true
+	_code = code
+	_me = me
+	_call(("host/" if is_host else "join/") + code)
 
 
 func find_rival() -> void:
@@ -182,7 +206,10 @@ func _call(path: String) -> void:
 	_socket = WebSocketPeer.new()
 	var version := str(ProjectSettings.get_setting("application/config/version"))
 	var address := "%s/%s?v=%s&by=%s&back=1" % [server(), path, version, "touch" if Controls.is_touching else "keys"]
-	if _me and _code.is_valid_int():
+	address += "&who=" + Rivals.my_id()
+	if path == "find" and Rivals.blocked():
+		address += "&no=" + ",".join(Rivals.blocked().slice(-40))
+	if _me and (_code.is_valid_int() or is_cup):
 		address += "&me=" + _me
 	if _away_for >= 0.0:
 		address += "&side=%d&key=%s" % [side, _key]
@@ -216,7 +243,12 @@ func _process(delta: float) -> void:
 	if _alive_in < 0.0 and not _is_matched:
 		_alive_in = SIGN_OF_LIFE
 		if _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
-			_socket.send_text("\"alive\"")
+			_alive_at = Time.get_ticks_msec()
+			_socket.send_text(ALIVE)
+	_beat_in -= delta
+	if _is_playing and _beat_in < 0.0:
+		_beat_in = BEAT
+		_tell({ "t": "beat", "at": Time.get_ticks_msec() })
 	_socket.poll()
 	var socket := _socket
 	while socket == _socket and not _is_done and socket.get_available_packet_count() > 0:
@@ -249,7 +281,24 @@ func _process(delta: float) -> void:
 			_give_up("The other player doesn't answer.")
 
 
+## 0 for none, 1 for slow, 2 for fair and 3 for good. -1 before anybody knows.
+func quality() -> int:
+	if trouble or _is_playing and _silence > BEAT * 2.0:
+		return 0
+	if lag < 0.0:
+		return -1
+	return 3 if lag < GOOD_LAG else 2 if lag < FAIR_LAG else 1
+
+
+func _notice_lag(sent_at: int) -> void:
+	var now := float(Time.get_ticks_msec() - sent_at)
+	lag = now if lag < 0.0 else lerpf(lag, now, 0.4)
+
+
 func _read(text: String) -> void:
+	if text == ALIVE:
+		_notice_lag(_alive_at)
+		return
 	var said: Variant = JSON.parse_string(text)
 	if said is not Dictionary:
 		return
@@ -257,6 +306,7 @@ func _read(text: String) -> void:
 		"waiting":
 			_has_waited = true
 			trouble = ""
+			_alive_in = 0.3
 			if _path == "find":
 				searching.emit()
 			elif _code.is_valid_int():
@@ -291,20 +341,25 @@ func _read(text: String) -> void:
 			line_back.emit()
 			if _wants_again[side]:
 				_tell_again()
-		"taken", "no_room", "full", "version", "left", "timeout":
+		"taken", "no_room", "full", "version", "left", "timeout", "banned":
 			_turned_away(said.s)
 	match said.get("t", ""):
 		"hello":
 			_meet(said)
-			their_name = Rivals.clean(str(said.get("name", "")))
-			if their_name == "":
-				their_name = "Rival"
+			their_name = Rivals.shown(str(said.get("name", "")))
 			their_id = str(said.get("id", ""))
 			if not their_id.is_valid_hex_number() or their_id.length() != 16:
 				their_id = ""
+			if Rivals.is_blocked(their_id) and not is_cup:
+				_give_up("You have blocked this player.")
+				return
 			_they_like_surprises = said.get("yard") == true
 			if side == 0:
 				_ping()
+		"beat":
+			_tell({ "t": "echo", "at": said.get("at", 0) })
+		"echo":
+			_notice_lag(int(said.get("at", 0)))
 		"ping":
 			_tell({ "t": "pong" })
 		"pong" when side == 0 and _pings.size() < PINGS:
@@ -336,8 +391,11 @@ func _meet(said: Dictionary) -> void:
 func _turned_away(reason: String) -> void:
 	if _away_for >= 0.0:
 		_give_up(REASONS.away if reason == "no_room" else "The connection was lost.")
-	elif reason == "taken":
+	elif reason == "taken" and not is_cup:
 		open_room()
+	elif reason == "no_room" and is_cup:
+		_socket = null
+		_retry_in = 1.5
 	elif reason == "no_room" and _code.begins_with("m") and _tries < 12:
 		# The other one was sent to the same room and will be there soon.
 		_tries += 1
@@ -349,7 +407,7 @@ func _turned_away(reason: String) -> void:
 
 ## Whether the server has this player on its list, and nobody to fight yet.
 func _is_waiting() -> bool:
-	return _has_waited and not _is_matched and not _path.contains("/m")
+	return _has_waited and not _is_matched and (is_cup or not _path.contains("/m"))
 
 
 ## Calls again and takes the same place. A room keeps its code.
@@ -373,6 +431,8 @@ func _remember_room() -> void:
 
 
 func _forget_room() -> void:
+	if is_cup:
+		return # Not one of those.
 	DirAccess.remove_absolute(ROOM_FILE)
 
 
@@ -393,6 +453,7 @@ func _ping() -> void:
 func _propose() -> void:
 	_pings.sort()
 	var there_and_back := _pings[_pings.size() - 2]
+	lag = there_and_back
 	var delay := clampi(ceili(there_and_back / 2.0 / 16.7) + 2, 3, 14)
 	var seed_value := randi() % 1000000
 	_tell({ "t": "start", "seed": seed_value, "delay": delay })
@@ -401,6 +462,7 @@ func _propose() -> void:
 
 func _start(seed_value: int, delay: int) -> void:
 	_is_playing = true
+	_beat_in = 0.2
 	_wants_again = [false, false]
 	var names: Array[String] = [pet, _their_pet]
 	looks = [look, _their_look]

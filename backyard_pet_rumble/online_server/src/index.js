@@ -11,13 +11,24 @@
 //   /join/12345?v=1.4.0&me=...          joins it
 //   /back/12345?v=1.4.0&side=0&key=...  comes back after a broken connection
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
-//   /i/12345                            an invitation, as a page for people
+//   /cup/12345                          a Friends cup, see cup.js
+//   /i/12345, /i/c12345                 an invitation, as a page for people
 //   /get                                a page to download the Android app
+//   /backup, /report, /reports          see backup.js and reports.js
+//
+// "who" is the random id of the player's game, and "no" are the ids that the
+// player has blocked.
 //
 // What the server says is JSON with an "s". Everything else comes from the
 // other player.
 
 import { DurableObject } from "cloudflare:workers";
+import { Backup, backup } from "./backup.js";
+import { Cup } from "./cup.js";
+import { Reports, isBanned, report, reports } from "./reports.js";
+import { ALIVE, isId, refuse, say } from "./talk.js";
+
+export { Backup, Cup, Reports };
 
 const MAX_MESSAGE = 1024;
 const MAX_MESSAGES_A_SECOND = 150;
@@ -28,27 +39,10 @@ const MATCH_MINUTES = 60;
 const HOLD_SECONDS = 25;
 // How long to hold out for a rival who plays with the same kind of controls.
 const PICKY_SECONDS = 8;
-// Sent by a waiting game now and then, and answered without waking anybody.
-const ALIVE = '"alive"';
+// How many blocked players somebody can bring along.
+const MOST_BLOCKED = 40;
 // The answer to a "knock". A phone that is doing something else doesn't give it.
 const HERE = '"here"';
-
-const say = (socket, message) => {
-	try {
-		socket.send(JSON.stringify(message));
-	} catch {
-		// Already gone.
-	}
-};
-
-// A refusal has to travel over a socket, or the game couldn't read it.
-const refuse = (reason) => {
-	const { 0: client, 1: server } = new WebSocketPair();
-	server.accept();
-	say(server, { s: reason });
-	server.close(1000, reason);
-	return new Response(null, { status: 101, webSocket: client });
-};
 
 export class Room extends DurableObject {
 	constructor(ctx, env) {
@@ -261,7 +255,10 @@ export class Lobby extends DurableObject {
 		const params = new URL(request.url).searchParams;
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
-		server.serializeAttachment({ version: params.get("v"), by: params.get("by"), since: Date.now() });
+		const blocked = (params.get("no") ?? "").split(",").filter(isId).slice(0, MOST_BLOCKED);
+		server.serializeAttachment({
+			version: params.get("v"), by: params.get("by"), who: params.get("who")?.slice(0, 16), blocked, since: Date.now(),
+		});
 		say(server, { s: "waiting" });
 		await this.pairUp();
 		return new Response(null, { status: 101, webSocket: client });
@@ -283,7 +280,10 @@ export class Lobby extends DurableObject {
 		let isWorthAnotherLook = false;
 		while (waiting.length > 0) {
 			const first = waiting.shift();
-			const others = waiting.filter((player) => player.version === first.version);
+			const others = waiting.filter(
+				(player) =>
+					player.version === first.version && !player.blocked?.includes(first.who) && !first.blocked?.includes(player.who),
+			);
 			const alike = others.find((player) => player.by === first.by || !player.by || !first.by);
 			const rival = alike ?? (isPatient(first) ? undefined : others[0]);
 			if (!rival) {
@@ -351,16 +351,21 @@ ${body}
 `;
 
 // Shows when the game isn't installed, or when the phone asks the browser first.
-const invitation = (code, hasApp) =>
-	page(
-		"Fight me in Backyard Pet Rumble!",
-		`Join my room: ${code}`,
-		`<h1>A friend wants to fight you!</h1>
+// Codes for a Friends cup start with a "c".
+const invitation = (code, hasApp) => {
+	const isCup = code.startsWith("c");
+	const digits = code.replace("c", "");
+	return page(
+		isCup ? "Join my cup in Backyard Pet Rumble!" : "Fight me in Backyard Pet Rumble!",
+		`${isCup ? "Join my cup" : "Join my room"}: ${digits}`,
+		`<h1>${isCup ? "You're invited to a Friends cup!" : "A friend wants to fight you!"}</h1>
 <a href="intent://join/${code}#Intent;scheme=petrumble;package=${APP};end">Open the game</a>
-<p class="code">${code}</p>
-<p>If the button does nothing, open Backyard Pet Rumble, pick Online, then Join a room, and type in this code.</p>
+<p class="code">${digits}</p>
+<p>If the button does nothing, open Backyard Pet Rumble, pick ${isCup ? "Friends cup, then Join a cup," : "Online, then Join a room,"} and type in this code.</p>
+<p lang="es"><small>Si el botón no hace nada, abre Backyard Pet Rumble, elige ${isCup ? "Copa de amigos, luego Unirse a una copa," : "En línea, luego Unirse a una sala,"} y escribe este código.</small></p>
 ${hasApp ? '<p>Don\'t have the game yet?</p>\n<a class="second" href="/get">Get it for Android</a>' : "<p>Don't have the game yet? Ask your friend to send it to you.</p>"}`,
 	);
+};
 
 const download = (size) =>
 	page(
@@ -374,7 +379,8 @@ const download = (size) =>
 <li>If your phone asks, allow your browser to install apps. It asks because this version isn't in the Play Store yet.</li>
 <li>Tap Install, and have fun!</li>
 </ol>
-<p>Already have it? Installing it again gets you the newest version, and you keep your wins.</p>`,
+<p>Already have it? Installing it again gets you the newest version, and you keep your wins.</p>
+<p lang="es"><small>Es una versión de prueba gratis para Android. Descárgala, abre el archivo y toca Instalar. Si ya la tienes, conservas tus victorias.</small></p>`,
 	);
 
 const FILE = "BackyardPetRumble.apk";
@@ -414,7 +420,10 @@ export default {
 		const version = url.searchParams.get("v") ?? "";
 		const [, what, code = ""] = url.pathname.split("/");
 		if (url.pathname === "/.well-known/assetlinks.json") return Response.json(VOUCH);
-		if (what === "i" && /^\d{5}$/.test(code)) return html(invitation(code, await getParts(env, url)));
+		if (what === "i" && /^c?\d{5}$/.test(code)) return html(invitation(code, await getParts(env, url)));
+		if (what === "backup") return backup(request, env);
+		if (what === "report") return report(request, env);
+		if (what === "reports") return reports(request, env);
 		if (what === "get" || what === FILE) {
 			const app = await getParts(env, url);
 			if (!app) return new Response("Not found", { status: 404 });
@@ -424,6 +433,9 @@ export default {
 			return new Response("Backyard Pet Rumble is ready for online fights.\n");
 		}
 		if (!/^[\w.]{1,16}$/.test(version)) return new Response("Which version?", { status: 400 });
+		// Somebody in the middle of a match may finish it.
+		if (what !== "back" && (await isBanned(env, url.searchParams.get("who")))) return refuse("banned");
+		if (what === "cup" && /^\d{5}$/.test(code)) return env.CUPS.get(env.CUPS.idFromName(code)).fetch(request);
 		if (what === "find") return env.LOBBY.get(env.LOBBY.idFromName("everybody")).fetch(request);
 		if (["host", "join", "back"].includes(what) && /^(\d{5}|m[0-9a-f]{16})$/.test(code)) {
 			return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);

@@ -38,10 +38,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for i in 2:
-		_lines[i] = line_for(pets[i], pets[1 - i])
-	# Bandit's description says what was stolen, and from whom.
-	if pets[1].name == "Bandit" and pets[1].about.begins_with("Stole"):
-		_lines[1] = pets[1].about.replace("Stole", "Guess what I found? I stole").replace("from", "from poor old").trim_suffix("!") + ". Finders keepers!"
+		_lines[i] = tr(line_for(pets[i], pets[1 - i]))
+	if pets[1].robbed:
+		_lines[1] = tr("Guess what I found? I stole %s from poor old %s. Finders keepers!") % [tr(pets[1].special_1.title), pets[1].robbed]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -123,9 +122,9 @@ func _draw_close_up(side: int) -> void:
 	var words_x := 590.0 if side == 0 else size.x - 590.0 - 610.0
 	var slide := (1.0 - _arrive((_age - 0.12) / 0.45)) * 700.0 * way
 	_words(Vector2(words_x + slide, middle - 118), pet.name, 92, Style.SUN, 22)
-	_words(Vector2(words_x + slide, middle - 68), "%s, the %s" % [pet.nickname, pet.species.to_lower()], 32, Color.WHITE, 12)
+	_words(Vector2(words_x + slide, middle - 68), tr("%s, the %s") % [tr(pet.nickname), tr(pet.species).to_lower()], 32, Color.WHITE, 12)
 	if players:
-		_words(Vector2(words_x + slide, middle + 172), "Played by %s" % players[side], 40, Style.SUN, 14)
+		_words(Vector2(words_x + slide, middle + 172), tr("Played by %s") % players[side], 40, Style.SUN, 14)
 
 	if _age > 0.35:
 		var pop := _arrive((_age - 0.35) / 0.25)
@@ -140,7 +139,7 @@ func _draw_close_up(side: int) -> void:
 		if shown > 0:
 			draw_multiline_string(get_theme_default_font(), Vector2(words_x + 28, middle + 12),
 				_wrapped(_lines[side], shown), HORIZONTAL_ALIGNMENT_LEFT, 560, 30, -1, Style.INK)
-	_words(Vector2(size.x / 2.0 - 90, size.y - 26), "Press to skip", 22, Color(1, 1, 1, 0.75), 8)
+	_words(Vector2(size.x / 2.0 - 90, size.y - 26), tr("Press to skip"), 22, Color(1, 1, 1, 0.75), 8)
 
 
 ## Breaks lines before typing them out, so words don't jump to the next line.

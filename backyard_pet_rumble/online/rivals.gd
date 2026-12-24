@@ -10,7 +10,8 @@ const KEEP_DAYS := 30
 
 
 static func my_name(from := FILE) -> String:
-	return _open(from).get_value("me", "name", "")
+	var name: String = _open(from).get_value("me", "name", "")
+	return "" if Words.is_ugly(name) else name
 
 
 static func call_me(what: String, from := FILE) -> void:
@@ -24,7 +25,7 @@ static func call_me(what: String, from := FILE) -> void:
 ## Days until the username can be changed, or 0.
 static func days_to_keep(from := FILE) -> int:
 	var saved := _open(from)
-	if saved.get_value("me", "name", "") == "":
+	if my_name(from) == "":
 		return 0
 	var age: float = (Time.get_unix_time_from_system() - saved.get_value("me", "named_at", 0.0)) / 86400.0
 	return clampi(ceili(KEEP_DAYS - age), 0, KEEP_DAYS)
@@ -45,6 +46,30 @@ static func my_id(from := FILE) -> String:
 static func clean(what: String) -> String:
 	var fine := RegEx.create_from_string("[^\\p{Latin}0-9 _.'-]").sub(what, "", true)
 	return " ".join(fine.split(" ", false)).left(LONGEST_NAME).strip_edges()
+
+
+## A name from the other side, made fit to show.
+static func shown(what: String) -> String:
+	var name := clean(what)
+	return Style.say("Rival") if name == "" or Words.is_ugly(name) else name
+
+
+static func is_blocked(id: String, from := FILE) -> bool:
+	return id != "" and _open(from).has_section_key("blocked", id)
+
+
+static func block(id: String, who: String, on := true, from := FILE) -> void:
+	var saved := _open(from)
+	if on:
+		saved.set_value("blocked", id, who)
+	elif saved.has_section_key("blocked", id):
+		saved.erase_section_key("blocked", id)
+	saved.save(from)
+
+
+static func blocked(from := FILE) -> PackedStringArray:
+	var saved := _open(from)
+	return saved.get_section_keys("blocked") if saved.has_section("blocked") else PackedStringArray()
 
 
 static func count(id: String, who: String, has_won: bool, from := FILE) -> void:
@@ -81,13 +106,13 @@ static func everybody(from := FILE) -> Array[Dictionary]:
 	var saved := _open(from)
 	if saved.has_section("rivals"):
 		for id in saved.get_section_keys("rivals"):
-			result.append(saved.get_value("rivals", id))
+			result.append(saved.get_value("rivals", id).merged({ "id": id }))
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.last > b.last)
 	return result
 
 
 static func in_words(score: Vector2i) -> String:
-	return "%d %s, %d %s" % [score.x, "win" if score.x == 1 else "wins", score.y, "loss" if score.y == 1 else "losses"]
+	return Style.say("1 win" if score.x == 1 else "%d wins").replace("%d", str(score.x)) + ", " + Style.say("1 loss" if score.y == 1 else "%d losses").replace("%d", str(score.y))
 
 
 static func _open(from: String) -> ConfigFile:

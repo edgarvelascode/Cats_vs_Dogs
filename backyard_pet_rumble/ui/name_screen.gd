@@ -9,6 +9,8 @@ const SURE := "Sure? Keep it"
 
 var _field: LineEdit
 var _go: Button
+var _note: Label
+var _about := ""
 
 
 func _ready() -> void:
@@ -31,13 +33,7 @@ func _ready() -> void:
 	_field.placeholder_text = "Username"
 	_field.text = Rivals.my_name()
 	_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_field.add_theme_font_size_override("font_size", 44)
-	_field.add_theme_color_override("font_color", Style.INK)
-	_field.add_theme_color_override("font_placeholder_color", Color(Style.INK, 0.4))
-	_field.add_theme_color_override("caret_color", Style.HEAVY)
-	_field.add_theme_color_override("font_uneditable_color", Style.INK)
-	for state in ["normal", "focus", "read_only"]:
-		_field.add_theme_stylebox_override(state, Style.box(Style.PAPER))
+	Style.dress_field(_field)
 	_field.text_changed.connect(func(_text: String) -> void: _check())
 	_field.editable = Rivals.days_to_keep() == 0
 	_field.text_submitted.connect(func(_text: String) -> void: _finish())
@@ -49,11 +45,12 @@ func _ready() -> void:
 	var back := Style.button("Back" if Rivals.my_name() else "Later", Style.PAPER, 28)
 	back.pressed.connect(back_wanted.emit)
 	row.add_child(back)
-	var note := "Everybody you fight online can see it, so better not use your full name.\nYou can change it once every %d days." % Rivals.KEEP_DAYS
+	_about = tr("Everybody you fight online can see it, so better not use your full name.\nYou can change it once every %d days.") % Rivals.KEEP_DAYS
 	var days := Rivals.days_to_keep()
 	if days:
-		note = "You can change it again in %d %s." % [days, "day" if days == 1 else "days"]
-	column.add_child(Style.label(note, 24, Style.PAPER, 12))
+		_about = tr("You can change it again tomorrow." if days == 1 else "You can change it again in %d days.").replace("%d", str(days))
+	_note = Style.label("", 26, Style.PAPER, 12)
+	column.add_child(_note)
 	_check()
 	if _field.editable:
 		_field.grab_focus.call_deferred()
@@ -73,12 +70,14 @@ func go_back() -> void:
 
 func _check() -> void:
 	_go.text = "That's me!"
-	_go.disabled = Rivals.clean(_field.text) == ""
+	var is_ugly := Words.is_ugly(_field.text)
+	_note.text = "Please pick a friendlier name." if is_ugly else _about
+	_go.disabled = is_ugly or Rivals.clean(_field.text) == ""
 	_go.modulate.a = 0.5 if _go.disabled else 1.0
 
 
 func _finish() -> void:
-	if _go.disabled or not _field.editable:
+	if _go.disabled or Words.is_ugly(Rivals.clean(_field.text)) or not _field.editable:
 		return
 	if Rivals.clean(_field.text) == Rivals.my_name():
 		back_wanted.emit()

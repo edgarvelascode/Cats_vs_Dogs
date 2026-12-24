@@ -11,6 +11,8 @@ signal other_pet_wanted
 signal settled(has_won: bool)
 ## The player beat a tournament rival and wants to climb on.
 signal climb_wanted
+## The first lessons are over, and the player wants a real fight.
+signal first_fight_wanted
 ## Sent as soon as the last round ends. The winner is 0 for the left pet.
 signal match_won(winner: int)
 
@@ -48,6 +50,10 @@ var watchers: Array[PetData] = []
 ## `computer_level` -1 and with `lockstep`.
 var players: Array[String] = ["Player 1", "Player 2"]
 var is_practice := false
+## Only the first few lessons, for somebody new.
+var is_first_time := false
+## An online fight that belongs to a cup. There is no rematch.
+var is_cup_fight := false
 ## Off for rematches: the pets have met.
 var has_introductions := true
 var music := ""
@@ -93,6 +99,7 @@ var _camera: Camera2D
 var _effects: Effects
 var _emotes: Emotes
 var _note: Label
+var _sign: ConnectionSign
 ## Holds a TouchControls for each person on this device.
 var _touches: Control
 var _pause_button: Button
@@ -217,8 +224,19 @@ func _ready() -> void:
 			_emotes.say(lockstep.side, index)
 			link.send_emote(index))
 		_overlay.add_child(_emotes)
+		_sign = ConnectionSign.new()
+		_sign.link = link
+		_sign.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_sign.offset_left = -112
+		_sign.offset_top = 116
+		_overlay.add_child(_sign)
 	if is_practice:
 		_practice = Practice.new()
+		_practice.is_first_time = is_first_time
+		_practice.finished.connect(func() -> void:
+			_is_over = true
+			_practice.visible = false
+			_show_panel("You're ready!", "My first fight", first_fight_wanted.emit, Style.label("There are more lessons and combos in Training.", 26)))
 		_practice.fight = fight
 		_practice.uses_touch = _uses_touch()
 		_overlay.add_child(_practice)
@@ -271,6 +289,8 @@ func _introduce() -> void:
 	if _emotes:
 		_emotes.visible = false
 	var talk := Introductions.new()
+	if _sign:
+		_sign.z_index = 1
 	talk.pets = [left, right]
 	if lockstep:
 		talk.players = players
@@ -364,7 +384,10 @@ func end_online(reason: String) -> void:
 	_banner.text = ""
 	if _panel:
 		_panel.queue_free()
-	_show_panel("Fight over", "Menu", menu_wanted.emit, Style.label(reason, 26), false)
+	if is_cup_fight:
+		_show_panel("Fight over", "Back to the cup", climb_wanted.emit, Style.label(reason, 26), false)
+	else:
+		_show_panel("Fight over", "Menu", menu_wanted.emit, Style.label(reason, 26), false)
 
 
 func _settle(has_won: bool) -> void:
@@ -375,7 +398,7 @@ func _settle(has_won: bool) -> void:
 
 func _on_rematch_asked() -> void:
 	if fight.phase == Fight.Phase.MATCH_OVER and _panel:
-		(_panel.find_child("Note", true, false) as Label).text = "%s wants a rematch!" % link.their_name
+		(_panel.find_child("Note", true, false) as Label).text = tr("%s wants a rematch!") % link.their_name
 
 
 ## Leaves the screen to whatever is shown on top of the fight.
@@ -389,7 +412,7 @@ func show_result(shown: bool) -> void:
 func ask_for_rematch() -> void:
 	var note := _panel.find_child("Note", true, false) as Label
 	if not link.is_rival_ready():
-		note.text = "Waiting for %s to say yes..." % link.their_name
+		note.text = tr("Waiting for %s to say yes...") % link.their_name
 	for which: String in ["Go", "Other"]:
 		(_panel.find_child(which, true, false) as Button).visible = false
 	rematch_wanted.emit()
@@ -587,7 +610,7 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 		"attack":
 			_play("whoosh.wav", randf_range(0.9, 1.15), -8.0)
 			if move == who.pet.big_move:
-				_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 0.9, move.title + "!")
+				_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 0.9, tr("%s!") % tr(move.title))
 			elif move not in [who.pet.quick, who.pet.heavy, who.pet.toss]:
 				_effects.add("words", feet + Vector2(0, -215), Color.WHITE, 1.0, 0.7, move.title)
 			if move != who.pet.quick:
@@ -713,7 +736,7 @@ func _dizzy_stars(loser: int) -> void:
 
 func _on_finisher_started(winner: int) -> void:
 	var pet := fight.pets[winner].pet
-	_banner.text = pet.finisher_title + "!"
+	_banner.text = tr("%s!") % tr(pet.finisher_title)
 	_show = FinisherShow.new()
 	add_child(_show)
 	_show.start(fight, _rigs)
@@ -741,12 +764,12 @@ func _on_round_started(number: int) -> void:
 		_play("bell.wav", 1.0, -6.0)
 		return
 	if ladder_fight and number == 1:
-		_banner.text = "Final fight" if is_ladder_final else "Fight %d" % ladder_fight
+		_banner.text = tr("Final fight") if is_ladder_final else tr("Fight %d") % ladder_fight
 		_play("bell.wav", 1.0, -6.0)
 		return
 	if is_practice:
 		return
-	_banner.text = "Last round" if fight.wins == ([1, 1] as Array[int]) else "Round %d" % number
+	_banner.text = "Last round" if fight.wins == ([1, 1] as Array[int]) else tr("Round %d") % number
 	_play("bell.wav", 1.0, -6.0)
 
 
@@ -756,9 +779,9 @@ func _on_round_ended(winner: int) -> void:
 		return
 	var loser := fight.pets[1 - winner]
 	if _show:
-		_banner.text = "%s wins!" % fight.pets[winner].pet.name
+		_banner.text = tr("%s wins!") % fight.pets[winner].pet.name
 	elif loser.life > 0.0:
-		_banner.text = "Time! %s wins" % fight.pets[winner].pet.name
+		_banner.text = tr("Time! %s wins") % fight.pets[winner].pet.name
 	else:
 		_banner.text = "Knockout!"
 		_shake = 22.0
@@ -772,21 +795,23 @@ func _on_match_ended(winner: int) -> void:
 	if _panel:
 		_panel.queue_free()
 	var pet := fight.pets[winner].pet
-	var words := Style.label("\"%s\"" % pet.win_line, 26, Style.SPECIAL)
-	if lockstep:
+	var words := Style.label("\"%s\"" % tr(pet.win_line), 26, Style.SPECIAL)
+	if is_cup_fight and lockstep:
+		_show_panel(tr("You win!") if winner == lockstep.side else tr("%s wins!") % link.their_name, "Back to the cup", climb_wanted.emit, words, false)
+	elif lockstep:
 		words.name = "Note"
-		_show_panel("You win!" if winner == lockstep.side else "%s wins!" % link.their_name, "Rematch with %s" % fight.pets[lockstep.side].pet.name, ask_for_rematch, words)
+		_show_panel("You win!" if winner == lockstep.side else tr("%s wins!") % link.their_name, tr("Rematch with %s") % fight.pets[lockstep.side].pet.name, ask_for_rematch, words)
 	elif end_titles:
 		var action := climb_wanted.emit if winner == 0 else rematch_wanted.emit
 		_show_panel(end_titles[winner], next_button if winner == 0 else "Try again", action, words)
 	elif next_button:
-		_show_panel("%s wins!" % pet.name, next_button, climb_wanted.emit, words, false)
+		_show_panel(tr("%s wins!") % pet.name, next_button, climb_wanted.emit, words, false)
 	elif ladder_fight == 0:
-		_show_panel("%s wins!" % pet.name, "Rematch", rematch_wanted.emit, words)
+		_show_panel(tr("%s wins!") % pet.name, "Rematch", rematch_wanted.emit, words)
 	elif winner == 0:
-		_show_panel("%s wins fight %d!" % [pet.name, ladder_fight], "Climb on", climb_wanted.emit, words)
+		_show_panel(tr("%s wins fight %d!") % [pet.name, ladder_fight], "Climb on", climb_wanted.emit, words)
 	else:
-		_show_panel("%s wins this one." % pet.name, "Try again", rematch_wanted.emit, words)
+		_show_panel(tr("%s wins this one.") % pet.name, "Try again", rematch_wanted.emit, words)
 	_panel.offset_bottom = -250 # Leave the winner in view.
 
 
@@ -839,7 +864,7 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	if standing:
 		column.add_child(Style.label(standing, 24))
 	if prizes and fight.phase == Fight.Phase.MATCH_OVER:
-		column.add_child(Style.label("New in the wardrobe: %s!" % ", ".join(prizes), 24, Style.HEAVY))
+		column.add_child(Style.label(tr("New in the wardrobe: %s!") % ", ".join(prizes), 24, Style.HEAVY))
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
@@ -848,7 +873,7 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	go.name = "Go"
 	go.pressed.connect(action)
 	buttons.add_child(go)
-	if lockstep and fight.phase == Fight.Phase.MATCH_OVER and not _is_over:
+	if lockstep and not is_cup_fight and fight.phase == Fight.Phase.MATCH_OVER and not _is_over:
 		var other := Style.button("Change pet", Style.SUN)
 		other.name = "Other"
 		other.pressed.connect(other_pet_wanted.emit)
@@ -861,35 +886,32 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 			_overlay.add_child(page))
 		buttons.add_child(settings)
 	if has_menu:
-		var menu := Style.button("Leave" if lockstep else "Menu", Style.SUN)
+		var menu := Style.button("Leave" if lockstep or is_cup_fight else "Menu", Style.SUN)
 		menu.pressed.connect(func() -> void:
 			if lockstep and not _is_over:
 				_settle(false) # Walking out is losing.
 			menu_wanted.emit())
 		buttons.add_child(menu)
+	if lockstep and link.their_id and (_is_over or fight.phase == Fight.Phase.MATCH_OVER):
+		var more := Style.button("Block or report", Style.PAPER, 22)
+		more.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		more.pressed.connect(func() -> void:
+			var page := RivalCard.new()
+			page.id = link.their_id
+			page.who = link.their_name
+			page.closed.connect(more.grab_focus)
+			_overlay.add_child(page))
+		column.add_child(more)
 	_overlay.add_child(_panel)
 	go.grab_focus()
 
 
 func _controls_help() -> Control:
-	var grid := GridContainer.new()
-	var by_touch := _uses_touch()
-	var two := _is_shared() and not by_touch
-	grid.columns = 3 if two else 2
-	grid.add_theme_constant_override("h_separation", 36)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var rows := {
-		"Move, tap twice to dash": ["left", "right"], "Hop": ["hop"], "Guard (hold)": ["guard"],
-		"Toss, up to 3": ["toss"], "Quick": ["quick"], "Heavy, breaks Guard": ["heavy"],
-	}
-	for pair in [["Special", "special"], ["Toward + Special", "special"], ["Big Move, full meter", "big_move"]]:
-		rows[pair[0]] = [pair[1]]
-	for what in rows:
-		var name_label := Style.label(what, 24)
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		grid.add_child(name_label)
-		for player in 2 if two else 1:
-			var names: Array = rows[what].map(func(control: String) -> String:
-				return TouchControls.HOW[control] if by_touch else Controls.key_name(player, control))
-			grid.add_child(Style.label("  ".join(names), 24, Style.SPECIAL))
-	return grid
+	var column := VBoxContainer.new()
+	var shown: Array[PetData] = [left, right]
+	if not _is_shared():
+		shown = [fight.pets[lockstep.side if lockstep else 0].pet]
+	column.add_child(MoveList.build(shown, _uses_touch()))
+	if lockstep and link.quality() >= 0:
+		column.add_child(Style.label(ConnectionSign.in_words(link), 24, Style.HEAVY))
+	return column

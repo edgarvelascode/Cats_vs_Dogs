@@ -98,7 +98,7 @@ func go_back() -> void:
 func _say(line: int) -> void:
 	_line = line
 	_age = 0.0
-	_words.text = lines[line]
+	_words.text = tr(lines[line])
 	_words.visible_characters = 0
 	_go.text = last_button if line == lines.size() - 1 else "Go on"
 	_go.reset_size()

@@ -50,4 +50,5 @@ static func text() -> String:
 	for id: String in HIDDEN_VOICES:
 		if Ladder.has_joined(id):
 			voices += HIDDEN_VOICES[id] + "\n"
-	return TEXT % voices
+	var rows := Array((TEXT % voices).split("\n"))
+	return "\n".join(rows.map(func(row: String) -> String: return Style.say(row) if row else ""))

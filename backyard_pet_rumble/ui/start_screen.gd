@@ -14,6 +14,9 @@ signal rush_chosen
 signal daily_chosen
 ## The player taps the username, or doesn't have one yet.
 signal name_wanted
+signal backup_wanted
+## Somebody new wants to learn the moves.
+signal first_lesson_wanted
 
 const CUP_PICTURES: Array[Texture2D] = [
 	preload("res://art/modes/tournament.png"), preload("res://art/modes/grand.png"),
@@ -83,6 +86,7 @@ func _ready() -> void:
 		_show_cups()
 	elif _has_started:
 		_show_modes()
+		_offer_lesson()
 	else:
 		_prompt = Style.label("Tap or press any key", 42, Style.PAPER, 16)
 		_prompt.position = Vector2(0, 580)
@@ -123,6 +127,43 @@ func _start() -> void:
 	_show_modes()
 	if Rivals.my_name() == "" and OnlineLink.is_possible():
 		name_wanted.emit()
+	else:
+		_offer_lesson()
+
+
+## Asks a new player once.
+func _offer_lesson() -> void:
+	if not Practice.is_offer_due():
+		return
+	Practice.remember("was_offered")
+	var shade := ColorRect.new()
+	shade.color = Color(Style.INK, 0.6)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.add_child(center)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 28, 7))
+	center.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 18)
+	card.add_child(column)
+	column.add_child(Style.label("New here?", 56, Style.HEAVY))
+	column.add_child(Style.label("Learn the most important moves in about a minute.", 28))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	column.add_child(row)
+	var yes := Style.button("Show me!", Style.HEAVY, 36)
+	yes.pressed.connect(first_lesson_wanted.emit)
+	row.add_child(yes)
+	var no := Style.button("I'll find out", Style.PAPER, 28)
+	no.pressed.connect(func() -> void:
+		shade.queue_free()
+		(_tiles.get_child(0) as Button).grab_focus())
+	row.add_child(no)
+	yes.grab_focus.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -202,6 +243,7 @@ func _make_title() -> Control:
 	result.size = Vector2(1280, 220)
 	result.pivot_offset = Vector2(640, 0)
 	var top := Style.label("Backyard", 62, Style.PAPER, 22)
+	top.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	top.position = Vector2(0, 6)
 	top.size = Vector2(1280, 70)
 	top.rotation = -0.03
@@ -240,6 +282,8 @@ func _show_modes() -> void:
 		var x := 640.0 + (i - (shown.size() - 1) / 2.0) * (tile.x + 16.0) - tile.x / 2.0
 		_add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], Rect2(x, 490, tile.x, tile.y), i, actions[shown[i]])
 	var badge := Style.button(Rivals.my_name() if Rivals.my_name() else "Pick a username", Style.PAPER, 26)
+	if Rivals.my_name():
+		badge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	badge.position = Vector2(28, 26)
 	badge.pressed.connect(name_wanted.emit)
 	badge.visible = OnlineLink.is_possible() # Nobody else sees it otherwise.
@@ -247,7 +291,7 @@ func _show_modes() -> void:
 	var streak := Daily.streak()
 	var note := "Two pets and one odd rule, new every day"
 	if streak:
-		note = "%d %s in a row%s" % [streak, "day" if streak == 1 else "days", ". Done for today!" if Daily.is_done() else ". Win today to keep it going!"]
+		note = "%s %s" % [DailyScreen.days(streak), tr("Done for today!" if Daily.is_done() else "Win today to keep it going!")]
 	_add_tile(DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), Rect2(1090, 236, 162, 176), shown.size(), daily_chosen.emit)
 
 
@@ -259,14 +303,14 @@ func _show_cups() -> void:
 		"Everyone in the yard, one after the other.",
 	]
 	for i in 2:
-		_add_tile(CUP_PICTURES[i], "%s: %d fights" % [Ladder.NAMES[i], Ladder.FIGHTS[i]], notes[i],
+		_add_tile(CUP_PICTURES[i], tr("%s: %d fights") % [tr(Ladder.NAMES[i]), Ladder.FIGHTS[i]], notes[i],
 			[Color("ffb84a"), Color("ffe07a")][i], Rect2(56 + i * 330, 490, 314, TILE.y), i, tournament_chosen.emit.bind(i))
 		var story := Style.button("Story", Style.PAPER, 22)
 		story.position = Vector2(56 + i * 330, 430)
 		story.pressed.connect(cup_story_chosen.emit.bind(i))
 		_tiles.add_child(story)
 	var is_open := Rush.is_open()
-	_add_tile(RUSH_PICTURE, "Boss Rush: %d fights" % Rush.FIGHTS,
+	_add_tile(RUSH_PICTURE, tr("Boss Rush: %d fights") % Rush.FIGHTS,
 		"Five tough ones in a row, on one life bar." if is_open else "Win the Backyard Cup with any pet to open Boss Rush.",
 		Color("ff9a8a"), Rect2(716, 490, 314, TILE.y), 2, func() -> void:
 			if is_open:
@@ -319,11 +363,12 @@ func _add_tile(picture: Texture2D, title: String, note: String, color: Color, ar
 func _show_settings() -> void:
 	var page := SettingsPanel.new()
 	page.can_reset = true
+	page.backup_wanted.connect(backup_wanted.emit)
 	page.closed.connect(func() -> void:
-		(_tiles.get_child(-3) as Button).grab_focus()
 		# All wins may be gone, and the hidden pets with them.
 		var left := pets.filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
 		if left.size() < pets.size():
 			pets = left
 			_bring_on_pets())
+	page.closed.connect(_show_modes) # They may be in another language now.
 	add_child(page)

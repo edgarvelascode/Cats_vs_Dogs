@@ -3,6 +3,7 @@ extends CenterContainer
 ## Volumes and the like. Sits on top of the menu or the pause screen.
 
 signal closed
+signal backup_wanted
 
 ## Offers to throw away all tournament progress. Not in the middle of a fight.
 var can_reset := false
@@ -63,6 +64,18 @@ func _show_settings() -> void:
 		page.closed.connect(layout.grab_focus)
 		add_sibling(page))
 	grid.add_child(layout)
+	var language := Style.button("Language: English", Style.SUN, 28)
+	language.pressed.connect(func() -> void:
+		Sound.language = Sound.LANGUAGES[(Sound.LANGUAGES.find(Sound.language) + 1) % Sound.LANGUAGES.size()]
+		Sound.apply()
+		_show_settings())
+	grid.add_child(language)
+	if can_reset and OnlineLink.is_possible():
+		var backup := Style.button("Backup code", Style.SUN, 28)
+		backup.pressed.connect(func() -> void:
+			Sound.save()
+			backup_wanted.emit())
+		grid.add_child(backup)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -86,6 +99,7 @@ func _ask_to_reset(button: Button) -> void:
 		button.text = "Lose all wins?"
 		return
 	Ladder.forget_everything()
+	Backup.forget() # Or it would lose everything, too.
 	button.text = "All wins are gone"
 	button.disabled = true
 
@@ -144,7 +158,7 @@ func _show_credits() -> void:
 	scroll.custom_minimum_size = Vector2(860, 430)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_column.add_child(scroll)
-	var text := Style.label(Credits.text(), 21)
+	var text := Style.label(Credits.text(), 24)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(text)

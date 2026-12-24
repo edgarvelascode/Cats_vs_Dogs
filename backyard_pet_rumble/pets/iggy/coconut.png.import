@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkyt3p2g6t7gl"
-path="res://.godot/imported/hibiscus.png-1db462cdcb1455a1bce9baf62c20417f.ctex"
+uid="uid://bg7lpcl5vu3p1"
+path="res://.godot/imported/coconut.png-073653cf4fa10c01fd53974aae2be6a3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/iggy/hibiscus.png"
-dest_files=["res://.godot/imported/hibiscus.png-1db462cdcb1455a1bce9baf62c20417f.ctex"]
+source_file="res://pets/iggy/coconut.png"
+dest_files=["res://.godot/imported/coconut.png-073653cf4fa10c01fd53974aae2be6a3.ctex"]
 
 [params]
 

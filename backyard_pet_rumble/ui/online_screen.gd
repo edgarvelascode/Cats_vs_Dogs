@@ -7,6 +7,9 @@ signal back_wanted
 ## The player wants to fight the computer until somebody comes.
 signal warm_up_wanted
 signal name_wanted
+## Only with `is_for_cup`.
+signal one_device_wanted
+signal cup_wanted(code: String)
 
 const DIGITS := 5
 const ROOM_NOTE := "You can leave the game in the meantime. The room stays open for an hour."
@@ -17,6 +20,14 @@ const CHOICES: Array[Array] = [
 	["Join a room", "Type in the code a friend sent you", Color("8ab8ff"), "duel"],
 ]
 
+const CUP_CHOICES: Array[Array] = [
+	["On this device", "Everybody shares one screen", Color("ffb84a"), "duel"],
+	["Open an online cup", "Up to eight friends, each on their own phone or PC", Color("8fdc9a"), "friends"],
+	["Join a cup", "Type in the code a friend sent you", Color("8ab8ff"), "online"],
+]
+
+## Asks how to play a Friends cup. Then there is no `link` and no `pet`.
+var is_for_cup := false
 var link: OnlineLink
 var pet: PetData
 ## The code from a friend's link.
@@ -29,6 +40,8 @@ var _go: Button
 ## Shows trouble with the line while a room is open.
 var _note: Label
 var _close: Button
+## How good the connection to the server is.
+var _line: Label
 
 
 func _ready() -> void:
@@ -39,6 +52,9 @@ func _ready() -> void:
 	_column = VBoxContainer.new()
 	_column.add_theme_constant_override("separation", 20)
 	center.add_child(_column)
+	if is_for_cup:
+		_show_choices()
+		return
 	link.room_opened.connect(_show_room)
 	link.searching.connect(func() -> void:
 		_show_wait("Looking for a rival", "This can take a while when nobody else is online.")
@@ -62,8 +78,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _note:
+	if is_instance_valid(_note):
 		_note.text = link.trouble if link.trouble else ROOM_NOTE
+	if is_instance_valid(_line):
+		_line.text = ConnectionSign.in_words(link)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -92,19 +110,22 @@ func _clear(title: String) -> void:
 		child.queue_free()
 	_shown_code = null
 	_note = null
+	_line = null
 	_close = null
 	_column.add_child(Style.label(title, 60, Style.SUN, 22))
 
 
 func _show_choices() -> void:
-	_clear("Online")
+	_clear("Friends cup" if is_for_cup else "Online")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	_column.add_child(row)
-	var actions: Array[Callable] = [link.find_rival, link.open_room, _show_keypad]
+	var actions: Array[Callable] = [one_device_wanted.emit, cup_wanted.emit.bind(""), _show_keypad]
+	if link:
+		actions = [link.find_rival, link.open_room, _show_keypad]
 	var hint := Style.label("", 26, Style.PAPER, 12)
 	for i in CHOICES.size():
-		var choice := CHOICES[i]
+		var choice := CUP_CHOICES[i] if is_for_cup else CHOICES[i]
 		var tile := Style.card(Vector2(320, 300), 32)
 		Style.mark(tile, false, choice[2])
 		(tile.get_node("Title") as Label).text = choice[0]
@@ -112,13 +133,16 @@ func _show_choices() -> void:
 		tile.focus_entered.connect(func() -> void: hint.text = choice[1])
 		tile.mouse_entered.connect(tile.grab_focus)
 		tile.pressed.connect(func() -> void:
-			if i < 2:
+			if i < 2 and link:
 				_show_wait("Calling the server", "")
 			actions[i].call())
 		row.add_child(tile)
 		if i == 0:
 			tile.grab_focus.call_deferred()
 	_column.add_child(hint)
+	if is_for_cup:
+		_add_buttons([["Back", Style.PAPER, go_back]])
+		return
 	_add_buttons([
 		["Back", Style.PAPER, go_back],
 		["%s: %s" % [Rivals.my_name(), Rivals.in_words(Rivals.total())], Style.SUN, _show_record],
@@ -148,23 +172,34 @@ func _show_record() -> void:
 	var inside := VBoxContainer.new()
 	inside.add_theme_constant_override("separation", 10)
 	card.add_child(inside)
-	inside.add_child(Style.label("In all: %s" % Rivals.in_words(Rivals.total()), 38, Style.HEAVY))
+	inside.add_child(Style.label(tr("In all: %s") % Rivals.in_words(Rivals.total()), 38, Style.HEAVY))
 	if rivals.is_empty():
 		inside.add_child(Style.label("Nobody yet. Go and find a rival!", 28))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(700, minf(rivals.size() * 50.0, 330.0))
+	scroll.custom_minimum_size = Vector2(860, minf(rivals.size() * 66.0, 330.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inside.add_child(scroll)
 	var list := GridContainer.new()
-	list.columns = 2
+	list.columns = 3
+	list.add_theme_constant_override("h_separation", 24)
+	list.add_theme_constant_override("v_separation", 8)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	for rival in rivals:
-		var who := Style.label(rival.name, 30, Style.SPECIAL)
+		var who := Style.label(Rivals.shown(rival.name), 30, Style.GUARD if Rivals.is_blocked(rival.id) else Style.SPECIAL)
+		who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list.add_child(who)
-		list.add_child(Style.label(Rivals.in_words(Vector2i(rival.wins, rival.losses)), 30))
+		list.add_child(Style.label(Rivals.in_words(Vector2i(rival.wins, rival.losses)), 28))
+		var more := Style.button("Blocked" if Rivals.is_blocked(rival.id) else "Block or report", Style.PAPER, 22)
+		more.pressed.connect(func() -> void:
+			var page := RivalCard.new()
+			page.id = rival.id
+			page.who = Rivals.shown(rival.name)
+			page.closed.connect(_show_record)
+			add_child(page))
+		list.add_child(more)
 	var back := Style.button("Back", Style.PAPER, 28)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_show_choices)
@@ -173,9 +208,11 @@ func _show_record() -> void:
 
 
 func _show_wait(title: String, note: String) -> void:
-	_clear(title + "...")
+	_clear(tr(title) + "...")
 	_add_pet()
 	_column.add_child(Style.label(note, 26, Style.PAPER, 12))
+	_line = Style.label("", 26, Style.SUN, 12)
+	_column.add_child(_line)
 	_add_back("Cancel")
 
 
@@ -189,6 +226,8 @@ func _show_room(code: String) -> void:
 	_column.add_child(Style.label("Send the link, or let your friend pick Online, then Join a room, and type this in.", 26, Style.PAPER, 12))
 	_note = Style.label(ROOM_NOTE, 26, Style.SUN, 12)
 	_column.add_child(_note)
+	_line = Style.label("", 26, Style.PAPER, 12)
+	_column.add_child(_line)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
@@ -240,6 +279,9 @@ func _show_keypad() -> void:
 	_go = Style.button("Join!", Style.HEAVY, 34)
 	_go.pressed.connect(func() -> void:
 		var code := _code
+		if is_for_cup:
+			cup_wanted.emit(code)
+			return
 		_show_wait("Knocking on the door", "")
 		link.join_room(code))
 	row.add_child(_go)

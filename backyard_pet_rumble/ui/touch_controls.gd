@@ -210,6 +210,7 @@ func _draw_special(at: Vector2, radius: float, color: Color) -> void:
 
 
 func _draw_words(at: Vector2, words: String, font_size: int, outline := 0) -> void:
+	words = tr(words)
 	var font := get_theme_default_font()
 	var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	if outline:

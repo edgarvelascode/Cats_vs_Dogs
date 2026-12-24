@@ -21,7 +21,7 @@ var _is_stick_out := false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_opener = Style.button("Hi!", Style.SUN, 20)
+	_opener = Style.button("Hi!", Style.SUN, 22)
 	_opener.focus_mode = Control.FOCUS_NONE
 	_opener.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_opener.offset_left = 42
@@ -32,7 +32,7 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 8)
 	add_child(_row)
 	for i in LINES.size():
-		var line := Style.button(LINES[i] if Controls.is_touching else "%d  %s" % [i + 1, LINES[i]], Style.PAPER, 22)
+		var line := Style.button(LINES[i] if Controls.is_touching else "%d  %s" % [i + 1, tr(LINES[i])], Style.PAPER, 22)
 		line.focus_mode = Control.FOCUS_NONE
 		_row.add_child(line)
 	_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

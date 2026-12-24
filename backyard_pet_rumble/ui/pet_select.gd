@@ -70,7 +70,7 @@ func _ready() -> void:
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
 	strip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_about = Style.label("", 19)
+	_about = Style.label("", 23)
 	strip.add_child(_about)
 	column.add_child(strip)
 	column.add_child(_make_buttons())
@@ -117,7 +117,7 @@ func _make_grid() -> GridContainer:
 	grid.add_theme_constant_override("h_separation", 9)
 	grid.add_theme_constant_override("v_separation", 9)
 	for i in _fighters.size():
-		var card := Style.card(CARD, 18)
+		var card := Style.card(CARD, 20)
 		_fill(card, _fighters[i], _fighters[i].name)
 		if not Ladder.has_joined(_fighters[i].name):
 			card.visible = false # Nothing gives away that somebody is missing.
@@ -134,7 +134,7 @@ func _make_grid() -> GridContainer:
 			var badge := LadderScreen.make_collar(color, 17.0)
 			badge.position = Vector2(CARD.x - 24, 14)
 			card.add_child(badge)
-	var surprise := Style.card(CARD, 18)
+	var surprise := Style.card(CARD, 20)
 	_fill(surprise, null, "Surprise")
 	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
 	surprise.pressed.connect(_choose_surprise)
@@ -159,8 +159,8 @@ func _make_cup_card() -> PanelContainer:
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.custom_minimum_size = Vector2(150, 150)
 	column.add_child(picture)
-	column.add_child(Style.label("%d fights" % (Rush.FIGHTS if mode == Mode.RUSH else Ladder.FIGHTS[cup]), 32, Style.HEAVY))
-	_progress = Style.label("", 20)
+	column.add_child(Style.label(tr("%d fights") % (Rush.FIGHTS if mode == Mode.RUSH else Ladder.FIGHTS[cup]), 32, Style.HEAVY))
+	_progress = Style.label("", 22)
 	_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_progress.custom_minimum_size.x = 160
 	column.add_child(_progress)
@@ -249,7 +249,7 @@ func refresh() -> void:
 	for side in _slots.size():
 		var pet := _pet_on(side)
 		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival"][side]
-		_fill(_slots[side], pet, "%s: %s" % [who, pet.name if pet else "surprise!"])
+		_fill(_slots[side], pet, "%s: %s" % [tr(who), pet.name if pet else tr("surprise!")])
 		if pet and (side == 0 or mode == Mode.DUEL):
 			# What this pet wears shows here.
 			(_slots[side].get_node("Picture") as TextureRect).texture = Wardrobe.picture(_mirror, pet, Wardrobe.look_of(pet.name), pet.portrait, 0.6)
@@ -260,19 +260,19 @@ func refresh() -> void:
 		_show_progress(_ladders[chosen[0]])
 	elif mode == Mode.RUSH:
 		var best := Rush.record(_pet_on(0).name)
-		_progress.text = "One round each, one life bar, and a little rest in between.\n%s" % ("%s's best: %d of %d" % [_pet_on(0).name, best, Rush.FIGHTS] if best else "")
+		_progress.text = tr("One round each, one life bar, and a little rest in between.") + "\n" + (tr("%s's best: %d of %d") % [_pet_on(0).name, best, Rush.FIGHTS] if best else "")
 	var shown := _pet_on(_side)
 	_about.text = "Tap a pet to pick your rival,\nor leave it as a surprise."
 	if shown:
-		_about.text = "%s\nSpecials: %s, %s.  Big Move: %s." % [
-			shown.about, shown.special_1.title, shown.special_2.title, shown.big_move.title]
+		_about.text = tr("%s\nSpecials: %s, %s.  Big Move: %s.") % [
+			tr(shown.about), tr(shown.special_1.title), tr(shown.special_2.title), tr(shown.big_move.title)]
 
 
 func _show_progress(ladder: Ladder) -> void:
 	var has_started := ladder.step > 0 and not ladder.is_finished()
-	_go.text = "Go on: fight %d" % (ladder.step + 1) if has_started else "Go climb!"
+	_go.text = tr("Go on: fight %d") % (ladder.step + 1) if has_started else "Go climb!"
 	if ladder.collar == Ladder.Collar.GOLD:
-		_progress.text = "%s owns the gold collar" % ladder.pet.name
+		_progress.text = tr("%s owns the gold collar") % ladder.pet.name
 	elif ladder.collar == Ladder.Collar.SILVER:
 		_progress.text = "Win without a loss for the gold collar"
 	elif cup == Ladder.Cup.GRAND:

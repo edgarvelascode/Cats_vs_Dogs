@@ -59,8 +59,12 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
   `cup_story.gd` plays the opening of each tournament, the first time it is chosen or from the Story buttons.
 - `online/online_link.gd` is the line to a player on another device, and `core/lockstep.gd` keeps the two fights the same: only button presses travel. A room with a code stays open for an hour: whoever opened it comes back to the same one, even after the phone closed the game (`user://room.cfg`).
   `rivals.gd` keeps the player's name and the wins and losses against others, on the device only. `invite.gd` shares a link to a room and reads the one that opened the game.
+  `cup_link.gd` is the line to an online Friends cup, which `ui/cup_screen.gd` shows. The server keeps the bracket, and each fight gets a room of its own.
+  `backup.gd` keeps a copy of the progress (`core/progress.gd`) on the server, behind a code that only the player has. `words.gd` lists what a username may not contain.
+- `locale/es.po` has the Spanish texts. The English text in the code is the key: `tr("...")` in nodes, `Style.say("...")` elsewhere, and labels translate fixed texts by themselves. A test fails when a text has no translation.
 - `tools/add_invite_links.py` runs on the exported Android app, before it is signed, so that the phone opens those links in the game. If the app gets another key, change `SIGNED_WITH` in the server too.
   `online_server/` is the small Cloudflare Worker that introduces two players. Its address, starting with `wss://`, goes in `online/server` in `project.godot` only while the Windows and Android versions are exported. Don't commit it, because this repository is public.
+  `cup.js` runs the online cups, `backup.js` the backup codes, and `reports.js` collects reported players on a page at `/reports#KEY`, where they can be banned. The key isn't in this repository.
   When a connection breaks, the server keeps the place free for 25 seconds. The game gets back in by itself, and `lockstep.gd` sends again what got lost.
   Without an address, and in the web version, the Online tile stays hidden. Only players with the same game version can meet.
   To try it at home, run `npx wrangler dev` in that folder and start the game twice with `-- server=ws://127.0.0.1:8787`.

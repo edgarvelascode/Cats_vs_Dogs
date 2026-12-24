@@ -19,6 +19,12 @@ const YARD_LEFT := -480
 const YARD_RIGHT := 1760
 
 
+## A text in the player's language. Labels and buttons translate fixed texts by
+## themselves. This is for texts with something filled in, and for drawn ones.
+static func say(text: String) -> String:
+	return String(TranslationServer.translate(text))
+
+
 static func box(fill: Color, radius := 18, border := 5) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
@@ -59,6 +65,17 @@ static func label(text: String, size := 28, color := INK, outline := 0) -> Label
 		result.add_theme_constant_override("outline_size", outline)
 		result.add_theme_color_override("font_outline_color", INK)
 	return result
+
+
+## Paper and ink for a field to type in.
+static func dress_field(field: LineEdit) -> void:
+	field.add_theme_font_size_override("font_size", 44)
+	field.add_theme_color_override("font_color", INK)
+	field.add_theme_color_override("font_placeholder_color", Color(INK, 0.4))
+	field.add_theme_color_override("caret_color", HEAVY)
+	field.add_theme_color_override("font_uneditable_color", INK)
+	for state in ["normal", "focus", "read_only"]:
+		field.add_theme_stylebox_override(state, box(PAPER))
 
 
 ## A button with room for a picture and a name under it.

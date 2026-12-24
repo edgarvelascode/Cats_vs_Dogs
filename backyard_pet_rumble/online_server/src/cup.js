@@ -1,0 +1,284 @@
+// A Friends cup over the internet, for 2 to 8 people. The computer fills up the
+// empty places. The room knows who plays whom and who won. The fights
+// themselves happen in ordinary rooms, or on one phone against the computer.
+//
+//   /cup/12345?v=1.9.0&me=...&host=1    opens the cup, or comes back to it
+//   /cup/12345?v=1.9.0&me=...           joins it, or comes back to it
+//
+// After every change, everybody gets the whole cup.
+
+import { DurableObject } from "cloudflare:workers";
+import { ALIVE, isId, refuse, say, tidy } from "./talk.js";
+
+const MOST_PEOPLE = 8;
+const MOST_CONNECTIONS = 12;
+const MAX_MESSAGE = 1024;
+const MAX_MESSAGES = 400;
+const OPEN_MINUTES = 60;
+// Somebody who is out of the game for this long gives up a fight.
+const AWAY_SECONDS = 120;
+// No fight goes on for longer than this.
+const FIGHT_MINUTES = 12;
+// Computers sit down last, so that people meet as late as possible.
+const SEATS = { 4: [0, 2, 1, 3], 8: [0, 4, 2, 6, 1, 5, 3, 7] };
+
+const shuffled = (list) => {
+	const result = [...list];
+	for (let i = result.length - 1; i > 0; i--) {
+		const at = Math.floor(Math.random() * (i + 1));
+		[result[i], result[at]] = [result[at], result[i]];
+	}
+	return result;
+};
+
+export class Cup extends DurableObject {
+	constructor(ctx, env) {
+		super(ctx, env);
+		ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(ALIVE, ALIVE));
+	}
+
+	async fetch(request) {
+		const params = new URL(request.url).searchParams;
+		const version = params.get("v");
+		const me = params.get("me") ?? "";
+		if (!/^[0-9a-f]{32}$/.test(me)) return new Response("Who?", { status: 400 });
+		let cup = await this.ctx.storage.get("cup");
+		if (params.get("host")) {
+			if (cup && cup.people[0].me !== me) return refuse("taken");
+			cup ??= { version, phase: "lobby", level: 1, people: [], entrants: [], rounds: [], fights: {}, ends: 0 };
+		}
+		if (!cup) return refuse("no_room");
+		if (cup.version !== version) return refuse("version");
+		let index = cup.people.findIndex((person) => person.me === me);
+		if (index >= 0 && cup.people[index].hasLeft) return refuse("left");
+		if (index < 0) {
+			if (cup.phase !== "lobby") return refuse("started");
+			if (cup.people.length >= MOST_PEOPLE) return refuse("full");
+			index = cup.people.length;
+			cup.people.push({ me, name: "", pet: "", look: [0, 0], awaySince: 0, hasLeft: false });
+		}
+		for (const socket of this.sockets()) {
+			if (this.who(socket) !== me) continue;
+			// This may be a connection that died without a sound.
+			socket.serializeAttachment({ isReplaced: true });
+			socket.close(1000, "replaced");
+		}
+		if (this.sockets().length >= MOST_CONNECTIONS) return refuse("full");
+		const { 0: client, 1: server } = new WebSocketPair();
+		this.ctx.acceptWebSocket(server);
+		server.serializeAttachment({ me, messages: 0 });
+		cup.people[index].awaySince = 0;
+		cup.ends = Date.now() + OPEN_MINUTES * 60000;
+		await this.keep(cup);
+		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	who(socket) {
+		return socket.deserializeAttachment()?.me;
+	}
+
+	sockets() {
+		return this.ctx
+			.getWebSockets()
+			.filter((socket) => socket.readyState === WebSocket.OPEN && !socket.deserializeAttachment()?.isReplaced);
+	}
+
+	async webSocketMessage(socket, message) {
+		const about = socket.deserializeAttachment();
+		if (about?.isReplaced) return;
+		about.messages++;
+		socket.serializeAttachment(about);
+		if (typeof message !== "string" || message.length > MAX_MESSAGE || about.messages > MAX_MESSAGES) {
+			socket.close(1008, "too much");
+			return;
+		}
+		let said;
+		try {
+			said = JSON.parse(message);
+		} catch {
+			return;
+		}
+		const cup = await this.ctx.storage.get("cup");
+		const index = cup?.people.findIndex((person) => person.me === about.me) ?? -1;
+		if (index < 0) return;
+		const isHost = index === 0;
+		switch (said?.t) {
+			case "me":
+				this.introduce(cup.people[index], said, cup.phase === "lobby");
+				break;
+			case "level":
+				if (!isHost || cup.phase !== "lobby") return;
+				cup.level = Math.min(2, Math.max(0, Math.floor(Number(said.level)) || 0));
+				break;
+			case "start":
+				if (!isHost || cup.phase !== "lobby" || !this.start(cup, said)) return;
+				break;
+			case "won":
+				if (!this.settle(cup, index, said)) return;
+				break;
+			case "again":
+				if (!isHost || cup.phase !== "done") return;
+				Object.assign(cup, { phase: "lobby", entrants: [], rounds: [], fights: {} });
+				cup.people = cup.people.filter((person) => !person.hasLeft);
+				break;
+			case "bye":
+				await this.leave(cup, index, socket);
+				return;
+			default:
+				return;
+		}
+		await this.keep(cup);
+	}
+
+	introduce(person, said, isEarly) {
+		person.name = tidy(said.name, 12);
+		if (isId(said.id)) person.id = said.id;
+		if (!isEarly) return;
+		person.pet = tidy(said.pet, 16);
+		const look = Array.isArray(said.look) ? said.look : [];
+		person.look = [0, 1].map((i) => Math.min(99, Math.max(0, Math.floor(Number(look[i])) || 0)));
+	}
+
+	// `bots` are the pets that the computer may play.
+	start(cup, said) {
+		const people = cup.people.map((person, index) => ({ person, index })).filter(({ person }) => person.pet);
+		const size = people.length > 4 || said.size === 8 ? 8 : 4;
+		const bots = Array.isArray(said.bots) ? said.bots.map((pet) => tidy(pet, 16)).filter(Boolean) : [];
+		if (people.length < 2 || people.length + bots.length < size) return false;
+		const everybody = [
+			...shuffled(people).map(({ person, index }) => ({ person: index, pet: person.pet, look: person.look })),
+			...bots.map((pet) => ({ person: -1, pet, look: [0, 0] })),
+		];
+		cup.entrants = [];
+		SEATS[size].forEach((seat, i) => (cup.entrants[seat] = everybody[i]));
+		cup.rounds = [cup.entrants.map((_, i) => i)];
+		for (let left = size / 2; left >= 1; left /= 2) cup.rounds.push(Array(left).fill(-1));
+		cup.fights = {};
+		cup.phase = "on";
+		return true;
+	}
+
+	// The two in a fight, as numbers of entrants, or nothing if that isn't clear.
+	pair(cup, round, at) {
+		const two = cup.rounds[round]?.slice(at * 2, at * 2 + 2) ?? [];
+		return two.length === 2 && !two.includes(-1) ? two : null;
+	}
+
+	personOf(cup, entrant) {
+		return cup.people[cup.entrants[entrant].person];
+	}
+
+	// The game of either player tells how a fight went. `side` is 0 or 1.
+	settle(cup, index, said) {
+		const [round, at, side] = [said.round, said.at, said.side].map(Number);
+		if (cup.phase !== "on" || cup.rounds[round + 1]?.[at] !== -1 || ![0, 1].includes(side)) return false;
+		const two = this.pair(cup, round, at);
+		if (!two?.some((entrant) => cup.entrants[entrant].person === index)) return false;
+		cup.rounds[round + 1][at] = two[side];
+		return true;
+	}
+
+	// Whatever can be decided without a fight, and rooms for the new fights.
+	goOn(cup) {
+		if (cup.phase !== "on") return;
+		const now = Date.now();
+		for (let round = 0; round + 1 < cup.rounds.length; round++) {
+			for (let at = 0; at < cup.rounds[round + 1].length; at++) {
+				if (cup.rounds[round + 1][at] !== -1) continue;
+				const two = this.pair(cup, round, at);
+				if (!two) continue;
+				const people = two.map((entrant) => this.personOf(cup, entrant));
+				const isOut = people.map(
+					(person) => !person || person.hasLeft || (person.awaySince > 0 && now - person.awaySince >= AWAY_SECONDS * 1000),
+				);
+				const key = `${round}-${at}`;
+				const fight = (cup.fights[key] ??= {
+					room: people[0] && people[1] ? "m" + crypto.randomUUID().replaceAll("-", "").slice(0, 16) : "",
+					since: now,
+				});
+				const isLate = now - fight.since > FIGHT_MINUTES * 60000;
+				// A computer gets a walkover against somebody who is gone. Two
+				// computers toss a coin, and so do two who never finish.
+				if (isOut[0] && isOut[1]) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
+				else if (!people[0] || !people[1]) {
+					if (isLate || people.some((person, i) => person && isOut[i])) cup.rounds[round + 1][at] = two[people[0] ? 1 : 0];
+				} else if (isOut[0] || isOut[1]) cup.rounds[round + 1][at] = two[isOut[0] ? 1 : 0];
+				else if (isLate) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
+			}
+		}
+		if (cup.rounds.at(-1)[0] !== -1) cup.phase = "done";
+	}
+
+	async keep(cup) {
+		this.goOn(cup);
+		await this.ctx.storage.put("cup", cup);
+		for (const socket of this.sockets()) {
+			say(socket, {
+				s: "cup",
+				phase: cup.phase,
+				level: cup.level,
+				you: cup.people.findIndex((person) => person.me === this.who(socket)),
+				// Nobody gets to see what lets somebody else back in.
+				people: cup.people.map(({ name, id, pet, look, awaySince, hasLeft }) => ({
+					name, id, pet, look, here: awaySince === 0 && !hasLeft,
+				})),
+				entrants: cup.entrants,
+				rounds: cup.rounds,
+				rooms: Object.fromEntries(Object.entries(cup.fights).map(([key, fight]) => [key, fight.room])),
+			});
+		}
+		const isWaiting = cup.phase === "on" && cup.people.some((person) => person.awaySince > 0 && !person.hasLeft);
+		const next = isWaiting ? 10000 : cup.phase === "on" ? 60000 : cup.ends - Date.now();
+		await this.ctx.storage.setAlarm(Date.now() + Math.max(1000, Math.min(next, cup.ends - Date.now())));
+	}
+
+	async leave(cup, index, socket) {
+		socket.serializeAttachment({ isReplaced: true });
+		socket.close(1000, "bye");
+		if (cup.phase === "lobby") {
+			if (index === 0) return this.close("closed");
+			cup.people.splice(index, 1);
+		} else {
+			cup.people[index].hasLeft = true;
+			if (cup.people.every((person) => person.hasLeft)) return this.close("closed");
+			if (cup.phase === "done" && index === 0) return this.close("closed");
+		}
+		await this.keep(cup);
+	}
+
+	async close(reason) {
+		for (const socket of this.sockets()) {
+			say(socket, { s: reason });
+			socket.close(1000, reason);
+		}
+		await this.ctx.storage.deleteAll();
+	}
+
+	async webSocketClose(socket) {
+		await this.lose(socket);
+	}
+
+	async webSocketError(socket) {
+		await this.lose(socket);
+	}
+
+	// The connection broke, or the player is in another app. The place stays.
+	async lose(socket) {
+		const about = socket.deserializeAttachment();
+		if (about?.isReplaced) return;
+		socket.serializeAttachment({ isReplaced: true });
+		const cup = await this.ctx.storage.get("cup");
+		const person = cup?.people.find((one) => one.me === about?.me);
+		if (!person) return;
+		person.awaySince = Date.now();
+		await this.keep(cup);
+	}
+
+	async alarm() {
+		const cup = await this.ctx.storage.get("cup");
+		if (!cup) return;
+		if (Date.now() >= cup.ends - 1000 && (cup.phase !== "on" || this.sockets().length === 0)) return this.close("timeout");
+		if (Date.now() >= cup.ends - 1000) cup.ends = Date.now() + OPEN_MINUTES * 60000;
+		await this.keep(cup);
+	}
+}

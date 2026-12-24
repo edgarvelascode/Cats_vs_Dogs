@@ -5,6 +5,11 @@ extends Control
 const EDGE := 40.0
 const BAR := Vector2(470, 34)
 const METER := Vector2(270, 16)
+## Blue and orange look different to everybody, and stripes help on top of that.
+const WELL := Color("43b4ff")
+const LOW := Color("ff7a1f")
+## Share of the life bar below which it counts as low.
+const DANGER := 0.35
 
 var fight: Fight
 ## Online, the pet that is played on this device, or -1.
@@ -44,16 +49,17 @@ func _draw_side(side: int) -> void:
 	var fighter := fight.pets[side]
 	var share := fighter.life / fighter.pet.life
 	_bar(side, 32, BAR, _trail[side], Color("ffd9a8"), true)
-	_bar(side, 32, BAR, share, Color("4caf50") if share > 0.35 else Color("e5533f"), false)
+	_bar(side, 32, BAR, share, WELL if share > DANGER else LOW, false)
+	_mark_life(side, share)
 	var glow := fighter.has_big_move() and fmod(_clock, 0.5) < 0.25
 	_bar(side, 74, METER, fighter.meter / Fighter.FULL_METER, Color.WHITE if glow else Style.SUN, true)
 
 	var align := 0.0 if side == 0 else 1.0
-	_words(Vector2(_at(side, 0), 124), fighter.pet.name + (" (%s)" % players[side] if players else " (you)" if side == mine else ""), 30, Style.SUN if side == mine else Color.WHITE, align, 10)
+	_words(Vector2(_at(side, 0), 124), fighter.pet.name + (" (%s)" % players[side] if players else tr(" (you)") if side == mine else ""), 30, Style.SUN if side == mine else Color.WHITE, align, 10)
 	if fighter.has_big_move():
-		_words(Vector2(_at(side, METER.x + 12), 92), "BIG MOVE!", 19, Style.SUN, align, 8)
+		_words(Vector2(_at(side, METER.x + 12), 92), tr("BIG MOVE!"), 24, Style.SUN, align, 8)
 	else:
-		_words(Vector2(_at(side, METER.x + 12), 92), _status(fighter), 20, Color.WHITE, align, 8)
+		_words(Vector2(_at(side, METER.x + 12), 92), _status(fighter), 24, Color.WHITE, align, 8)
 
 	for i in fight.rounds_to_win:
 		var at := Vector2(_at(side, BAR.x - 14 - i * 34), 86)
@@ -69,7 +75,7 @@ func _draw_side(side: int) -> void:
 		draw_circle(at, 17, Style.INK)
 		draw_arc(at, 8, -PI / 2, -PI / 2 + TAU * ready, 24,
 			Style.SPECIAL.lightened(0.35) if ready >= 1.0 else Color("8d8794"), 12)
-		_words(at + Vector2(0, 6), str(i + 1), 17, Color.WHITE, 0.5, 5)
+		_words(at + Vector2(0, 6), str(i + 1), 20, Color.WHITE, 0.5, 5)
 
 	var toss: Texture2D = fighter.pet.toss.texture
 	for i in Fighter.MAX_TOSSES:
@@ -79,20 +85,39 @@ func _draw_side(side: int) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## Notches at every quarter, and moving stripes when it gets dangerous.
+func _mark_life(side: int, share: float) -> void:
+	var left := EDGE if side == 0 else size.x - EDGE - BAR.x
+	for quarter in [0.25, 0.5, 0.75]:
+		var x: float = left + BAR.x * quarter
+		draw_line(Vector2(x, 32), Vector2(x, 32 + BAR.y), Color(Style.INK, 0.45), 3.0)
+	if share > DANGER or share <= 0.0:
+		return
+	var width := BAR.x * share
+	var from := left if side == 0 else left + BAR.x - width
+	var shift := fmod(_clock * 24.0, 24.0)
+	for i in range(-2, ceili(width / 24.0) + 1):
+		var x := from + i * 24.0 + shift
+		var stripe := PackedVector2Array([Vector2(x + 14, 32), Vector2(x + 26, 32), Vector2(x + 12, 32 + BAR.y), Vector2(x, 32 + BAR.y)])
+		for corner in 4:
+			stripe[corner].x = clampf(stripe[corner].x, from, from + width)
+		draw_primitive(stripe, [Color(1, 1, 1, 0.4)], [])
+
+
 ## What is happening to this pet right now, in a word or two.
 func _status(fighter: Fighter) -> String:
 	if fighter.is_stalking():
-		return "Stalking"
+		return tr("Stalking")
 	if fighter.tucked_frames > 0:
-		return "Tucked in"
+		return tr("Tucked in")
 	if fighter.poison_frames > 0:
-		return "Stinky"
+		return tr("Stinky")
 	if fighter.slow_frames > 0:
-		return "Slowed"
+		return tr("Slowed")
 	if fighter.is_regrowing():
-		return "Healing"
+		return tr("Healing")
 	if fighter.pet.specialty == PetData.Specialty.CHEEK_STASH:
-		return "Seeds %d" % fighter.stash
+		return tr("Seeds %d") % fighter.stash
 	return ""
 
 

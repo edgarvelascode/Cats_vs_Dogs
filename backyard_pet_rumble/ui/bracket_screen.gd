@@ -18,25 +18,23 @@ var _scene: Control
 
 
 func _ready() -> void:
-	var backdrop := TextureRect.new()
-	backdrop.texture = Location.texture(Location.NIGHT if bracket and bracket.is_final() else Location.PORCH)
-	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.modulate = Color(0.8, 0.8, 0.9)
-	add_child(backdrop)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	_scene = Control.new()
-	_scene.custom_minimum_size = Vector2(1280, 720)
-	center.add_child(_scene)
+	_build(Location.NIGHT if bracket and bracket.is_final() else Location.PORCH)
 	for i in picks.size():
 		picks[i] = mini(picks[i], pets.size() - 1)
 	if bracket:
 		_show_bracket()
 	else:
 		_show_setup()
+
+
+func _build(place: int) -> void:
+	add_child(Style.backdrop(Location.texture(place), Color(0.8, 0.8, 0.9)))
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	_scene = Control.new()
+	_scene.custom_minimum_size = Vector2(1280, 720)
+	center.add_child(_scene)
 
 
 ## On a phone without gamepads, both sets of buttons are on the screen.
@@ -81,7 +79,7 @@ func _show_setup(focus := "") -> void:
 		column.add_child(card)
 		if people[i]:
 			number += 1
-		var who := Style.button("Player %d" % number if people[i] else "Computer", Style.HEAVY if people[i] else Style.PAPER, 22)
+		var who := Style.button(tr("Player %d") % number if people[i] else "Computer", Style.HEAVY if people[i] else Style.PAPER, 22)
 		who.name = "Who%d" % i
 		who.pressed.connect(_change_player.bind(i))
 		column.add_child(who)
@@ -96,14 +94,14 @@ func _show_setup(focus := "") -> void:
 
 	var start := Style.button("Start the cup", Style.HEAVY, 34)
 	start.pressed.connect(_start)
-	var count := Style.button("%d pets" % size, Style.SUN, 26)
+	var count := Style.button(tr("%d pets") % size, Style.SUN, 26)
 	count.pressed.connect(func() -> void:
 		size = 12 - size
 		_show_setup())
-	var level := Style.button("Computer: %s" % PetSelect.LEVEL_NAMES[PetSelect.chosen_level], Style.PAPER, 26)
+	var level := Style.button(tr("Computer: %s") % tr(PetSelect.LEVEL_NAMES[PetSelect.chosen_level]), Style.PAPER, 26)
 	level.pressed.connect(func() -> void:
 		PetSelect.chosen_level = (PetSelect.chosen_level + 1) % 3
-		level.text = "Computer: %s" % PetSelect.LEVEL_NAMES[PetSelect.chosen_level])
+		level.text = tr("Computer: %s") % tr(PetSelect.LEVEL_NAMES[PetSelect.chosen_level]))
 	var menu := Style.button("Menu", Style.PAPER, 26)
 	menu.pressed.connect(menu_wanted.emit)
 	_add_buttons([start, count, level, menu])
@@ -137,7 +135,7 @@ func _start() -> void:
 		taken.append(picks[i])
 		if people[i]:
 			number += 1
-		entrants.append(Bracket.Entrant.new(pets[picks[i]], "Player %d" % number if people[i] else ""))
+		entrants.append(Bracket.Entrant.new(pets[picks[i]], tr("Player %d") % number if people[i] else ""))
 	bracket = Bracket.new(entrants)
 	bracket.level = PetSelect.chosen_level
 	_clear()
@@ -152,7 +150,7 @@ func _show_bracket() -> void:
 	lines.draw.connect(_draw_lines.bind(lines))
 	_scene.add_child(lines)
 	var winner := bracket.champion()
-	_add_label("%s wins the cup!" % winner.title() if winner else "Friends cup", 54, Style.SUN, Rect2(0, 10, 1280, 70))
+	_add_label(tr("%s wins the cup!") % winner.title() if winner else "Friends cup", 54, Style.SUN, Rect2(0, 10, 1280, 70))
 	var next := bracket.next_pair()
 	var out := bracket.beaten()
 	for i in bracket.rounds.size():
@@ -171,7 +169,7 @@ func _show_bracket() -> void:
 		_add_buttons([again, menu])
 		again.grab_focus()
 		return
-	_add_label("Next: %s against %s" % [next[0].title(), next[1].title()], 26, Style.PAPER, Rect2(0, 578, 1280, 40))
+	_add_label(tr("Next: %s against %s") % [next[0].title(), next[1].title()], 26, Style.PAPER, Rect2(0, 578, 1280, 40))
 	var go := Style.button("Fight!", Style.HEAVY, 34)
 	go.pressed.connect(fight_wanted.emit.bind(bracket))
 	if not next[0].is_person and not next[1].is_person:
@@ -220,7 +218,7 @@ func _add_entrant(entrant: Bracket.Entrant, at: Vector2, is_next: bool, is_done:
 	var face := _face(entrant.pet)
 	face.custom_minimum_size = Vector2(tall * 0.8, tall * 0.6)
 	row.add_child(face)
-	row.add_child(Style.label(entrant.pet.name + ("\n" + entrant.player if entrant.player else ""), 15 if tall < 60 else 22))
+	row.add_child(Style.label(entrant.pet.name + ("\n" + entrant.player if entrant.player else ""), 19 if tall < 60 else 24))
 	_scene.add_child(card)
 	card.size = Vector2(190, tall)
 	card.position = at - card.size / 2.0

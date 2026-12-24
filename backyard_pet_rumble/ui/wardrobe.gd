@@ -12,7 +12,7 @@ const COLORS: Array[Array] = [
 	["Ocean", 5, 0.0, 1.0, 1.0, Color("3f9fe0"), 0.8],
 	["Mint", 9, 0.0, 1.0, 1.0, Color("4cc79a"), 0.75],
 	["Midnight", 14, 0.0, 0.8, 0.7, Color("5b4fa8"), 0.6],
-	["Upside down", 20, 0.5, 1.0, 1.0, Color.WHITE, 0.0],
+	["Flipped", 20, 0.5, 1.0, 1.0, Color.WHITE, 0.0],
 ]
 enum By { NOTHING, WINS, DAILY, RUSH }
 ## Name, picture, what opens it and how much of that. Glasses go on the eyes.
@@ -97,16 +97,16 @@ static func item_goal(item: int) -> String:
 	var what: Array = ITEMS[item]
 	match what[2]:
 		By.WINS:
-			return "Win %d fights (%d so far)" % [what[3], all_wins()]
+			return Style.say("Win %d fights (%d so far)") % [what[3], all_wins()]
 		By.DAILY:
-			return "Win a daily challenge" if what[3] == 1 else "Win %d daily challenges (%d so far)" % [what[3], Daily.wins()]
+			return Style.say("Win a daily challenge") if what[3] == 1 else Style.say("Win %d daily challenges (%d so far)") % [what[3], Daily.wins()]
 		By.RUSH:
-			return "Beat %d in one Boss Rush (best: %d)" % [what[3], Rush.record()]
+			return Style.say("Beat %d in one Boss Rush (best: %d)") % [what[3], Rush.record()]
 	return ""
 
 
 static func color_goal(id: String, color: int) -> String:
-	return "Win %d fights with %s (%d so far)" % [COLORS[color][1], id, wins(id)]
+	return Style.say("Win %d fights with %s (%d so far)") % [COLORS[color][1], id, wins(id)]
 
 
 static func _so_far(by: By) -> int:
@@ -126,10 +126,10 @@ static func open_names(id: String) -> Array[String]:
 	var result: Array[String] = []
 	for i in range(1, COLORS.size()):
 		if is_color_open(id, i):
-			result.append("%s for %s" % [COLORS[i][0], id])
+			result.append(Style.say("%s for %s") % [Style.say(COLORS[i][0]), id])
 	for i in range(1, ITEMS.size()):
 		if is_item_open(i):
-			result.append(ITEMS[i][0])
+			result.append(Style.say(ITEMS[i][0]))
 	return result
 
 

@@ -1,0 +1,2630 @@
+# Spanish texts of the game, for Latin America. Pet names stay as they are.
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Backyard Cup"
+msgstr "Copa del Patio"
+
+msgid "Grand Rumble"
+msgstr "Gran Rumble"
+
+msgid "Rascal"
+msgstr "Rascal"
+
+msgid "Everyone"
+msgstr "Todos"
+
+msgid "Nobody has ever beaten this one"
+msgstr "Nadie le ha ganado jamás"
+
+msgid "The boss of the backyard"
+msgstr "El jefe del patio"
+
+msgid "%s's old rival"
+msgstr "El rival de siempre de %s"
+
+msgid "Straight out of hiding"
+msgstr "Recién salido de su escondite"
+
+msgid "The reigning Top Dog"
+msgstr "El campeón actual"
+
+msgid "The %s"
+msgstr "Rival: %s"
+
+msgid "The Other Twin"
+msgstr "El otro gemelo"
+
+msgid "Mum always liked me best."
+msgstr "Mamá siempre me quiso más a mí."
+
+msgid "Hello, twin. That collar is mine. I licked it."
+msgstr "Hola, gemelo. Ese collar es mío. Lo lamí."
+
+msgid "Stole %s from %s!"
+msgstr "¡Robó %s a %s!"
+
+msgid "Giant pets"
+msgstr "Mascotas gigantes"
+
+msgid "Moon hops"
+msgstr "Saltos lunares"
+
+msgid "Toss storm"
+msgstr "Lluvia de tiros"
+
+msgid "Glass jaws"
+msgstr "Mandíbulas de cristal"
+
+msgid "Big Move party"
+msgstr "Fiesta de supergolpes"
+
+msgid "Turbo"
+msgstr "Turbo"
+
+msgid "Big heads"
+msgstr "Cabezones"
+
+msgid "Everyone is huge, and hits do 40% less."
+msgstr "Todos son enormes y los golpes hacen 40% menos."
+
+msgid "Hops go higher and take much longer."
+msgstr "Los saltos son más altos y duran mucho más."
+
+msgid "Tosses reload three times as fast."
+msgstr "Los tiros se recargan tres veces más rápido."
+
+msgid "Every hit does more than double damage."
+msgstr "Cada golpe hace más del doble de daño."
+
+msgid "The meter fills three times as fast."
+msgstr "La barra se llena tres veces más rápido."
+
+msgid "Everyone walks and dashes a third faster."
+msgstr "Todos caminan y corren un tercio más rápido."
+
+msgid "Heavies do half as much damage again."
+msgstr "Los fuertes hacen la mitad más de daño."
+
+msgid "Player 1"
+msgstr "Jugador 1"
+
+msgid "Player 2"
+msgstr "Jugador 2"
+
+msgid "You're ready!"
+msgstr "¡Ya estás listo!"
+
+msgid "My first fight"
+msgstr "Mi primera pelea"
+
+msgid "There are more lessons and combos in Training."
+msgstr "Hay más lecciones y combos en Entrenar."
+
+msgid "Back"
+msgstr "Atrás"
+
+msgid "Skip"
+msgstr "Omitir"
+
+msgid "The other player doesn't answer."
+msgstr "El otro jugador no responde."
+
+msgid "Waiting for the other player..."
+msgstr "Esperando al otro jugador..."
+
+msgid "The two games got out of step, so nobody wins this one."
+msgstr "Los dos juegos se desajustaron, así que nadie gana esta."
+
+msgid "Fight over"
+msgstr "Pelea terminada"
+
+msgid "Back to the cup"
+msgstr "Volver a la copa"
+
+msgid "Menu"
+msgstr "Menú"
+
+msgid "%s wants a rematch!"
+msgstr "¡%s quiere la revancha!"
+
+msgid "Waiting for %s to say yes..."
+msgstr "Esperando a que %s acepte..."
+
+msgid "Rumble!"
+msgstr "¡A pelear!"
+
+msgid "Hold on tight!"
+msgstr "¡Agárrate fuerte!"
+
+msgid "Yum!"
+msgstr "¡Qué rico!"
+
+msgid "Specials locked!"
+msgstr "¡Especiales bloqueados!"
+
+msgid "Dropped the tail!"
+msgstr "¡Soltó la cola!"
+
+msgid "Guard broken!"
+msgstr "¡Guardia rota!"
+
+msgid "Reborn!"
+msgstr "¡Renació!"
+
+msgid "Phew!"
+msgstr "¡Uf!"
+
+msgid "Return to sender!"
+msgstr "¡Devuelto al remitente!"
+
+msgid "Finish the fight!"
+msgstr "¡Acaba la pelea!"
+
+msgid "Final fight"
+msgstr "Pelea final"
+
+msgid "Fight %d"
+msgstr "Pelea %d"
+
+msgid "Last round"
+msgstr "Última ronda"
+
+msgid "Round %d"
+msgstr "Ronda %d"
+
+msgid "Draw!"
+msgstr "¡Empate!"
+
+msgid "%s wins!"
+msgstr "¡%s gana!"
+
+msgid "Time! %s wins"
+msgstr "¡Tiempo! Gana %s"
+
+msgid "Knockout!"
+msgstr "¡Nocaut!"
+
+msgid "You win!"
+msgstr "¡Ganaste!"
+
+msgid "Rematch with %s"
+msgstr "Revancha con %s"
+
+msgid "Try again"
+msgstr "Otra vez"
+
+msgid "Rematch"
+msgstr "Revancha"
+
+msgid "%s wins fight %d!"
+msgstr "¡%s gana la pelea %d!"
+
+msgid "Climb on"
+msgstr "Seguir subiendo"
+
+msgid "%s wins this one."
+msgstr "%s gana esta."
+
+msgid "The fight goes on!"
+msgstr "¡La pelea sigue!"
+
+msgid "Keep fighting"
+msgstr "Seguir peleando"
+
+msgid "Paused"
+msgstr "Pausa"
+
+msgid "New in the wardrobe: %s!"
+msgstr "Nuevo en el armario: ¡%s!"
+
+msgid "Change pet"
+msgstr "Otra mascota"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Leave"
+msgstr "Salir"
+
+msgid "Block or report"
+msgstr "Bloquear o reportar"
+
+msgid "Wait. Is that a mirror?"
+msgstr "Un momento. ¿Eso es un espejo?"
+
+msgid "Guess what I found? I stole %s from poor old %s. Finders keepers!"
+msgstr "¿Adivinas qué encontré? Le robé %s al pobre %s. ¡Lo encontré, me lo quedo!"
+
+msgid "%s, the %s"
+msgstr "%s, %s"
+
+msgid "Played by %s"
+msgstr "Juega %s"
+
+msgid "Press to skip"
+msgstr "Toca para omitir"
+
+msgid "Bone yard"
+msgstr "Huesos"
+
+msgid "Cat palace"
+msgstr "Palacio"
+
+msgid "Heat tank"
+msgstr "Terrario"
+
+msgid "Big cage"
+msgstr "Jaula grande"
+
+msgid "Turtle pond"
+msgstr "Estanque"
+
+msgid "Golden aviary"
+msgstr "Aviario"
+
+msgid "Sun house"
+msgstr "Casa del sol"
+
+msgid "Treehouse"
+msgstr "Casa del árbol"
+
+msgid "Web shed"
+msgstr "Telarañas"
+
+msgid "Outback gym"
+msgstr "Gimnasio"
+
+msgid "Deep end"
+msgstr "Lo más hondo"
+
+msgid "Stink garden"
+msgstr "Jardín"
+
+msgid "Back alley"
+msgstr "Callejón"
+
+msgid "Star stable"
+msgstr "Establo"
+
+msgid "Dragon den"
+msgstr "Guarida"
+
+msgid "Dino dig"
+msgstr "Excavación"
+
+msgid "Golden roost"
+msgstr "Nido dorado"
+
+msgid "Backyard"
+msgstr "Patio"
+
+msgid "Front porch"
+msgstr "Porche"
+
+msgid "Garage"
+msgstr "Cochera"
+
+msgid "Night yard"
+msgstr "De noche"
+
+msgid "Free practice"
+msgstr "Práctica libre"
+
+msgid "Walk"
+msgstr "Caminar"
+
+msgid "Move left and right with %s."
+msgstr "Muévete a los lados con %s."
+
+msgid "Dash"
+msgstr "Correr"
+
+msgid "Push the same way twice, quickly."
+msgstr "Empuja dos veces hacia el mismo lado, rápido."
+
+msgid "Hop"
+msgstr "Salto"
+
+msgid "Press %s. Hold a direction to hop that way."
+msgstr "Usa %s. Mantén una dirección para saltar hacia ese lado."
+
+msgid "Quick"
+msgstr "Rápido"
+
+msgid "Get close and land a Quick with %s. It beats a slow Heavy."
+msgstr "Acércate y pega un Rápido con %s. Le gana a un Fuerte lento."
+
+msgid "Guard"
+msgstr "Guardia"
+
+msgid "Hold %s and block two attacks."
+msgstr "Mantén %s y bloquea dos ataques."
+
+msgid "Heavy"
+msgstr "Fuerte"
+
+msgid "Your rival is guarding. Break through with a Heavy: %s."
+msgstr "Tu rival está en guardia. Rómpela con un Fuerte: %s."
+
+msgid "Toss"
+msgstr "Tiro"
+
+msgid "Throw something from far away with %s. You carry three."
+msgstr "Lanza algo desde lejos con %s. Llevas tres."
+
+msgid "First special"
+msgstr "Primer especial"
+
+msgid "Press %s without moving."
+msgstr "Usa %s sin moverte."
+
+msgid "Second special"
+msgstr "Segundo especial"
+
+msgid "Hold towards your rival and press %s."
+msgstr "Mantén la dirección de tu rival y usa %s."
+
+msgid "Big Move"
+msgstr "Supergolpe"
+
+msgid "Your meter is full. Press %s!"
+msgstr "Tu barra está llena. ¡Usa %s!"
+
+msgid "Beat the spammer"
+msgstr "Vence al repetidor"
+
+msgid "Hold %s against four Quicks. Your rival is out of breath then, so hit back!"
+msgstr "Mantén %s contra cuatro Rápidos. Tu rival se queda sin aire: ¡contraataca!"
+
+msgid "That's everything! Try things out, or pause to leave."
+msgstr "¡Eso es todo! Prueba lo que quieras, o pausa para salir."
+
+msgid "%d of %d: %s"
+msgstr "%d de %d: %s"
+
+msgid "Combo %d of %d"
+msgstr "Combo %d de %d"
+
+msgid "Land these one right after the other."
+msgstr "Pega estos golpes uno tras otro."
+
+msgid "Quick in a hop (%s, %s)"
+msgstr "Rápido en un salto (%s, %s)"
+
+msgid "Quick in a hop"
+msgstr "Rápido en un salto"
+
+msgid "Toward + "
+msgstr "Adelante + "
+
+msgid "the thumb stick"
+msgstr "la palanca"
+
+msgid "the stick pushed up"
+msgstr "la palanca hacia arriba"
+
+msgid " and "
+msgstr " y "
+
+msgid "Nice!"
+msgstr "¡Bien!"
+
+msgid "That's it!"
+msgstr "¡Eso es!"
+
+msgid "Good one!"
+msgstr "¡Muy buena!"
+
+msgid "Perfect!"
+msgstr "¡Perfecto!"
+
+msgid "Join your friend!"
+msgstr "¡Únete a tu amigo!"
+
+msgid "The connection was lost. Go back to the menu to look again."
+msgstr "Se perdió la conexión. Vuelve al menú para buscar otra vez."
+
+msgid "Still looking for a rival..."
+msgstr "Seguimos buscando rival..."
+
+msgid "Rival found: %s!"
+msgstr "¡Rival encontrado: %s!"
+
+msgid "You against %s: %s"
+msgstr "Tú contra %s: %s"
+
+msgid "Rematch!"
+msgstr "¡Revancha!"
+
+msgid "Take this one"
+msgstr "Elegir esta"
+
+msgid "%s's story"
+msgstr "La historia de %s"
+
+msgid "Climb!"
+msgstr "¡A subir!"
+
+msgid "%s, one fight to go"
+msgstr "%s, falta una pelea"
+
+msgid "To the last one!"
+msgstr "¡A la última!"
+
+msgid "Next one!"
+msgstr "¡El siguiente!"
+
+msgid "%s beat them all!"
+msgstr "¡%s les ganó a todos!"
+
+msgid "%s is out! %d to go"
+msgstr "¡%s está fuera! Faltan %d"
+
+msgid "%s ends the rush. You beat %d."
+msgstr "%s termina la carrera. Venciste a %d."
+
+msgid "Go on"
+msgstr "Seguir"
+
+msgid "Challenge won!"
+msgstr "¡Reto ganado!"
+
+msgid "Can't reach the server. Are you online?"
+msgstr "No se puede llegar al servidor. ¿Tienes internet?"
+
+msgid "There is no backup with that code."
+msgstr "No hay ninguna copia con ese código."
+
+msgid "Too many tries. Wait an hour and try again."
+msgstr "Demasiados intentos. Espera una hora y prueba otra vez."
+
+msgid "That didn't work. Try again later."
+msgstr "No funcionó. Prueba más tarde."
+
+msgid "There is no cup with that code."
+msgstr "No hay ninguna copa con ese código."
+
+msgid "That cup is already full."
+msgstr "Esa copa ya está llena."
+
+msgid "That cup has already started."
+msgstr "Esa copa ya empezó."
+
+msgid "You two have different versions of the game. Get the newest one."
+msgstr "Tienen versiones distintas del juego. Consigan la más nueva."
+
+msgid "You have left this cup."
+msgstr "Saliste de esta copa."
+
+msgid "The host has closed the cup."
+msgstr "El anfitrión cerró la copa."
+
+msgid "Nobody was there anymore, so the cup was closed."
+msgstr "Ya no quedaba nadie, así que la copa se cerró."
+
+msgid "You can't play online for now, because other players reported you."
+msgstr "Por ahora no puedes jugar en línea, porque otros jugadores te reportaron."
+
+msgid "Can't reach the server."
+msgstr "No se puede llegar al servidor."
+
+msgid "Getting back to the server..."
+msgstr "Volviendo al servidor..."
+
+msgid "you"
+msgstr "tú"
+
+msgid "The connection was lost."
+msgstr "Se perdió la conexión."
+
+msgid "Fight me in Backyard Pet Rumble! Tap to join my room: %s\nOr pick Online, then Join a room, and type in %s."
+msgstr "¡Pelea conmigo en Backyard Pet Rumble! Toca para entrar a mi sala: %s\nO elige En línea, luego Entrar a una sala, y escribe %s."
+
+msgid "Join my cup in Backyard Pet Rumble! Tap here: %s\nOr pick Friends cup, then Join a cup, and type in %s."
+msgstr "¡Entra a mi copa en Backyard Pet Rumble! Toca aquí: %s\nO elige Copa de amigos, luego Entrar a una copa, y escribe %s."
+
+msgid "Invite a friend"
+msgstr "Invitar a un amigo"
+
+msgid "There is no room with that code."
+msgstr "No hay ninguna sala con ese código."
+
+msgid "That room is already full."
+msgstr "Esa sala ya está llena."
+
+msgid "The other player left."
+msgstr "El otro jugador se fue."
+
+msgid "You were away for too long, so this fight is over."
+msgstr "Estuviste fuera demasiado tiempo, así que esta pelea terminó."
+
+msgid "Nobody came, so the room was closed."
+msgstr "No vino nadie, así que la sala se cerró."
+
+msgid "Your rival's connection broke. Waiting..."
+msgstr "Se cortó la conexión de tu rival. Esperando..."
+
+msgid "You have blocked this player."
+msgstr "Bloqueaste a este jugador."
+
+msgid "Connection lost. Getting it back..."
+msgstr "Se perdió la conexión. Recuperándola..."
+
+msgid "Rival"
+msgstr "Rival"
+
+msgid "1 win"
+msgstr "1 victoria"
+
+msgid "%d wins"
+msgstr "%d victorias"
+
+msgid "1 loss"
+msgstr "1 derrota"
+
+msgid "%d losses"
+msgstr "%d derrotas"
+
+msgid "Sure? Replace it"
+msgstr "¿Seguro? Reemplazar"
+
+msgid "Backup code"
+msgstr "Código de respaldo"
+
+msgid "I have a code"
+msgstr "Tengo un código"
+
+msgid "Your pets, outfits, wins and record are only on this phone. With a backup code, you can bring them back on another one."
+msgstr "Tus mascotas, atuendos, victorias y récord solo están en este teléfono. Con un código de respaldo puedes recuperarlos en otro."
+
+msgid "Make a backup"
+msgstr "Crear un respaldo"
+
+msgid "There is nothing to back up yet. Win a fight first! If you have a code from another phone, you can type it in."
+msgstr "Todavía no hay nada que respaldar. ¡Gana una pelea primero! Si tienes un código de otro teléfono, puedes escribirlo."
+
+msgid "Saving..."
+msgstr "Guardando..."
+
+msgid "Write it down, or take a screenshot. The backup keeps itself up to date.\nKeep the code to yourself. Whoever types it in takes your progress over."
+msgstr "Anótalo o toma una captura de pantalla. El respaldo se actualiza solo.\nNo compartas el código. Quien lo escriba se queda con tu progreso."
+
+msgid "Copy it"
+msgstr "Copiar"
+
+msgid "Copied!"
+msgstr "¡Copiado!"
+
+msgid "Another phone has taken this backup over. Make a new one for this phone."
+msgstr "Otro teléfono tomó este respaldo. Crea uno nuevo para este teléfono."
+
+msgid "Type in your backup code"
+msgstr "Escribe tu código de respaldo"
+
+msgid "Bring it back"
+msgstr "Recuperar"
+
+msgid "This replaces the progress on this phone with the one from the backup."
+msgstr "Esto reemplaza el progreso de este teléfono con el del respaldo."
+
+msgid "Fetching..."
+msgstr "Buscando..."
+
+msgid "Everything is back! This phone keeps the backup up to date from now on."
+msgstr "¡Todo está de vuelta! Desde ahora, este teléfono mantiene el respaldo al día."
+
+msgid "Friends cup"
+msgstr "Copa de amigos"
+
+msgid "Tap a pet to change it. Tap the name to swap a person for the computer."
+msgstr "Toca una mascota para cambiarla. Toca el nombre para cambiar entre persona y computadora."
+
+msgid "Tap a name to swap a person for the computer. When two people meet, each gets half of the screen."
+msgstr "Toca un nombre para cambiar entre persona y computadora. Si se enfrentan dos personas, cada una usa media pantalla."
+
+msgid "Player %d"
+msgstr "Jugador %d"
+
+msgid "Computer"
+msgstr "Computadora"
+
+msgid "Start the cup"
+msgstr "Empezar la copa"
+
+msgid "%d pets"
+msgstr "%d mascotas"
+
+msgid "Computer: %s"
+msgstr "Computadora: %s"
+
+msgid "%s wins the cup!"
+msgstr "¡%s gana la copa!"
+
+msgid "Another cup"
+msgstr "Otra copa"
+
+msgid "Next: %s against %s"
+msgstr "Sigue: %s contra %s"
+
+msgid "Fight!"
+msgstr "¡A pelear!"
+
+msgid "See who wins"
+msgstr "Ver quién gana"
+
+msgid "No connection"
+msgstr "Sin conexión"
+
+msgid "Slow connection"
+msgstr "Conexión lenta"
+
+msgid "Fair connection"
+msgstr "Conexión regular"
+
+msgid "Good connection"
+msgstr "Buena conexión"
+
+msgid " (%d ms)"
+msgstr " (%d ms)"
+
+msgid "Really leave?"
+msgstr "¿Salir de verdad?"
+
+msgid "Fight! (%d)"
+msgstr "¡A pelear! (%d)"
+
+msgid "Calling the server..."
+msgstr "Llamando al servidor..."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Invite friends"
+msgstr "Invitar amigos"
+
+msgid "Copied! Now paste it"
+msgstr "¡Copiado! Ahora pégalo"
+
+msgid "You can leave the game to send the code. The cup stays open for an hour."
+msgstr "Puedes salir a mandar el código. La copa sigue abierta una hora."
+
+msgid "The cup starts when the host says so."
+msgstr "La copa empieza cuando el anfitrión lo diga."
+
+msgid "Free place"
+msgstr "Lugar libre"
+
+msgid "Close the cup"
+msgstr "Cerrar la copa"
+
+msgid "Waiting for the other fights..."
+msgstr "Esperando las otras peleas..."
+
+msgid "The host can start another cup."
+msgstr "El anfitrión puede empezar otra copa."
+
+msgid "Your next fight: %s"
+msgstr "Tu próxima pelea: %s"
+
+msgid "Waiting for %s to get ready..."
+msgstr "Esperando a que %s se prepare..."
+
+msgid "You're out of this one. Stay and see who wins!"
+msgstr "Quedaste fuera de esta. ¡Quédate a ver quién gana!"
+
+msgid "Oh no"
+msgstr "Ay, no"
+
+msgid "At eight in the morning, the people go to work. From then on, the backyard belongs to the pets."
+msgstr "A las ocho de la mañana, la gente se va a trabajar. Desde ese momento, el patio es de las mascotas."
+
+msgid "Then one night, somebody came over the fence with a very large sack."
+msgstr "Entonces, una noche, alguien saltó la cerca con un saco muy grande."
+
+msgid "By morning, every bowl on the street was empty. Biscuit blamed Marmalade. Marmalade blamed everybody."
+msgstr "Por la mañana, todos los platos de la calle estaban vacíos. Biscuit culpó a Marmalade. Marmalade culpó a todos."
+
+msgid "So the pets made a rule. One ring, one cup, six fights. The winner guards the bowls and runs the yard."
+msgstr "Así que las mascotas hicieron una regla. Un ring, una copa, seis peleas. Quien gane cuida los platos y manda en el patio."
+
+msgid "Now the fence is full, and the bell is ready. Who will rule the backyard?"
+msgstr "La cerca está llena y la campana está lista. ¿Quién mandará en el patio?"
+
+msgid "The Backyard Cup was meant to settle everything."
+msgstr "La Copa del Patio iba a dejarlo todo resuelto."
+
+msgid "It did not. Everybody who lost wanted another go, and they wanted it loudly."
+msgstr "No fue así. Todos los que perdieron querían otra oportunidad, y la querían a gritos."
+
+msgid "So this time, everybody fights everybody. Twelve fights, and no naps in between."
+msgstr "Esta vez, todos pelean contra todos. Doce peleas, y ni una siesta entre ellas."
+
+msgid "Win them all, and nobody on this street will ever argue with you again. Probably."
+msgstr "Gánalas todas y nadie en esta calle volverá a discutir contigo. Probablemente."
+
+msgid "Let's rumble!"
+msgstr "¡A pelear!"
+
+msgid "Daily challenge"
+msgstr "Reto del día"
+
+msgid "You: %s"
+msgstr "Tú: %s"
+
+msgid "Today's twist"
+msgstr "La regla de hoy"
+
+msgid "Win today to start a streak."
+msgstr "Gana hoy para empezar una racha."
+
+msgid "Done for today! %s Come back tomorrow, or play it again for fun."
+msgstr "¡Listo por hoy! %s Vuelve mañana, o juégalo otra vez por diversión."
+
+msgid "Win today to keep it going!"
+msgstr "¡Gana hoy para no perder la racha!"
+
+msgid "Rival: %s"
+msgstr "Rival: %s"
+
+msgid "Again!"
+msgstr "¡Otra vez!"
+
+msgid "1 day in a row."
+msgstr "1 día seguido."
+
+msgid "%d days in a row."
+msgstr "%d días seguidos."
+
+msgid "%s's wardrobe"
+msgstr "El armario de %s"
+
+msgid "Color"
+msgstr "Color"
+
+msgid "To wear"
+msgstr "Para ponerse"
+
+msgid "Win fights to open more. Looks never change how a pet fights."
+msgstr "Gana peleas para abrir más. La ropa no cambia cómo pelean."
+
+msgid "Done"
+msgstr "Listo"
+
+msgid "Hi!"
+msgstr "¡Hola!"
+
+msgid "Nice one!"
+msgstr "¡Muy buena!"
+
+msgid "Ouch!"
+msgstr "¡Auch!"
+
+msgid "Ha ha!"
+msgstr "¡Ja ja!"
+
+msgid "So close!"
+msgstr "¡Casi!"
+
+msgid "Good fight!"
+msgstr "¡Buena pelea!"
+
+msgid " (you)"
+msgstr " (tú)"
+
+msgid "BIG MOVE!"
+msgstr "¡SUPERGOLPE!"
+
+msgid "Stalking"
+msgstr "Al acecho"
+
+msgid "Tucked in"
+msgstr "En su caparazón"
+
+msgid "Stinky"
+msgstr "Apestado"
+
+msgid "Slowed"
+msgstr "Lento"
+
+msgid "Healing"
+msgstr "Curándose"
+
+msgid "Seeds %d"
+msgstr "Semillas %d"
+
+msgid "Fight %d of %d: %s"
+msgstr "Pelea %d de %d: %s"
+
+msgid "Somebody has been watching this climb. There's a light on over there, and something is moving."
+msgstr "Alguien ha estado mirando esta subida. Hay una luz encendida allá, y algo se mueve."
+
+msgid "At %s's place:\n%s"
+msgstr "En casa de %s:\n%s"
+
+msgid "Go and see!"
+msgstr "¡Ir a ver!"
+
+msgid "Fight %s!"
+msgstr "¡Contra %s!"
+
+msgid "Start over"
+msgstr "Empezar de nuevo"
+
+msgid "Lose this climb?"
+msgstr "¿Perder esta subida?"
+
+msgid "%s beat everyone!"
+msgstr "¡%s les ganó a todos!"
+
+msgid "%s rules the backyard!"
+msgstr "¡%s manda en el patio!"
+
+msgid "All %d beaten without a loss. That earns the gold collar!"
+msgstr "Las %d peleas sin perder ninguna. ¡Eso merece el collar de oro!"
+
+msgid "All %d beaten! Do it without a loss for the gold collar."
+msgstr "¡Ganaste las %d! Hazlo sin perder para llevarte el collar de oro."
+
+msgid "Climb again"
+msgstr "Subir otra vez"
+
+msgid "Move, tap twice to dash"
+msgstr "Moverse, dos toques para correr"
+
+msgid "Guard (hold)"
+msgstr "Guardia (mantener)"
+
+msgid "Toss, up to 3"
+msgstr "Tiro, hasta 3"
+
+msgid "Special"
+msgstr "Especial"
+
+msgid "Toward + Special"
+msgstr "Adelante + Especial"
+
+msgid "Big Move, full meter"
+msgstr "Supergolpe, barra llena"
+
+msgid "Hits from a step away"
+msgstr "Pega a un paso"
+
+msgid "Hits up close"
+msgstr "Pega de cerca"
+
+msgid "Flies across the yard"
+msgstr "Cruza el patio volando"
+
+msgid "Comes back for a second hit"
+msgstr "Vuelve y pega otra vez"
+
+msgid "Spits out every saved seed"
+msgstr "Escupe todas las semillas"
+
+msgid "Throws %d at once"
+msgstr "Lanza %d a la vez"
+
+msgid "Leaps over tosses"
+msgstr "Salta sobre los tiros"
+
+msgid "Charges at your rival"
+msgstr "Embiste a tu rival"
+
+msgid "Leaves a stink cloud"
+msgstr "Deja una nube apestosa"
+
+msgid "Leaves a trap on the ground"
+msgstr "Deja una trampa en el suelo"
+
+msgid "Heals you and softens hits"
+msgstr "Te cura y suaviza los golpes"
+
+msgid "Repeats your rival's last special"
+msgstr "Repite el último especial de tu rival"
+
+msgid "Breaks Guard"
+msgstr "Rompe la guardia"
+
+msgid "Locks specials"
+msgstr "Bloquea especiales"
+
+msgid "Slows"
+msgstr "Hace lento"
+
+msgid "Sure? Keep it"
+msgstr "¿Seguro? Dejarlo así"
+
+msgid "Pick your username"
+msgstr "Elige tu nombre de usuario"
+
+msgid "Your username"
+msgstr "Tu nombre de usuario"
+
+msgid "Username"
+msgstr "Nombre"
+
+msgid "That's me!"
+msgstr "¡Ese soy yo!"
+
+msgid "Later"
+msgstr "Después"
+
+msgid "Everybody you fight online can see it, so better not use your full name.\nYou can change it once every %d days."
+msgstr "Lo ven todos tus rivales en línea, así que mejor no uses tu nombre completo.\nPuedes cambiarlo una vez cada %d días."
+
+msgid "You can change it again tomorrow."
+msgstr "Puedes cambiarlo otra vez mañana."
+
+msgid "You can change it again in %d days."
+msgstr "Puedes cambiarlo otra vez en %d días."
+
+msgid "Please pick a friendlier name."
+msgstr "Elige un nombre más amable, por favor."
+
+msgid "You can leave the game in the meantime. The room stays open for an hour."
+msgstr "Mientras tanto puedes salir del juego. La sala queda abierta una hora."
+
+msgid "Really close it?"
+msgstr "¿Cerrarla de verdad?"
+
+msgid "Find a rival"
+msgstr "Buscar rival"
+
+msgid "Fight whoever is looking right now"
+msgstr "Pelea contra quien esté buscando ahora"
+
+msgid "Make a room"
+msgstr "Crear una sala"
+
+msgid "Get a code and send it to a friend"
+msgstr "Recibe un código y mándalo a un amigo"
+
+msgid "Join a room"
+msgstr "Entrar a una sala"
+
+msgid "Type in the code a friend sent you"
+msgstr "Escribe el código que te mandó un amigo"
+
+msgid "On this device"
+msgstr "En este aparato"
+
+msgid "Everybody shares one screen"
+msgstr "Todos comparten una pantalla"
+
+msgid "Open an online cup"
+msgstr "Copa en línea nueva"
+
+msgid "Up to eight friends, each on their own phone or PC"
+msgstr "Hasta ocho amigos, cada uno en su teléfono o PC"
+
+msgid "Join a cup"
+msgstr "Entrar a una copa"
+
+msgid "Looking for a rival"
+msgstr "Buscando rival"
+
+msgid "This can take a while when nobody else is online."
+msgstr "Puede tardar si no hay nadie más en línea."
+
+msgid "Fight the computer while you wait"
+msgstr "Pelear contra la computadora mientras tanto"
+
+msgid "Your friend is on the way"
+msgstr "Tu amigo viene en camino"
+
+msgid "The fight starts as soon as your friend is back in the game."
+msgstr "La pelea empieza en cuanto tu amigo vuelva al juego."
+
+msgid "Knocking on the door"
+msgstr "Tocando la puerta"
+
+msgid "Going back to your room"
+msgstr "Volviendo a tu sala"
+
+msgid "Online"
+msgstr "En línea"
+
+msgid "Calling the server"
+msgstr "Llamando al servidor"
+
+msgid "Your record"
+msgstr "Tu récord"
+
+msgid "In all: %s"
+msgstr "En total: %s"
+
+msgid "Nobody yet. Go and find a rival!"
+msgstr "Todavía nadie. ¡Ve a buscar un rival!"
+
+msgid "Blocked"
+msgstr "Bloqueado"
+
+msgid "Waiting for your friend"
+msgstr "Esperando a tu amigo"
+
+msgid "Send the link, or let your friend pick Online, then Join a room, and type this in."
+msgstr "Manda el enlace, o dile a tu amigo que elija En línea, luego Entrar a una sala, y escriba esto."
+
+msgid "Close the room"
+msgstr "Cerrar la sala"
+
+msgid "Type in the code"
+msgstr "Escribe el código"
+
+msgid "Delete"
+msgstr "Borrar"
+
+msgid "Join!"
+msgstr "¡Entrar!"
+
+msgid "Easy"
+msgstr "Fácil"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Hard"
+msgstr "Difícil"
+
+msgid "Pick your pet"
+msgstr "Elige tu mascota"
+
+msgid "Pick your fighters"
+msgstr "Elige a tus peleadores"
+
+msgid "Pick who trains"
+msgstr "Elige quién entrena"
+
+msgid "Boss Rush"
+msgstr "Carrera de jefes"
+
+msgid "Surprise"
+msgstr "Sorpresa"
+
+msgid "%d fights"
+msgstr "%d peleas"
+
+msgid "Rival: online"
+msgstr "Rival: en línea"
+
+msgid "Rival: ready!"
+msgstr "Rival: ¡listo!"
+
+msgid "Wardrobe"
+msgstr "Armario"
+
+msgid "Go climb!"
+msgstr "¡A subir!"
+
+msgid "Go online!"
+msgstr "¡En línea!"
+
+msgid "Bring them on!"
+msgstr "¡Que vengan!"
+
+msgid "Pick a map"
+msgstr "Elegir mapa"
+
+msgid "You"
+msgstr "Tú"
+
+msgid "One round each, one life bar, and a little rest in between."
+msgstr "Una ronda cada una, una sola barra de vida y un pequeño descanso entre peleas."
+
+msgid "%s's best: %d of %d"
+msgstr "Lo mejor de %s: %d de %d"
+
+msgid "Tap a pet to pick your rival,\nor leave it as a surprise."
+msgstr "Toca una mascota para elegir tu rival,\no déjalo como sorpresa."
+
+msgid "%s\nSpecials: %s, %s.  Big Move: %s."
+msgstr "%s\nEspeciales: %s, %s.  Supergolpe: %s."
+
+msgid "Go on: fight %d"
+msgstr "Seguir: pelea %d"
+
+msgid "%s owns the gold collar"
+msgstr "%s tiene el collar de oro"
+
+msgid "Win without a loss for the gold collar"
+msgstr "Gana sin perder ni una para el collar de oro"
+
+msgid "Everyone in the yard, one after the other"
+msgstr "Todos los del patio, uno tras otro"
+
+msgid "Five pets, then the boss of the backyard"
+msgstr "Cinco mascotas y luego el jefe del patio"
+
+msgid "Fight here!"
+msgstr "¡Pelear aquí!"
+
+msgid "%s's home: %s"
+msgstr "La casa de %s: %s"
+
+msgid "Wherever your surprise rival lives"
+msgstr "Donde viva tu rival sorpresa"
+
+msgid "Anywhere. You'll see!"
+msgstr "En cualquier lugar. ¡Ya verás!"
+
+msgid "Rival's home"
+msgstr "Su casa"
+
+msgid "Random"
+msgstr "Al azar"
+
+msgid "Report an ugly name"
+msgstr "Reportar un nombre feo"
+
+msgid "Report unfair play"
+msgstr "Reportar juego sucio"
+
+msgid "Unblock"
+msgstr "Desbloquear"
+
+msgid "Block"
+msgstr "Bloquear"
+
+msgid "You two won't meet online anymore."
+msgstr "Ustedes dos ya no se encontrarán en línea."
+
+msgid "A blocked player can't fight you online. They won't be told."
+msgstr "Un jugador bloqueado no puede pelear contigo en línea. No se le avisa."
+
+msgid "Sending..."
+msgstr "Enviando..."
+
+msgid "That didn't work. Try again?"
+msgstr "No funcionó. ¿Otra vez?"
+
+msgid "Thank you! We'll look at it."
+msgstr "¡Gracias! Lo vamos a revisar."
+
+msgid "Music"
+msgstr "Música"
+
+msgid "Sounds"
+msgstr "Sonidos"
+
+msgid "Pet introductions"
+msgstr "Presentaciones"
+
+msgid "Screen shake"
+msgstr "Temblor de pantalla"
+
+msgid "Yard surprises"
+msgstr "Sorpresas del patio"
+
+msgid "Vibration"
+msgstr "Vibración"
+
+msgid "Emotes online"
+msgstr "Frases en línea"
+
+msgid "Phone buttons"
+msgstr "Botones del teléfono"
+
+msgid "Language: English"
+msgstr "Idioma: español"
+
+msgid "Credits"
+msgstr "Créditos"
+
+msgid "Start from scratch"
+msgstr "Empezar de cero"
+
+msgid "Lose all wins?"
+msgstr "¿Perder todo?"
+
+msgid "All wins are gone"
+msgstr "Se borró todo"
+
+msgid "On"
+msgstr "Sí"
+
+msgid "Off"
+msgstr "No"
+
+msgid "Tournament"
+msgstr "Torneo"
+
+msgid "Climb to the top of the backyard"
+msgstr "Sube hasta lo más alto del patio"
+
+msgid "Single fight"
+msgstr "Pelea única"
+
+msgid "You against one rival, wherever you like"
+msgstr "Tú contra un rival, donde quieras"
+
+msgid "2 players"
+msgstr "2 jugadores"
+
+msgid "Two people, one screen"
+msgstr "Dos personas, una pantalla"
+
+msgid "Fight somebody on another phone or PC"
+msgstr "Pelea contra alguien en otro teléfono o PC"
+
+msgid "A knockout cup for up to eight"
+msgstr "Una copa eliminatoria para hasta ocho"
+
+msgid "Training"
+msgstr "Entrenar"
+
+msgid "Learn the moves with nothing to lose"
+msgstr "Aprende los golpes sin nada que perder"
+
+msgid "Music, sounds and credits"
+msgstr "Música, sonidos y créditos"
+
+msgid "Tap or press any key"
+msgstr "Toca o pulsa cualquier tecla"
+
+msgid "New here?"
+msgstr "¿Es tu primera vez?"
+
+msgid "Learn the most important moves in about a minute."
+msgstr "Aprende lo más importante en más o menos un minuto."
+
+msgid "Show me!"
+msgstr "¡Muéstrame!"
+
+msgid "I'll find out"
+msgstr "Ya veré solo"
+
+msgid "Pet Rumble"
+msgstr "Pet Rumble"
+
+msgid "Pick a username"
+msgstr "Elige un nombre"
+
+msgid "Two pets and one odd rule, new every day"
+msgstr "Dos mascotas y una regla rara, cada día nueva"
+
+msgid "Done for today!"
+msgstr "¡Listo por hoy!"
+
+msgid "Daily"
+msgstr "Diario"
+
+msgid "Five pets, and then the boss of the backyard."
+msgstr "Cinco mascotas y luego el jefe del patio."
+
+msgid "Everyone in the yard, one after the other."
+msgstr "Todos los del patio, uno tras otro."
+
+msgid "%s: %d fights"
+msgstr "%s: %d peleas"
+
+msgid "Story"
+msgstr "Historia"
+
+msgid "Boss Rush: %d fights"
+msgstr "Carrera de jefes: %d peleas"
+
+msgid "Five tough ones in a row, on one life bar."
+msgstr "Cinco duros seguidos, con una sola barra de vida."
+
+msgid "Win the Backyard Cup with any pet to open Boss Rush."
+msgstr "Gana la Copa del Patio con cualquier mascota para abrir la Carrera de jefes."
+
+msgid "BIG"
+msgstr "SÚPER"
+
+msgid "Drag a button to where your thumb wants it."
+msgstr "Arrastra un botón a donde lo quiera tu pulgar."
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Clearness"
+msgstr "Claridad"
+
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Left-handed"
+msgstr "Para zurdos"
+
+msgid "Right-handed"
+msgstr "Para diestros"
+
+msgid "Tap or press to go on"
+msgstr "Toca o pulsa para seguir"
+
+msgid "%s wants to fight!"
+msgstr "¡%s quiere pelear!"
+
+msgid "%s joins the rumble!"
+msgstr "¡%s se une al rumble!"
+
+msgid "Welcome, %s!"
+msgstr "¡Hola, %s!"
+
+msgid "Own color"
+msgstr "Su color"
+
+msgid "Berry"
+msgstr "Mora"
+
+msgid "Ocean"
+msgstr "Océano"
+
+msgid "Mint"
+msgstr "Menta"
+
+msgid "Midnight"
+msgstr "Noche"
+
+msgid "Flipped"
+msgstr "Al revés"
+
+msgid "Nothing"
+msgstr "Nada"
+
+msgid "Cap"
+msgstr "Gorra"
+
+msgid "Bow"
+msgstr "Moño"
+
+msgid "Beanie"
+msgstr "Gorro"
+
+msgid "Glasses"
+msgstr "Lentes"
+
+msgid "Party hat"
+msgstr "Fiesta"
+
+msgid "Shades"
+msgstr "De sol"
+
+msgid "Cowboy hat"
+msgstr "Vaquero"
+
+msgid "Crown"
+msgstr "Corona"
+
+msgid "Win %d fights (%d so far)"
+msgstr "Gana %d peleas (llevas %d)"
+
+msgid "Win a daily challenge"
+msgstr "Gana un reto del día"
+
+msgid "Win %d daily challenges (%d so far)"
+msgstr "Gana %d retos del día (llevas %d)"
+
+msgid "Beat %d in one Boss Rush (best: %d)"
+msgstr "Vence a %d en una Carrera de jefes (récord: %d)"
+
+msgid "Win %d fights with %s (%d so far)"
+msgstr "Gana %d peleas con %s (llevas %d)"
+
+msgid "%s for %s"
+msgstr "%s para %s"
+
+msgid "Slap"
+msgstr "Bofetada"
+
+msgid "Belly Bump"
+msgstr "Panzazo"
+
+msgid "Bubble"
+msgstr "Burbuja"
+
+msgid "Giant Bubble"
+msgstr "Burbuja gigante"
+
+msgid "Mud Splash"
+msgstr "Salpicón de lodo"
+
+msgid "Tidal Flop"
+msgstr "Ola gigante"
+
+msgid "Axolotl"
+msgstr "Ajolote"
+
+msgid "Regrow: heals after 2 seconds without being hit. Outlasts rivals who hang back."
+msgstr "Regenerar: se cura tras 2 segundos sin recibir golpes. Aguanta más que los rivales que no se acercan."
+
+msgid "The Comeback Kid"
+msgstr "El que siempre vuelve"
+
+msgid "Hi! I'm smiling, but I mean it."
+msgstr "¡Hola! Sonrío, pero va en serio."
+
+msgid "Lose an arm? No problem. Give me a minute."
+msgstr "¿Perder un brazo? No pasa nada. Dame un minuto."
+
+msgid "I never grew up. I just grew back."
+msgstr "Nunca crecí. Solo volví a crecer."
+
+msgid "Boulder! Bet you can't catch me. Really. You can't."
+msgstr "¡Boulder! A que no me atrapas. En serio. No puedes."
+
+msgid "Good as new! You? Maybe tomorrow."
+msgstr "¡Como nuevo! ¿Y tú? Mañana, quizás."
+
+msgid "Axel lives in a bucket and smiles. People think there is nothing more to it."
+msgstr "Axel vive en una cubeta y sonríe. La gente cree que no hay más que contar."
+
+msgid "The frogs from the big pond thought so too. They laughed at the bucket. They laughed for a whole evening."
+msgstr "Las ranas del estanque grande también lo creían. Se rieron de la cubeta. Se rieron toda una noche."
+
+msgid "Axel has lost a leg four times and grown it back five. He isn't worried. He is just going to win this, and smile."
+msgstr "Axel ha perdido una pata cuatro veces y le ha vuelto a crecer cinco. No se preocupa. Simplemente va a ganar esto, sonriendo."
+
+msgid "By now the frogs have stopped laughing. They sit on the fence and hold up little signs."
+msgstr "A estas alturas, las ranas ya no se ríen. Están sentadas en la cerca con letreritos."
+
+msgid "One more. Axel is tired, a bit chewed and still smiling. That is what worries the others."
+msgstr "Una más. Axel está cansado, un poco mordido y todavía sonríe. Eso es lo que preocupa a los demás."
+
+msgid "Axel was offered a golden pond. He asked for the old bucket instead, with a view of the garden. At night the frogs come over to hear how he beat them all with a smile."
+msgstr "A Axel le ofrecieron un estanque dorado. Él pidió su vieja cubeta, con vista al jardín. Por las noches vienen las ranas a escuchar cómo les ganó a todos con una sonrisa."
+
+msgid "Bubble Trouble"
+msgstr "Problema en burbuja"
+
+msgid "Swipe"
+msgstr "Zarpazo"
+
+msgid "Bin Slam"
+msgstr "Botazo de basura"
+
+msgid "Trash Lid"
+msgstr "Tapa"
+
+msgid "Lid Storm"
+msgstr "Tormenta de tapas"
+
+msgid "Midnight Rush"
+msgstr "Embestida nocturna"
+
+msgid "Garbage Day"
+msgstr "Día de basura"
+
+msgid "Raccoon"
+msgstr "Mapache"
+
+msgid "The backyard boss. Steals a special from every rival."
+msgstr "El jefe del patio. Le roba un especial a cada rival."
+
+msgid "The Backyard Boss"
+msgstr "El jefe del patio"
+
+msgid "Your trash. My treasure. My yard."
+msgstr "Tu basura. Mi tesoro. Mi patio."
+
+msgid "I come out at night. So do the best stories."
+msgstr "Salgo de noche. Las mejores historias también."
+
+msgid "Nice collar. It'll look good on me."
+msgstr "Bonito collar. Se me verá muy bien."
+
+msgid "Ha! Look at you, all dressed up in my own face."
+msgstr "¡Ja! Mírate, disfrazado con mi propia cara."
+
+msgid "Finders keepers. Losers... well. You know."
+msgstr "Lo que encuentro, me lo quedo. Y el que pierde... bueno. Ya sabes."
+
+msgid "This alley is full of my stuff!"
+msgstr "¡Este callejón está lleno de mis cosas!"
+
+msgid "Our stuff. Things move around at night. It's a mystery."
+msgstr "Nuestras cosas. De noche se mueven solas. Es un misterio."
+
+msgid "Give it back. I won the yard!"
+msgstr "Devuélvelas. ¡Gané el patio!"
+
+msgid "You did, and I've never had so much fun losing. The name's Bandit."
+msgstr "Lo ganaste, y nunca me había divertido tanto perdiendo. Me llamo Bandit."
+
+msgid "So you'll stop stealing?"
+msgstr "¿Entonces vas a dejar de robar?"
+
+msgid "Ha! No. But from now on, I can steal for you."
+msgstr "¡Ja! No. Pero desde ahora puedo robar para ti."
+
+msgid "All the best things in this yard are Bandit's: the collar, the crown of bottle caps and the good trash can."
+msgstr "Las mejores cosas de este patio son de Bandit: el collar, la corona de tapitas y el bote de basura bueno."
+
+msgid "But lately he lies awake. Did he win them, or did he only take them?"
+msgstr "Pero últimamente no duerme. ¿Las ganó, o solo se las llevó?"
+
+msgid "There is one way to find out. He put everything back, walked down to the first post and got in line like the others."
+msgstr "Hay una forma de saberlo. Lo devolvió todo, bajó al primer poste y se formó como los demás."
+
+msgid "So this is what it's like from the other side. Bandit has bruises in places where he didn't know he had places."
+msgstr "Así se ve todo desde el otro lado. Bandit tiene moretones en lugares que no sabía que tenía."
+
+msgid "One more fight. If he wins it, it's his. Really his. He isn't sure he has ever had such a thing."
+msgstr "Una pelea más. Si la gana, es suyo. De verdad suyo. No está seguro de haber tenido nunca algo así."
+
+msgid "Bandit won the yard fair and square, and didn't know what to do. Nothing left to steal! He gave it all back, took off the collar and sat on the fence with the others. It was, he had to admit, a nice view."
+msgstr "Bandit ganó el patio limpiamente y no supo qué hacer. ¡Ya no quedaba nada que robar! Lo devolvió todo, se quitó el collar y se sentó en la cerca con los demás. La vista, tuvo que admitirlo, era bonita."
+
+msgid "Trash Day"
+msgstr "Pasa la basura"
+
+msgid "Nip"
+msgstr "Mordisco"
+
+msgid "Headbutt"
+msgstr "Cabezazo"
+
+msgid "Giant Bone"
+msgstr "Hueso gigante"
+
+msgid "Herding Charge"
+msgstr "Carga pastora"
+
+msgid "Mailman Mode"
+msgstr "Modo cartero"
+
+msgid "Bone"
+msgstr "Hueso"
+
+msgid "Corgi"
+msgstr "Corgi"
+
+msgid "Stubborn: only a Heavy or a Big Move can stop Biscuit's Heavy."
+msgstr "Terco: solo un Fuerte o un Supergolpe puede detener el Fuerte de Biscuit."
+
+msgid "The Tiny Tank"
+msgstr "El Tanquecito"
+
+msgid "This yard has one good boy. You're looking at him."
+msgstr "En este patio hay un solo perrito bueno. Lo estás mirando."
+
+msgid "I've chased bigger mailmen than you."
+msgstr "He perseguido carteros más grandes que tú."
+
+msgid "Short legs. Long list of beaten rivals."
+msgstr "Patas cortas. Larga lista de rivales vencidos."
+
+msgid "Marmalade. You sat in MY bed. We finish this today."
+msgstr "Marmalade. Te sentaste en MI cama. Hoy lo arreglamos."
+
+msgid "Good fight. Now drop the ball and go home."
+msgstr "Buena pelea. Ahora suelta la pelota y vete a casa."
+
+msgid "Biscuit guards three things: the gate, the bone yard and a tennis ball nobody else can see."
+msgstr "Biscuit cuida tres cosas: la puerta, el patio de huesos y una pelota de tenis que nadie más puede ver."
+
+msgid "This morning the ball was gone. There were paw prints. All kinds of paw prints."
+msgstr "Esta mañana la pelota no estaba. Había huellas. Huellas de todo tipo."
+
+msgid "So Biscuit did what any good guard would do, and signed up to question every single one of them. Teeth first."
+msgstr "Biscuit hizo lo que haría cualquier buen guardián: se inscribió para interrogarlos a todos, uno por uno. Con los dientes por delante."
+
+msgid "One fight left, and still no ball."
+msgstr "Queda una pelea, y la pelota sigue sin aparecer."
+
+msgid "It has just now occurred to Biscuit to look under the blanket. That can wait. There is a collar to win."
+msgstr "A Biscuit se le acaba de ocurrir mirar debajo de la cobija. Eso puede esperar. Hay un collar que ganar."
+
+msgid "Biscuit buried the trophy under the big tree, forgot where, and dug up the whole yard to find it. The mailman was asked to judge the holes. He gave them ten out of ten, from behind the gate."
+msgstr "Biscuit enterró el trofeo bajo el árbol grande, olvidó dónde y excavó todo el patio para encontrarlo. Le pidieron al cartero que calificara los hoyos. Les puso diez de diez, desde el otro lado de la puerta."
+
+msgid "Bury the Bone"
+msgstr "A enterrar el hueso"
+
+msgid "Snap"
+msgstr "Dentellada"
+
+msgid "Shell Bash"
+msgstr "Caparazonazo"
+
+msgid "Lily Pad"
+msgstr "Nenúfar"
+
+msgid "Tuck In"
+msgstr "A cubierto"
+
+msgid "Shell Spin"
+msgstr "Giro de caparazón"
+
+msgid "Landslide"
+msgstr "Derrumbe"
+
+msgid "Snapping turtle"
+msgstr "Tortuga mordedora"
+
+msgid "Hard Shell: Guard blocks everything, and a Heavy only half breaks it. Toughest and slowest pet."
+msgstr "Caparazón duro: su guardia lo bloquea todo, y un Fuerte solo la rompe a medias. La mascota más resistente y más lenta."
+
+msgid "The Slow Landslide"
+msgstr "El derrumbe lento"
+
+msgid "I left home on Monday to get here."
+msgstr "Salí de casa el lunes para llegar aquí."
+
+msgid "Go on. Hit the shell. Everyone does, once."
+msgstr "Anda. Pégale al caparazón. Todos lo hacen, una vez."
+
+msgid "No hurry. You're not going anywhere."
+msgstr "Sin prisa. No te vas a ir a ningún lado."
+
+msgid "Axel. You grew back. Good. I wasn't finished."
+msgstr "Axel. Te volvió a crecer. Bien. No había terminado."
+
+msgid "Told you. Slow... and steady."
+msgstr "Te lo dije. Lento... pero seguro."
+
+msgid "Boulder set out for the tournament last spring. It is held four yards away."
+msgstr "Boulder salió rumbo al torneo la primavera pasada. Es a cuatro patios de aquí."
+
+msgid "On the way he was overtaken by two snails and a leaf. He remembers them all."
+msgstr "En el camino lo rebasaron dos caracoles y una hoja. Se acuerda de todos."
+
+msgid "He has arrived now, right on time, and he has no plans to move again for anybody."
+msgstr "Ya llegó, justo a tiempo, y no piensa volver a moverse por nadie."
+
+msgid "They keep telling Boulder that he is slow. He has noticed that they say it lying on their backs."
+msgstr "Le siguen diciendo a Boulder que es lento. Él ha notado que se lo dicen tirados de espaldas."
+
+msgid "One fight to go. He started walking towards it yesterday."
+msgstr "Falta una pelea. Ayer empezó a caminar hacia ella."
+
+msgid "Boulder began the victory lap that same afternoon. The crowd went home, slept, had breakfast and came back. He was just reaching the first corner, and he was smiling."
+msgstr "Boulder empezó la vuelta de la victoria esa misma tarde. El público se fue a casa, durmió, desayunó y volvió. Él apenas llegaba a la primera esquina, y sonreía."
+
+msgid "Rock Bottom"
+msgstr "Tocar fondo"
+
+msgid "Claw"
+msgstr "Garra"
+
+msgid "Tail Whip"
+msgstr "Coletazo"
+
+msgid "Fireball"
+msgstr "Bola de fuego"
+
+msgid "Fire Breath"
+msgstr "Aliento de fuego"
+
+msgid "Dive Bomb"
+msgstr "Picada"
+
+msgid "Bonfire Night"
+msgstr "Noche de fogata"
+
+msgid "Dragon"
+msgstr "Dragón"
+
+msgid "Hot Head: once two thirds of its life is gone, Cinder hits 25% harder."
+msgstr "Cabeza caliente: cuando pierde dos tercios de su vida, Cinder pega un 25% más fuerte."
+
+msgid "The Smoke Alarm"
+msgstr "La alarma de humo"
+
+msgid "I had a nap. It lasted a thousand years."
+msgstr "Me eché una siesta. Duró mil años."
+
+msgid "That collar is shiny. I collect shiny."
+msgstr "Ese collar brilla. Yo colecciono lo que brilla."
+
+msgid "I don't bark. I don't bite. I barbecue."
+msgstr "No ladro. No muerdo. Hago parrilladas."
+
+msgid "You're real too? Great. There goes my storybook."
+msgstr "¿Tú también eres real? Genial. Adiós a mi libro de cuentos."
+
+msgid "Medium rare. Perfect."
+msgstr "Término medio. Perfecto."
+
+msgid "Something in here is snoring. And smoking."
+msgstr "Aquí adentro algo ronca. Y echa humo."
+
+msgid "Five more minutes. Or five more centuries."
+msgstr "Cinco minutos más. O cinco siglos más."
+
+msgid "You're a dragon!"
+msgstr "¡Eres un dragón!"
+
+msgid "And you're standing on my spoon collection. Name's Cinder."
+msgstr "Y tú estás pisando mi colección de cucharas. Me llamo Cinder."
+
+msgid "Is that my cup on your pile?"
+msgstr "¿Esa que está en tu montón es mi copa?"
+
+msgid "My pile, my cup. Want it? Bring marshmallows."
+msgstr "Mi montón, mi copa. ¿La quieres? Trae malvaviscos."
+
+msgid "Cup, please."
+msgstr "La copa, por favor."
+
+msgid "Take it. I haven't had this much fun in a thousand years."
+msgstr "Tómala. No me divertía tanto desde hace mil años."
+
+msgid "Then why sleep through the next one?"
+msgstr "¿Entonces por qué dormirte durante la próxima?"
+
+msgid "Good point. I'm up. Put me in the next fight. I'm starving."
+msgstr "Tienes razón. Ya desperté. Méteme en la próxima pelea. Me muero de hambre."
+
+msgid "A proper dragon has a castle. Cinder has a shed, nine spoons and a smoke alarm that won't stop."
+msgstr "Un dragón de verdad tiene un castillo. Cinder tiene un cobertizo, nueve cucharas y una alarma de humo que no se calla."
+
+msgid "A proper dragon also has a treasure, and the yard has exactly one: the champion's collar."
+msgstr "Un dragón de verdad también tiene un tesoro, y en el patio hay exactamente uno: el collar del campeón."
+
+msgid "So Cinder took a deep breath, put out the curtains and went to get it."
+msgstr "Así que Cinder respiró hondo, apagó las cortinas y fue por él."
+
+msgid "Cinder has learned a lot on the way up. For example, that singed pets still shake hands afterwards."
+msgstr "Cinder aprendió mucho en la subida. Por ejemplo, que las mascotas chamuscadas igual te dan la mano al final."
+
+msgid "That has never happened to Cinder before. One more fight, for the treasure. Mostly for the treasure."
+msgstr "Eso nunca le había pasado a Cinder. Una pelea más, por el tesoro. Sobre todo por el tesoro."
+
+msgid "Cinder dragged the collar home to the hoard: nine spoons, a hubcap, half a trophy and a very worried garden gnome. Then the whole yard came by with marshmallows. It was the first time anyone had ever knocked."
+msgstr "Cinder arrastró el collar hasta su tesoro: nueve cucharas, un tapacubos, medio trofeo y un gnomo de jardín muy preocupado. Luego llegó todo el patio con malvaviscos. Era la primera vez que alguien tocaba a su puerta."
+
+msgid "Into the Hoard"
+msgstr "Directo al tesoro"
+
+msgid "Peck"
+msgstr "Picotazo"
+
+msgid "Wing Slap"
+msgstr "Aletazo"
+
+msgid "Feather"
+msgstr "Pluma"
+
+msgid "Feather Fan"
+msgstr "Abanico de plumas"
+
+msgid "Copycat"
+msgstr "Copión"
+
+msgid "Say It Louder"
+msgstr "Dilo más fuerte"
+
+msgid "Macaw"
+msgstr "Guacamayo"
+
+msgid "Copycat: repeats the rival's last special at 80% strength. A different fight every time."
+msgstr "Copión: repite el último especial del rival con el 80% de su fuerza. Cada pelea es distinta."
+
+msgid "The Copycat"
+msgstr "El Copión"
+
+msgid "Who's a pretty bird? The one who wins!"
+msgstr "¿Quién es un pajarito lindo? ¡El que gana!"
+
+msgid "Say something. I dare you. I'll say it better."
+msgstr "Di algo. Atrévete. Yo lo diré mejor."
+
+msgid "Anything you can do, I can do louder."
+msgstr "Todo lo que tú haces, yo lo hago más fuerte."
+
+msgid "Pocket, stop copying me copying you!"
+msgstr "¡Pocket, deja de copiarme copiándote!"
+
+msgid "And the crowd goes: Echo! Echo! Echo!"
+msgstr "Y el público grita: ¡Echo! ¡Echo! ¡Echo!"
+
+msgid "Echo can do the doorbell, the kettle, the car alarm and all of the neighbors."
+msgstr "Echo imita el timbre, la tetera, la alarma del auto y a todos los vecinos."
+
+msgid "But when somebody asked what Echo sounds like, there was a long silence. It was the first one in years."
+msgstr "Pero cuando alguien preguntó cómo suena Echo, hubo un largo silencio. El primero en años."
+
+msgid "Maybe a champion would know. Echo flew over to borrow a few winning moves, and perhaps a voice."
+msgstr "Quizás un campeón lo sepa. Echo voló hasta aquí para pedir prestados unos golpes ganadores, y tal vez una voz."
+
+msgid "Bark, hiss, squeak: Echo has them all now, and wears them well."
+msgstr "Ladrido, bufido, chillido: Echo ya los tiene todos, y le quedan bien."
+
+msgid "There is one voice left to try on, and it belongs to whoever wins this."
+msgstr "Falta probarse una voz, y es la de quien gane esto."
+
+msgid "Echo repeated the winner's speech until the whole street knew it by heart. Then came the encore. The neighbors have bought earplugs, and Echo has learned to say earplugs."
+msgstr "Echo repitió el discurso del ganador hasta que toda la calle se lo supo de memoria. Luego vino el bis. Los vecinos compraron tapones para los oídos, y Echo aprendió a decir tapones."
+
+msgid "Encore"
+msgstr "Otra, otra"
+
+msgid "Dewlap Slam"
+msgstr "Papadazo"
+
+msgid "Coconut"
+msgstr "Coco"
+
+msgid "Salt Sneeze"
+msgstr "Estornudo de sal"
+
+msgid "Sunburn"
+msgstr "Quemadura de sol"
+
+msgid "Iguana"
+msgstr "Iguana"
+
+msgid "Dropped Tail: the first Heavy that lands each round does half damage. Tough, but hits lightly."
+msgstr "Cola suelta: el primer Fuerte que recibe en cada ronda hace la mitad de daño. Aguanta mucho, pero pega suave."
+
+msgid "The Sun King"
+msgstr "El Rey Sol"
+
+msgid "You're standing in my sunshine."
+msgstr "Me estás tapando el sol."
+
+msgid "Took the tail off once. Grew a better one."
+msgstr "Una vez me quitaron la cola. Me creció una mejor."
+
+msgid "Cold blood. Warm-up done."
+msgstr "Sangre fría. Calentamiento terminado."
+
+msgid "Velvet. Stop knitting on my rock."
+msgstr "Velvet. Deja de tejer en mi roca."
+
+msgid "Back to the rock. Do not disturb."
+msgstr "De vuelta a la roca. No molestar."
+
+msgid "Iggy has a rock, and the sun visits it from two to four. He would call that a full life."
+msgstr "Iggy tiene una roca, y el sol la visita de dos a cuatro. Para él, eso es una vida completa."
+
+msgid "This year a shed went up next door. Now the sun visits from two to a quarter past."
+msgstr "Este año pusieron un cobertizo al lado. Ahora el sol la visita de dos a dos y cuarto."
+
+msgid "The champion gets to pick any spot in the yard. Iggy sighed, stood up and cracked his tail. This had better be quick."
+msgstr "El campeón elige el lugar que quiera del patio. Iggy suspiró, se levantó y tronó la cola. Más vale que esto sea rápido."
+
+msgid "Iggy has now been awake for more hours in a row than ever before. He is not at his best, and that's bad news for others."
+msgstr "Iggy lleva más horas despierto que nunca en su vida. No está en su mejor momento, y eso es mala noticia para los demás."
+
+msgid "One more fight, and then the sun. Nobody stand in the way of the sun."
+msgstr "Una pelea más, y luego el sol. Que nadie se ponga delante del sol."
+
+msgid "Iggy won a heat lamp, a flat rock and the right to do nothing. It is the hardest any champion has ever worked. Between two and four in the afternoon he even opens one eye."
+msgstr "Iggy ganó una lámpara de calor, una roca plana y el derecho a no hacer nada. Ningún campeón ha trabajado tanto. Entre las dos y las cuatro de la tarde hasta abre un ojo."
+
+msgid "Potted Plant"
+msgstr "A la maceta"
+
+msgid "Swat"
+msgstr "Manotazo"
+
+msgid "Claw Swipe"
+msgstr "Garrazo"
+
+msgid "Mighty Roar"
+msgstr "Gran rugido"
+
+msgid "Pounce"
+msgstr "Salto felino"
+
+msgid "King of the Yard"
+msgstr "Rey del patio"
+
+msgid "Fish Bone"
+msgstr "Espina de pescado"
+
+msgid "Tiger"
+msgstr "Tigre"
+
+msgid "Stalk: after 2 seconds without landing a hit, the next one does 30% more."
+msgstr "Acecho: tras 2 segundos sin acertar un golpe, el siguiente hace 30% más."
+
+msgid "The Porch King"
+msgstr "El rey del porche"
+
+msgid "You woke me up. That was your first mistake."
+msgstr "Me despertaste. Ese fue tu primer error."
+
+msgid "I have nine lives. I'll only need one."
+msgstr "Tengo siete vidas. Solo voy a necesitar una."
+
+msgid "Purring? No. That's a growl."
+msgstr "¿Ronroneo? No. Eso es un gruñido."
+
+msgid "Biscuit. Your bed was lumpy anyway."
+msgstr "Biscuit. Tu cama tenía bultos de todos modos."
+
+msgid "Now, where was I? Ah yes. The sunny spot."
+msgstr "¿En qué estaba? Ah, sí. El rincón con sol."
+
+msgid "For years, the sunny plank on the porch belonged to Marmalade. It was never written down. It didn't need to be."
+msgstr "Durante años, la tabla con sol del porche fue de Marmalade. Nunca se puso por escrito. No hacía falta."
+
+msgid "Then somebody put a flowerpot on it."
+msgstr "Entonces alguien le puso una maceta encima."
+
+msgid "Nobody will say who. Marmalade has decided to ask everyone, one at a time, with claws."
+msgstr "Nadie quiere decir quién. Marmalade ha decidido preguntarles a todos, de uno en uno, con garras."
+
+msgid "The flowerpot has been dealt with. It fell. Nobody saw anything."
+msgstr "El asunto de la maceta está resuelto. Se cayó. Nadie vio nada."
+
+msgid "Now there is one more pet to beat, and then the whole porch gets a very long, very quiet nap."
+msgstr "Ahora falta ganarle a una mascota más, y luego todo el porche tendrá una siesta muy larga y muy silenciosa."
+
+msgid "Marmalade claimed the sunniest plank of the porch and slept for three days. Nobody dared to step over that tail. On the fourth day it was moved slightly to the left, and peace returned to the yard."
+msgstr "Marmalade se quedó con la tabla más soleada del porche y durmió tres días. Nadie se atrevió a pasar por encima de esa cola. Al cuarto día se movió un poquito a la izquierda, y la paz volvió al patio."
+
+msgid "Bath Time"
+msgstr "Hora del baño"
+
+msgid "Jab"
+msgstr "Golpecito"
+
+msgid "Haymaker"
+msgstr "Gancho"
+
+msgid "Boomerang"
+msgstr "Bumerán"
+
+msgid "Double Kick"
+msgstr "Doble patada"
+
+msgid "Boxing Rush"
+msgstr "Ráfaga de boxeo"
+
+msgid "Knockout Bounce"
+msgstr "Rebote de nocaut"
+
+msgid "Kangaroo"
+msgstr "Canguro"
+
+msgid "One-Two: recovers from each Quick a third sooner. Fast punches, but gloves make a poor Guard."
+msgstr "Uno-dos: se recupera de cada Rápido un tercio antes. Puños veloces, pero los guantes protegen mal."
+
+msgid "The Golden Gloves"
+msgstr "Los guantes de oro"
+
+msgid "Gloves on. Pouch zipped. Let's dance."
+msgstr "Guantes puestos. Bolsa cerrada. A bailar."
+
+msgid "I float like a kangaroo. Look it up."
+msgstr "Floto como un canguro. Búscalo."
+
+msgid "Round one? Most don't see round two."
+msgstr "¿Primera ronda? La mayoría no ve la segunda."
+
+msgid "Petunia. This time I brought a nose clip."
+msgstr "Petunia. Esta vez traje una pinza para la nariz."
+
+msgid "Ding ding. That's the bell, champ."
+msgstr "Din, don. Esa es la campana, campeón."
+
+msgid "Matilda learned to box from a poster, a punching bag and a very patient bush."
+msgstr "Matilda aprendió a boxear con un cartel, un costal y un arbusto muy paciente."
+
+msgid "She has beaten them all. Even the bush gave up."
+msgstr "Les ganó a todos. Hasta el arbusto se rindió."
+
+msgid "A gym needs a name on the door and a belt on the wall. The door she can paint herself. For the belt, she packed her pouch and went to town."
+msgstr "Un gimnasio necesita un nombre en la puerta y un cinturón en la pared. La puerta la puede pintar ella. Por el cinturón, preparó su bolsa y se fue a la ciudad."
+
+msgid "Left, right, hop, repeat. Matilda has beaten this many without spilling her tea."
+msgstr "Izquierda, derecha, salto, y otra vez. Matilda les ha ganado a todos estos sin derramar su té."
+
+msgid "One bout to go. Afterwards somebody will ask her how it's done, and she has decided that she'll tell them."
+msgstr "Falta un combate. Después alguien le preguntará cómo se hace, y ella ha decidido que se lo dirá."
+
+msgid "Matilda opened a boxing school behind the shed. Lesson one is footwork, lesson two is hugs. The smallest pupil fits in the pouch and never misses a class."
+msgstr "Matilda abrió una escuela de boxeo detrás del cobertizo. La lección uno son los pies, la lección dos son los abrazos. El alumno más pequeño cabe en la bolsa y nunca falta a clase."
+
+msgid "Airmail"
+msgstr "Correo aéreo"
+
+msgid "Wing Slash"
+msgstr "Tajo de ala"
+
+msgid "Golden Feather"
+msgstr "Pluma dorada"
+
+msgid "Solar Flare"
+msgstr "Llamarada solar"
+
+msgid "Comet Dive"
+msgstr "Picada cometa"
+
+msgid "Supernova"
+msgstr "Supernova"
+
+msgid "Golden Phoenix"
+msgstr "Fénix dorado"
+
+msgid "Reborn: once a match, a knocked out Midas bursts back out of the ashes."
+msgstr "Renacer: una vez por combate, cuando noquean a Midas, vuelve a salir de sus cenizas."
+
+msgid "The Last One Standing"
+msgstr "El último en pie"
+
+msgid "I have been beaten before. It didn't take."
+msgstr "Ya me han vencido antes. No me duró."
+
+msgid "Bow. Or don't. You'll be lying down soon."
+msgstr "Haz una reverencia. O no. Pronto estarás en el suelo."
+
+msgid "Every feather is real gold. Hands off."
+msgstr "Cada pluma es de oro de verdad. No tocar."
+
+msgid "I was a legend before your egg was laid."
+msgstr "Yo ya era leyenda antes de que pusieran tu huevo."
+
+msgid "Ashes to ashes. Not mine, though."
+msgstr "Cenizas a las cenizas. Pero no las mías."
+
+msgid "Eleven fights, and all I get is a cracked egg?"
+msgstr "¿Once peleas y solo me dan un huevo roto?"
+
+msgid "Careful. That egg is me."
+msgstr "Cuidado. Ese huevo soy yo."
+
+msgid "Eggs don't talk."
+msgstr "Los huevos no hablan."
+
+msgid "I'm done being an egg. I am Midas, and nobody has ever beaten me."
+msgstr "Ya me cansé de ser huevo. Soy Midas, y nadie me ha vencido jamás."
+
+msgid "There's always a first time."
+msgstr "Siempre hay una primera vez."
+
+msgid "And with me, there's always a second time. You'll see."
+msgstr "Y conmigo siempre hay una segunda. Ya verás."
+
+msgid "You got up again! That's cheating!"
+msgstr "¡Te levantaste otra vez! ¡Eso es trampa!"
+
+msgid "That's being a phoenix. And you still won. Nobody ever has."
+msgstr "Eso es ser un fénix. Y aun así ganaste. Nadie lo había logrado."
+
+msgid "So what happens now?"
+msgstr "¿Y ahora qué?"
+
+msgid "Now I rise, I shine, and I fight on your side. Try not to stare at the gold."
+msgstr "Ahora me elevo, brillo y peleo de tu lado. Trata de no quedarte mirando el oro."
+
+msgid "Midas has seen a thousand tournaments and won them all. After a while they run together."
+msgstr "Midas ha visto mil torneos y los ha ganado todos. Después de un tiempo se confunden."
+
+msgid "But lately, somebody in this yard laughed after losing. Laughed! And came back the next day."
+msgstr "Pero hace poco, alguien en este patio perdió y se rio. ¡Se rio! Y volvió al día siguiente."
+
+msgid "Midas would like to know how that's done. The feathers are lit. From the very first post, then, like everybody else."
+msgstr "A Midas le gustaría saber cómo se hace eso. Las plumas están encendidas. Desde el primer poste, entonces, como todos los demás."
+
+msgid "It has been a long time since Midas was out of breath. It has been even longer since Midas liked it."
+msgstr "Hacía mucho que Midas no se quedaba sin aliento. Y hacía todavía más que no le gustaba."
+
+msgid "One more fight. For once, it isn't certain how this ends. How wonderful."
+msgstr "Una pelea más. Por una vez, no se sabe cómo termina. Qué maravilla."
+
+msgid "Midas put the collar on, admired it for a while and then burst into flames out of habit. The next morning a very small, very cross chick was sitting in the ashes, already wearing it. It has asked everyone to start again from fight one."
+msgstr "Midas se puso el collar, lo admiró un rato y luego estalló en llamas por costumbre. A la mañana siguiente, un pollito muy pequeño y muy enojado estaba sentado en las cenizas, con el collar ya puesto. Les pidió a todos que empezaran de nuevo desde la pelea uno."
+
+msgid "Second Place Statue"
+msgstr "Estatua al segundo lugar"
+
+msgid "Bite"
+msgstr "Mordida"
+
+msgid "Fang Strike"
+msgstr "Colmillazo"
+
+msgid "Egg"
+msgstr "Huevo"
+
+msgid "Coil Grab"
+msgstr "Agarre enroscado"
+
+msgid "Big Squeeze"
+msgstr "Gran apretón"
+
+msgid "Ball python"
+msgstr "Pitón bola"
+
+msgid "Constrict: the coil grab goes straight through Guard. Longest reach, low life."
+msgstr "Constricción: el agarre atraviesa la guardia. Llega más lejos que nadie, pero tiene poca vida."
+
+msgid "The Long Hug"
+msgstr "El abrazo largo"
+
+msgid "Relax. It'sss only a hug."
+msgstr "Tranquilo. Sssolo es un abrazo."
+
+msgid "I don't rush. I arrive."
+msgstr "No me apresuro. Yo llego."
+
+msgid "Come closer. Clossser."
+msgstr "Acércate. Máss cercaaa."
+
+msgid "Peanut. I promised not to eat you. I didn't promise thisss."
+msgstr "Peanut. Prometí no comerte. No prometí nada sssobre esssto."
+
+msgid "There, there. All wrapped up."
+msgstr "Ya, ya. Todo bien envuelto."
+
+msgid "Monty loves hugs. The trouble is that nobody ever comes back for a second one."
+msgstr "A Monty le encantan los abrazos. El problema es que nadie vuelve por el segundo."
+
+msgid "A poster on the fence said: win the rumble, and everyone has to shake your hand."
+msgstr "Un cartel en la cerca decía: gana el rumble y todos tendrán que darte la mano."
+
+msgid "Monty doesn't have hands. Monty has something better."
+msgstr "Monty no tiene manos. Monty tiene algo mejor."
+
+msgid "So many pets met, so many hugs given! Some of them even said thank you, once they could breathe."
+msgstr "¡Tantas mascotas nuevas, tantos abrazos! Algunas hasta dieron las gracias, cuando pudieron respirar."
+
+msgid "One more to go. Monty has been warming up all morning. It will be the best hug yet."
+msgstr "Falta una más. Monty lleva toda la mañana calentando. Será el mejor abrazo hasta ahora."
+
+msgid "Monty offered everyone in the yard a victory hug. Everyone remembered something they had to do elsewhere. Only the garden hose stayed, and the two of them have been very happy."
+msgstr "Monty les ofreció a todos los del patio un abrazo de victoria. Todos recordaron que tenían algo que hacer en otra parte. Solo se quedó la manguera, y desde entonces son muy felices."
+
+msgid "Gift Wrapped"
+msgstr "Para regalo"
+
+msgid "Belt Chop"
+msgstr "Golpe de cinta"
+
+msgid "Sunflower Seed"
+msgstr "Semilla de girasol"
+
+msgid "Seed Spit"
+msgstr "Escupir semillas"
+
+msgid "Wheel Rush"
+msgstr "Rueda veloz"
+
+msgid "Midnight Wheel"
+msgstr "Rueda de medianoche"
+
+msgid "Hamster"
+msgstr "Hámster"
+
+msgid "Cheek Stash: stores up to three seeds and spits them all at once. Fastest pet, least life."
+msgstr "Cachetes llenos: guarda hasta tres semillas y las escupe de golpe. La mascota más rápida, con menos vida."
+
+msgid "The Midnight Runner"
+msgstr "El corredor de medianoche"
+
+msgid "I ran nine miles last night. On the spot."
+msgstr "Anoche corrí quince kilómetros. Sin moverme del sitio."
+
+msgid "Small? I'm travel size."
+msgstr "¿Pequeño? Soy tamaño de viaje."
+
+msgid "You blink. I win. That's the plan."
+msgstr "Tú parpadeas. Yo gano. Ese es el plan."
+
+msgid "Monty! I am NOT a snack!"
+msgstr "¡Monty! ¡NO soy un bocadillo!"
+
+msgid "Wheel see you next time!"
+msgstr "¡Nos vemos en la próxima vuelta!"
+
+msgid "Every night at three, Peanut runs. Nobody knows where to. The wheel doesn't go anywhere."
+msgstr "Todas las noches a las tres, Peanut corre. Nadie sabe hacia dónde. La rueda no va a ningún lado."
+
+msgid "Last night it squeaked so loudly that the whole yard shouted: go and get a new one!"
+msgstr "Anoche rechinó tan fuerte que todo el patio gritó: ¡cómprate una nueva!"
+
+msgid "The first prize would pay for a big wheel. A very big wheel. Peanut tightened the headband."
+msgstr "El primer premio alcanza para una rueda grande. Una rueda muy grande. Peanut se apretó la cinta de la cabeza."
+
+msgid "Peanut hasn't slept since the first fight. To be fair, Peanut hadn't slept before it either."
+msgstr "Peanut no ha dormido desde la primera pelea. Para ser justos, antes tampoco había dormido."
+
+msgid "One more. The cheeks are full, the legs are ready, and somewhere out there a wheel is waiting."
+msgstr "Una más. Los cachetes están llenos, las patas están listas, y en algún lugar hay una rueda esperando."
+
+msgid "Peanut asked for the biggest wheel ever built. It powers the porch light, two fans and the neighbor's doorbell. If it rings at three in the morning, you know who to thank."
+msgstr "Peanut pidió la rueda más grande jamás construida. Da energía a la luz del porche, a dos ventiladores y al timbre del vecino. Si suena a las tres de la mañana, ya sabes a quién agradecerle."
+
+msgid "Hamster Ball"
+msgstr "Bola de hámster"
+
+msgid "Scratch"
+msgstr "Rasguño"
+
+msgid "Double Claw"
+msgstr "Doble garra"
+
+msgid "Stink Bomb"
+msgstr "Bomba apestosa"
+
+msgid "Stink Cloud"
+msgstr "Nube apestosa"
+
+msgid "Tail Smack"
+msgstr "Colazo"
+
+msgid "Total Stink-Out"
+msgstr "Peste total"
+
+msgid "Skunk"
+msgstr "Zorrillo"
+
+msgid "Lingering Stink: specials keep hurting for 3 more damage over 3 seconds."
+msgstr "Peste persistente: sus especiales siguen doliendo, 3 de daño más en 3 segundos."
+
+msgid "The Last Warning"
+msgstr "La última advertencia"
+
+msgid "This is your only warning. The next one lingers."
+msgstr "Esta es tu única advertencia. La siguiente se queda en el aire."
+
+msgid "Everyone keeps their distance. Smart."
+msgstr "Todos guardan su distancia. Inteligentes."
+
+msgid "Do you smell that? That's defeat."
+msgstr "¿Hueles eso? Es la derrota."
+
+msgid "Matilda. A nose clip? How sweet. It won't help."
+msgstr "Matilda. ¿Una pinza para la nariz? Qué tierno. No te servirá."
+
+msgid "It washes out. In about a month."
+msgstr "Se quita con agua. En un mes, más o menos."
+
+msgid "Petunia gives three warnings. She stamps, she turns round and she raises her tail."
+msgstr "Petunia da tres advertencias. Patea el suelo, se da la vuelta y levanta la cola."
+
+msgid "Nobody has ever stayed for the third, so she has never found out who her friends are."
+msgstr "Nadie se ha quedado nunca para la tercera, así que nunca ha sabido quiénes son sus amigos."
+
+msgid "A tournament, though! There they have to stay. She put a flower behind her ear and hoped for the best."
+msgstr "¡Pero un torneo! Ahí tienen que quedarse. Se puso una flor detrás de la oreja y esperó lo mejor."
+
+msgid "Petunia has held back this whole time. Really. That was her holding back."
+msgstr "Petunia se ha contenido todo este tiempo. En serio. Eso era contenerse."
+
+msgid "For the last fight, she would like to apologize in advance to everyone who is downwind."
+msgstr "Por la última pelea, quisiera pedir disculpas por adelantado a todos los que estén a favor del viento."
+
+msgid "Petunia bottled the scent of victory and sold it at the gate. Nobody has ever opened a bottle twice. The burglars, however, stopped coming, and she was made head of security."
+msgstr "Petunia embotelló el aroma de la victoria y lo vendió en la puerta. Nadie ha abierto una botella dos veces. Eso sí, los ladrones dejaron de venir, y la nombraron jefa de seguridad."
+
+msgid "Perfume Sample"
+msgstr "Muestra de perfume"
+
+msgid "Overhand"
+msgstr "Golpe por arriba"
+
+msgid "Banana"
+msgstr "Banana"
+
+msgid "Banana Bunch"
+msgstr "Racimo de bananas"
+
+msgid "Snatch"
+msgstr "Arrebato"
+
+msgid "Barrel of Me"
+msgstr "Barril de mono"
+
+msgid "Capuchin monkey"
+msgstr "Mono capuchino"
+
+msgid "Swing: a second hop in mid-air. Hard to hit, and shuts off the rival's specials."
+msgstr "Columpio: un segundo salto en el aire. Difícil de golpear, y apaga los especiales del rival."
+
+msgid "The Light Fingers"
+msgstr "Los dedos ligeros"
+
+msgid "Looking for your wallet? Me too. I had it a minute ago."
+msgstr "¿Buscas tu cartera? Yo también. La tenía hace un minuto."
+
+msgid "Your best move? Mine now."
+msgstr "¿Tu mejor golpe? Ahora es mío."
+
+msgid "Ooh, shiny! Is that your confidence?"
+msgstr "¡Uy, brilla! ¿Es tu confianza?"
+
+msgid "Echo, I'll give the feather back. After."
+msgstr "Echo, te devuelvo la pluma. Después."
+
+msgid "I'll be taking that. And that. And that!"
+msgstr "Me llevo esto. Y esto. ¡Y esto!"
+
+msgid "It started with a sock. Then came the spoons, a garden gnome and the doorknob of the shed."
+msgstr "Empezó con un calcetín. Luego vinieron las cucharas, un gnomo de jardín y la perilla del cobertizo."
+
+msgid "Now there is only one thing in the whole yard that Pocket hasn't got: the champion's collar."
+msgstr "Ahora solo hay una cosa en todo el patio que Pocket no tiene: el collar del campeón."
+
+msgid "Stealing it would be easy. But winning it, in front of everybody? That would be the best trick of all."
+msgstr "Robarlo sería fácil. Pero ¿ganarlo, delante de todos? Ese sería el mejor truco de todos."
+
+msgid "Pocket has beaten them all fair and square, and has also got all of their lunches."
+msgstr "Pocket les ha ganado a todos limpiamente, y también se quedó con todos sus almuerzos."
+
+msgid "The collar is so close now that his fingers itch. One more fight. Hands where everyone can see them."
+msgstr "El collar está tan cerca que le pican los dedos. Una pelea más. Las manos donde todos las vean."
+
+msgid "Pocket gave back everything he ever took: four collars, a garden gnome, one shoe and the moon off the shed door. The next morning it was all gone again. Nobody could prove a thing."
+msgstr "Pocket devolvió todo lo que se había llevado: cuatro collares, un gnomo de jardín, un zapato y la luna de la puerta del cobertizo. A la mañana siguiente todo había desaparecido otra vez. Nadie pudo probar nada."
+
+msgid "Banana Split"
+msgstr "Banana split"
+
+msgid "Chomp"
+msgstr "Mordisco enorme"
+
+msgid "Skull Slam"
+msgstr "Cráneo demoledor"
+
+msgid "Drumstick"
+msgstr "Muslo de pollo"
+
+msgid "Jurassic Roar"
+msgstr "Rugido jurásico"
+
+msgid "Earthquake"
+msgstr "Terremoto"
+
+msgid "Extinction"
+msgstr "Extinción"
+
+msgid "Tyrannosaurus"
+msgstr "Tiranosaurio"
+
+msgid "Big Bones: things thrown at Tiny still hurt, but never stop it in its tracks."
+msgstr "Huesos grandes: lo que le lanzan a Tiny le duele, pero nunca lo detiene."
+
+msgid "The Last Big Thing"
+msgstr "El último grandote"
+
+msgid "Sixty-six million years. Still not over it."
+msgstr "Sesenta y seis millones de años. Y todavía no lo supero."
+
+msgid "My arms are short. So is my temper."
+msgstr "Mis brazos son cortos. Mi paciencia también."
+
+msgid "You call that a bite? Aw. Hold still."
+msgstr "¿A eso le llamas mordida? Ay. No te muevas."
+
+msgid "Horn, wings, who cares. I was here first."
+msgstr "Cuerno, alas, qué más da. Yo llegué primero."
+
+msgid "Extinct. How does it feel?"
+msgstr "Extinto. ¿Qué se siente?"
+
+msgid "Why is the ground shaking?"
+msgstr "¿Por qué tiembla el suelo?"
+
+msgid "That's me. I'm tiptoeing."
+msgstr "Soy yo. Voy de puntitas."
+
+msgid "A T. rex? You're supposed to be extinct!"
+msgstr "¿Un T. rex? ¡Se supone que estás extinto!"
+
+msgid "I was taking a break. The name is Tiny. Go on, laugh. I dare you."
+msgstr "Me tomé un descanso. Me llamo Tiny. Anda, ríete. Atrévete."
+
+msgid "Nobody's laughing. I'm here for the cup."
+msgstr "Nadie se ríe. Vengo por la copa."
+
+msgid "It's on the top shelf, and I can't reach it either. So let's fight."
+msgstr "Está en el estante de arriba, y yo tampoco la alcanzo. Así que peleemos."
+
+msgid "You hit hard for somebody called Tiny."
+msgstr "Pegas fuerte para alguien que se llama Tiny."
+
+msgid "You hit hard for a snack."
+msgstr "Pegas fuerte para ser un bocadillo."
+
+msgid "Friends? High five?"
+msgstr "¿Amigos? ¿Chócalas?"
+
+msgid "Very funny. With these arms? Fine, I'm joining. And we never speak of this."
+msgstr "Muy gracioso. ¿Con estos brazos? Está bien, me uno. Y de esto no hablamos nunca."
+
+msgid "Tiny is the last one of a very big family, and does everything the way they used to: loudly."
+msgstr "Tiny es el último de una familia muy grande, y todo lo hace como lo hacían ellos: a gritos."
+
+msgid "But nobody is left to say whether it's any good. The yard goes quiet, and then it goes and hides."
+msgstr "Pero no queda nadie que le diga si lo hace bien. El patio se queda callado, y luego va y se esconde."
+
+msgid "So Tiny signed up. In a ring, somebody has to stay and give an opinion."
+msgstr "Así que Tiny se inscribió. En un ring, alguien tiene que quedarse y dar su opinión."
+
+msgid "The opinions are in. They were mostly screams, but some were very kind ones."
+msgstr "Ya llegaron las opiniones. Casi todas fueron gritos, pero algunos eran muy amables."
+
+msgid "One more fight. Tiny has been practicing how to hold up a trophy. It isn't going well."
+msgstr "Una pelea más. Tiny ha estado practicando cómo levantar un trofeo. No va bien."
+
+msgid "Tiny won everything, and then nobody could work out how to get the collar on, least of all Tiny. In the end the whole yard helped with the buckle. It took an hour. Nobody has mentioned the arms since."
+msgstr "Tiny lo ganó todo, y luego nadie supo cómo ponerle el collar, y él menos que nadie. Al final todo el patio ayudó con la hebilla. Tardaron una hora. Nadie ha vuelto a hablar de los brazos."
+
+msgid "Fossilized"
+msgstr "Fosilizado"
+
+msgid "Hoof Jab"
+msgstr "Pezuñazo"
+
+msgid "Horn Poke"
+msgstr "Cornada"
+
+msgid "Rainbow Charms"
+msgstr "Amuletos arcoíris"
+
+msgid "Sulky Stars"
+msgstr "Estrellas gruñonas"
+
+msgid "Rainbow Gallop"
+msgstr "Galope arcoíris"
+
+msgid "Wish Denied"
+msgstr "Deseo negado"
+
+msgid "Unicorn"
+msgstr "Unicornio"
+
+msgid "Mirror Hide: whatever is thrown at a guarding Twinkle flies straight back."
+msgstr "Melena espejo: lo que le lanzan a Twinkle en guardia regresa volando."
+
+msgid "The Grumpy Miracle"
+msgstr "El milagro gruñón"
+
+msgid "Yes, I'm real. No, you can't ride me."
+msgstr "Sí, soy real. No, no puedes montarme."
+
+msgid "One wish? Fine. I wish you'd hush."
+msgstr "¿Un deseo? Bien. Deseo que te calles."
+
+msgid "Touch the mane and you lose the hand."
+msgstr "Si tocas la melena, pierdes la mano."
+
+msgid "Oh good. Somebody else nobody believes in."
+msgstr "Ah, qué bien. Otro en quien nadie cree."
+
+msgid "That was magic. The painful kind."
+msgstr "Eso fue magia. De la que duele."
+
+msgid "Nice stable. Why does it smell like cupcakes?"
+msgstr "Bonito establo. ¿Por qué huele a pastelitos?"
+
+msgid "Close the door. You're letting the sparkle out."
+msgstr "Cierra la puerta. Se sale el brillo."
+
+msgid "Hold on. Is that a horn?"
+msgstr "Un momento. ¿Eso es un cuerno?"
+
+msgid "Yes, I'm a unicorn. Yes, I'm real. No, you can't have a ride."
+msgstr "Sí, soy un unicornio. Sí, soy real. No, no te voy a pasear."
+
+msgid "I only came for the cup."
+msgstr "Solo vine por la copa."
+
+msgid "This cup? Come and take it. Mind the horn."
+msgstr "¿Esta copa? Ven por ella. Cuidado con el cuerno."
+
+msgid "So. The cup is mine."
+msgstr "Bueno. La copa es mía."
+
+msgid "Fine. That was almost not boring."
+msgstr "Está bien. Casi no fue aburrido."
+
+msgid "You should come out more. Everybody would love you!"
+msgstr "Deberías salir más. ¡Todos te querrían!"
+
+msgid "Everybody would want a ride. But all right, I'm in. Next time, I fight on your side."
+msgstr "Todos querrían un paseo. Pero está bien, me apunto. La próxima vez, peleo de tu lado."
+
+msgid "Twinkle spent years in the stable with the lights off, because being a miracle is exhausting."
+msgstr "Twinkle pasó años en el establo con la luz apagada, porque ser un milagro agota."
+
+msgid "Then the secret got out. Now there are drawings on the door. In pink. With hearts."
+msgstr "Luego se supo el secreto. Ahora hay dibujos en la puerta. En rosa. Con corazones."
+
+msgid "There is only one cure for that. Twinkle lowered the horn and went out to be taken seriously."
+msgstr "Para eso solo hay un remedio. Twinkle bajó el cuerno y salió a hacerse respetar."
+
+msgid "Nobody has drawn a heart for a week. It's working."
+msgstr "Nadie ha dibujado un corazón en una semana. Está funcionando."
+
+msgid "One more fight. After this they will tell stories about the terrible unicorn. Twinkle has asked for no glitter in them."
+msgstr "Una pelea más. Después de esto contarán historias del terrible unicornio. Twinkle pidió que no lleven brillantina."
+
+msgid "Now everybody knew unicorns were real, and everybody wanted a ride. Twinkle charged one carrot each, bit the first customer and closed the shop the same day. Best business the yard ever had."
+msgstr "Ahora todos sabían que los unicornios son reales, y todos querían un paseo. Twinkle cobró una zanahoria por cabeza, mordió al primer cliente y cerró el negocio ese mismo día. El mejor negocio que ha tenido el patio."
+
+msgid "Cloud Nine"
+msgstr "En las nubes"
+
+msgid "Leg Poke"
+msgstr "Patita"
+
+msgid "Fang Slam"
+msgstr "Colmillo demoledor"
+
+msgid "Web Ball"
+msgstr "Bola de telaraña"
+
+msgid "Web Net"
+msgstr "Red de telaraña"
+
+msgid "Silk Trap"
+msgstr "Trampa de seda"
+
+msgid "Eight-Hit Combo"
+msgstr "Combo de ocho golpes"
+
+msgid "Tarantula"
+msgstr "Tarántula"
+
+msgid "Eight Legs: recovers from hits 25% sooner, but Heavies hurt 20% more. Webs slow rivals down."
+msgstr "Ocho patas: se recupera de los golpes un 25% antes, pero los Fuertes le duelen 20% más. Sus telarañas hacen lentos a los rivales."
+
+msgid "The Quiet Weaver"
+msgstr "La tejedora callada"
+
+msgid "Eight legs. Eight ways this ends."
+msgstr "Ocho patas. Ocho formas de acabar esto."
+
+msgid "Don't scream. Everyone always screams."
+msgstr "No grites. Todos gritan siempre."
+
+msgid "I've been in the corner this whole time."
+msgstr "He estado en la esquina todo este tiempo."
+
+msgid "Iggy. That rock would look lovely with curtains."
+msgstr "Iggy. Esa roca se vería preciosa con cortinas."
+
+msgid "Hold still. You'll look lovely in silk."
+msgstr "No te muevas. La seda te va a quedar preciosa."
+
+msgid "Whenever Velvet comes into a room, the room gets empty. She never even gets to say hello."
+msgstr "Cada vez que Velvet entra a un cuarto, el cuarto se vacía. Ni siquiera alcanza a saludar."
+
+msgid "So she sat in her shed and knitted, and listened to the others laughing outside."
+msgstr "Así que se quedaba en su cobertizo, tejía y escuchaba reír a los demás allá afuera."
+
+msgid "They can't run away from a ring, she thought. She put on her good legs and went to be introduced."
+msgstr "De un ring no pueden salir corriendo, pensó. Se puso sus patas buenas y fue a presentarse."
+
+msgid "Something odd has happened. The ones she beat have started to wave. From far away, but they wave."
+msgstr "Pasó algo raro. Los que venció han empezado a saludarla. De lejos, pero la saludan."
+
+msgid "One more fight. Velvet has already begun on a scarf in their size."
+msgstr "Una pelea más. Velvet ya empezó una bufanda de su talla."
+
+msgid "Velvet knitted a scarf for everyone in the yard. They were warm, soft and slightly sticky. To everyone's surprise, including hers, she was invited to stay for dinner."
+msgstr "Velvet tejió una bufanda para cada uno del patio. Eran cálidas, suaves y un poquito pegajosas. Para sorpresa de todos, incluida ella, la invitaron a quedarse a cenar."
+
+msgid "Cocoon"
+msgstr "Capullo"
+
+msgid "A game by Edgar"
+msgstr "Un juego de Edgar"
+
+msgid "Grown out of Cats vs Dogs"
+msgstr "Nacido de Cats vs Dogs"
+
+msgid "MUSIC"
+msgstr "MÚSICA"
+
+msgid "ANIMAL VOICES"
+msgstr "VOCES DE ANIMALES"
+
+msgid "Music and voices were given to everyone under CC0,"
+msgstr "La música y las voces fueron regaladas a todos con licencia CC0,"
+
+msgid "on OpenGameArt.org and Freesound.org. Thank you!"
+msgstr "en OpenGameArt.org y Freesound.org. ¡Gracias!"
+
+msgid "LETTERING"
+msgstr "LETRA"
+
+msgid "MADE WITH"
+msgstr "HECHO CON"
+
+msgid "surprise!"
+msgstr "¡sorpresa!"
+
+msgid "%s!"
+msgstr "¡%s!"

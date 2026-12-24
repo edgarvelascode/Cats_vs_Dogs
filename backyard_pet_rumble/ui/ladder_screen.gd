@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 func _show_climb() -> void:
 	var rival := ladder.rival()
 	_scene.draw.connect(_draw_fence)
-	_add_label("%s: %s" % [Ladder.NAMES[ladder.cup], ladder.pet.name], 54, Style.SUN, Rect2(0, 14, 1280, 70), 18)
+	_add_label("%s: %s" % [tr(Ladder.NAMES[ladder.cup]), ladder.pet.name], 54, Style.SUN, Rect2(0, 14, 1280, 70), 18)
 	for i in range(_first, _first + _posts):
 		var face := _add_face(ladder.rivals[i], _on_post(i), FACE)
 		_faces.append(face)
@@ -85,9 +85,9 @@ func _show_climb() -> void:
 	var column := VBoxContainer.new()
 	card.add_child(column)
 	var is_secret := Ladder.is_secret(rival.name)
-	column.add_child(Style.label("Fight %d of %d: %s" % [
+	column.add_child(Style.label(tr("Fight %d of %d: %s") % [
 		ladder.step + 1, ladder.fights(), "???" if is_secret else rival.name], 34))
-	var about := Style.label("%s. %s" % [ladder.note(), rival.about], 20)
+	var about := Style.label("%s. %s" % [ladder.note(), tr(rival.about)], 23)
 	if is_secret:
 		about.text = "Somebody has been watching this climb. There's a light on over there, and something is moving."
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -103,9 +103,9 @@ func _show_climb() -> void:
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	view.custom_minimum_size = Vector2(156, 78)
 	where.add_child(view)
-	where.add_child(Style.label("At %s's place:\n%s" % [rival.name, Location.NAMES[place]], 22))
+	where.add_child(Style.label(tr("At %s's place:\n%s") % [rival.name, tr(Location.NAMES[place])], 22))
 
-	var go := Style.button("Go and see!" if is_secret else "Fight %s!" % rival.name, Style.HEAVY, 36)
+	var go := Style.button("Go and see!" if is_secret else tr("Fight %s!") % rival.name, Style.HEAVY, 36)
 	go.pressed.connect(fight_wanted.emit)
 	var menu := Style.button("Menu", Style.PAPER, 26)
 	menu.pressed.connect(menu_wanted.emit)
@@ -128,7 +128,7 @@ func _ask_to_start_over(button: Button) -> void:
 
 func _show_champion() -> void:
 	var gold := ladder.losses == 0
-	_add_label("%s %s" % [ladder.pet.name, "beat everyone!" if ladder.cup == Ladder.Cup.GRAND else "rules the backyard!"], 66, Style.SUN, Rect2(0, 26, 1280, 90), 22)
+	_add_label(tr("%s beat everyone!" if ladder.cup == Ladder.Cup.GRAND else "%s rules the backyard!") % ladder.pet.name, 66, Style.SUN, Rect2(0, 26, 1280, 90), 22)
 	var apart := minf(132.0, 1160.0 / ladder.fights())
 	for i in ladder.fights():
 		var x := 640.0 + (i - (ladder.fights() - 1) / 2.0) * apart
@@ -155,7 +155,7 @@ func _show_champion() -> void:
 	var collar := make_collar(GOLD if gold else SILVER, 46.0)
 	collar.position = Vector2(560, 190)
 	_scene.add_child(collar)
-	_add_label(("All %d beaten without a loss. That earns the gold collar!" if gold else
+	_add_label(tr("All %d beaten without a loss. That earns the gold collar!" if gold else
 		"All %d beaten! Do it without a loss for the gold collar.") % ladder.fights(),
 		26, Style.PAPER, Rect2(0, 118, 1280, 40), 12)
 	var again := Style.button("Climb again", Style.HEAVY, 36)

@@ -85,7 +85,7 @@ func add(kind: String, at: Vector2, color: Color, size := 1.0, life := 0.3, word
 	effect.color = color
 	effect.size = size
 	effect.life = life
-	effect.words = words
+	effect.words = Style.say(words)
 	effect.turn = randf() * TAU
 	_effects.append(effect)
 

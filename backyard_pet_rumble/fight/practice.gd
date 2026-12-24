@@ -3,6 +3,9 @@ extends PanelContainer
 ## Teaches the moves one at a time, and then the combos. The rival stands
 ## still, or does the one thing the lesson is about.
 
+## Only for the first lessons, after the last one.
+signal finished
+
 const DONE_SECONDS := 1.3
 const FREE := "Free practice"
 const FILE := "user://training.cfg"
@@ -19,12 +22,20 @@ const LESSONS := [
 	["special_1", "First special", "Press %s without moving.", ["special"]],
 	["special_2", "Second special", "Hold towards your rival and press %s.", ["special"]],
 	["big_move", "Big Move", "Your meter is full. Press %s!", ["big_move"]],
+	["spammer", "Beat the spammer", "Hold %s against four Quicks. Your rival is out of breath then, so hit back!", ["guard"]],
 	["free", FREE, "That's everything! Try things out, or pause to leave.", []],
 ]
 
+## The lessons for somebody who has never played.
+const FIRST: Array[String] = ["walk", "quick", "guard", "heavy", "special_1", "big_move"]
+## Frames in which a hit still counts as punishing a rival who is out of breath.
+const CHANCE := 80
+
 var fight: Fight
+var is_first_time := false
 var uses_touch := false
 
+var _lessons: Array = LESSONS
 var _lesson := 0
 var _count := 0
 var _done := 0.0
@@ -55,14 +66,34 @@ func _ready() -> void:
 	offset_top = 176
 	fight.happened.connect(_on_happened)
 	# Whoever knows the moves goes straight to the combos.
-	var saved := ConfigFile.new()
-	if saved.load(FILE) == OK and saved.get_value("training", "knows_moves", false):
+	if is_first_time:
+		_lessons = LESSONS.filter(func(what: Array) -> bool: return what[0] in FIRST)
+	elif _saved().get_value("training", "knows_moves", false):
 		_lesson = LESSONS.size() - 1
 	_show_lesson()
 
 
-## The ten moves come first, then the combos, then free practice.
+static func _saved() -> ConfigFile:
+	var saved := ConfigFile.new()
+	saved.load(FILE)
+	return saved
+
+
+## Whether to ask a new player to learn the moves. That happens once.
+static func is_offer_due() -> bool:
+	return not _saved().get_value("training", "was_offered", false) and Wardrobe.all_wins() == 0 and not _saved().get_value("training", "knows_moves", false)
+
+
+static func remember(what: String) -> void:
+	var saved := _saved()
+	saved.set_value("training", what, true)
+	saved.save(FILE)
+
+
+## The moves come first, then the combos, then free practice.
 func lesson() -> String:
+	if is_first_time:
+		return _lessons[_lesson][0] if _lesson < _lessons.size() else "free"
 	if _lesson < LESSONS.size() - 1:
 		return LESSONS[_lesson][0]
 	return "combo" if _lesson < LESSONS.size() - 1 + Combos.LIST.size() else "free"
@@ -70,13 +101,14 @@ func lesson() -> String:
 
 ## Goes to the next lesson, or back to the one before.
 func turn_page(way: int) -> void:
-	_lesson = clampi(_lesson + way, 0, LESSONS.size() - 1 + Combos.LIST.size())
+	_lesson = clampi(_lesson + way, 0, _lessons.size() if is_first_time else LESSONS.size() - 1 + Combos.LIST.size())
 	_count = 0
 	_done = 0.0
+	if is_first_time and lesson() == "free":
+		finished.emit()
+		return
 	if lesson() == "combo":
-		var saved := ConfigFile.new()
-		saved.set_value("training", "knows_moves", true)
-		saved.save(FILE)
+		remember("knows_moves")
 	_show_lesson()
 
 
@@ -88,9 +120,9 @@ func _show_lesson() -> void:
 	if lesson() == "combo":
 		_show_combo(_lesson - LESSONS.size() + 1)
 		return
-	var what: Array = LESSONS[-1] if lesson() == "free" else LESSONS[_lesson]
-	_title.text = what[1] if what[0] == "free" else "%d of %d: %s" % [_lesson + 1, LESSONS.size() - 1, what[1]]
-	var how: String = what[2]
+	var what: Array = LESSONS[-1] if lesson() == "free" else _lessons[_lesson]
+	_title.text = what[1] if what[0] == "free" else tr("%d of %d: %s") % [_lesson + 1, _lessons.size() if is_first_time else LESSONS.size() - 1, tr(what[1])]
+	var how := tr(what[2])
 	if "%s" in how:
 		how = how % _buttons(what[3])
 	_text.text = how
@@ -99,7 +131,7 @@ func _show_lesson() -> void:
 
 func _show_combo(which: int) -> void:
 	_combo = Combos.new(fight.pets[0].pet, which)
-	_title.text = "Combo %d of %d" % [which + 1, Combos.LIST.size()]
+	_title.text = tr("Combo %d of %d") % [which + 1, Combos.LIST.size()]
 	_text.text = "Land these one right after the other."
 	for step: String in _combo.steps:
 		var chip := PanelContainer.new()
@@ -118,22 +150,21 @@ func _mark_chips() -> void:
 func _name_of(step: String) -> String:
 	match step:
 		"hop_quick":
-			return "Quick in a hop (%s, %s)" % [_buttons(["hop"]), _buttons(["quick"])] if not uses_touch else "Quick in a hop"
+			return tr("Quick in a hop (%s, %s)") % [_buttons(["hop"]), _buttons(["quick"])] if not uses_touch else tr("Quick in a hop")
 		"special":
 			var pet := fight.pets[0].pet
-			return "%s%s" % ["" if Combos.special_of(pet) == pet.special_1 else "Toward + ", _buttons(["special"])]
-	return (step as String).capitalize() if uses_touch else "%s (%s)" % [step.capitalize(), _buttons([step])]
+			return "%s%s" % ["" if Combos.special_of(pet) == pet.special_1 else tr("Toward + "), _buttons(["special"])]
+	var title := tr(TouchControls.BUTTONS[step][0]) if step != "big_move" else tr("Big Move")
+	return title if uses_touch else "%s (%s)" % [title, _buttons([step])]
 
 
 func _buttons(controls: Array) -> String:
 	if uses_touch:
 		match controls[0]:
-			"left": return "the thumb stick"
-			"hop": return "the stick pushed up"
-			"special": return "Special"
-			"big_move": return "BIG"
-		return (controls[0] as String).capitalize()
-	return " and ".join(controls.map(func(control: String) -> String: return Controls.key_name(0, control)))
+			"left": return tr("the thumb stick")
+			"hop": return tr("the stick pushed up")
+		return tr(TouchControls.BUTTONS[controls[0]][0])
+	return tr(" and ").join(controls.map(func(control: String) -> String: return Controls.key_name(0, control)))
 
 
 ## Call once a frame. Returns what the rival does.
@@ -157,6 +188,12 @@ func step(input: FightInput, delta: float) -> FightInput:
 			rival.quick = _clock % 80 == 0 and foe.gap_to(me) <= 9.0
 		"heavy":
 			rival.guard = true
+		"spammer":
+			# Quick after quick, and then a break to catch some breath.
+			var is_tired := _count > 0 and _clock - _count < CHANCE
+			if not is_tired and foe.state != Fighter.State.STUNNED:
+				rival.move = foe.facing if foe.gap_to(me) > 6.0 else 0
+				rival.quick = _clock % 6 == 0 and foe.gap_to(me) <= 9.0
 		"special_1", "special_2":
 			# A Copycat needs something to copy.
 			if foe.last_special == null:
@@ -203,6 +240,11 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 					_pass()
 		"heavy":
 			if not mine and what == "guard_broken":
+				_pass()
+		"spammer":
+			if not mine and what == "breathless":
+				_count = _clock
+			elif not mine and _count > 0 and _clock - _count < CHANCE and what in ["hit", "tail_dropped"]:
 				_pass()
 		"toss", "big_move":
 			if mine and what == "attack" and move == pet.get(lesson()):

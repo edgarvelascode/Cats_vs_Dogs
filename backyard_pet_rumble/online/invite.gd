@@ -5,6 +5,7 @@ extends RefCounted
 ## opens a small page with the code.
 
 const TEXT := "Fight me in Backyard Pet Rumble! Tap to join my room: %s\nOr pick Online, then Join a room, and type in %s."
+const CUP_TEXT := "Join my cup in Backyard Pet Rumble! Tap here: %s\nOr pick Friends cup, then Join a cup, and type in %s."
 ## Set by Android when an old app is brought back with the link from last time.
 const FROM_HISTORY := 0x00100000
 
@@ -16,7 +17,7 @@ static func link(code: String, server: String) -> String:
 ## Opens the phone's own list of apps to send it with. Returns false where there
 ## is no such thing. Then the invitation is ready to be pasted.
 static func share(code: String, server: String) -> bool:
-	var text := TEXT % [link(code, server), code]
+	var text := Style.say(CUP_TEXT if code.begins_with("c") else TEXT) % [link(code, server), code.trim_prefix("c")]
 	DisplayServer.clipboard_set(text)
 	var activity := _activity()
 	if activity == null:
@@ -26,7 +27,7 @@ static func share(code: String, server: String) -> bool:
 	send.setAction("android.intent.action.SEND")
 	send.setType("text/plain")
 	send.putExtra("android.intent.extra.TEXT", text)
-	activity.startActivity(intents.createChooser(send, "Invite a friend"))
+	activity.startActivity(intents.createChooser(send, Style.say("Invite a friend")))
 	return true
 
 
@@ -45,9 +46,10 @@ static func take() -> String:
 	return code_in(address)
 
 
-## Links end in /i/12345 or, from the page, in join/12345.
+## Links end in /i/12345 or, from the page, in join/12345. A "c" before the
+## digits stands for a Friends cup.
 static func code_in(address: String) -> String:
-	var found := RegEx.create_from_string("(?:/i|join)/(\\d{5})(?:[?#].*)?$").search(address)
+	var found := RegEx.create_from_string("(?:/i|join)/(c?\\d{5})(?:[?#].*)?$").search(address)
 	return found.get_string(1) if found else ""
 
 

@@ -120,16 +120,16 @@ func level() -> float:
 ## Who the next rival is to the climbing pet.
 func note() -> String:
 	if rival().name == GRAND_PRIZE:
-		return "Nobody has ever beaten this one"
+		return tr("Nobody has ever beaten this one")
 	if rival().name in [_boss.name, TWIN]:
-		return "The boss of the backyard"
+		return tr("The boss of the backyard")
 	if rival().name == RIVALS.get(pet.name):
-		return "%s's old rival" % pet.name
+		return tr("%s's old rival") % pet.name
 	if rival().name in LEGENDS and wins_missing(rival().name):
-		return "Straight out of hiding"
+		return tr("Straight out of hiding")
 	if cup == Cup.BACKYARD and step == 4:
-		return "The reigning Top Dog"
-	return "The %s" % rival().species.to_lower()
+		return tr("The reigning Top Dog")
+	return tr("The %s") % tr(rival().species).to_lower()
 
 
 ## Call this after each match. A loss costs nothing but the gold collar.
@@ -292,5 +292,6 @@ static func steal(boss: PetData, robbed: PetData, second: bool) -> PetData:
 	var loot: MoveData = choices[-1 if second else 0]
 	var result: PetData = boss.duplicate()
 	result.special_1 = loot
-	result.about = "Stole %s from %s!" % [loot.title, robbed.name]
+	result.about = Style.say("Stole %s from %s!") % [Style.say(loot.title), robbed.name]
+	result.robbed = robbed.name
 	return result

@@ -80,6 +80,8 @@ enum Finisher {
 @export_group("Character")
 @export var nickname := ""
 ## One of these is picked for each introduction.
+## Whom the loot was taken from, for the boss who steals a special.
+var robbed := ""
 @export var intro_lines: Array[String] = []
 ## Said instead when meeting the pet's set rival.
 @export var rival_line := ""

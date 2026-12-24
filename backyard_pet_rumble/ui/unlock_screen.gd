@@ -179,7 +179,7 @@ func _make_bubble(side: int, who: String, line: String) -> void:
 		var tail := PackedVector2Array([Vector2(tail_x - 24, BUBBLE.y - 7), Vector2(tail_x + (14 if side == 0 else -14), BUBBLE.y + 46), Vector2(tail_x + 24, BUBBLE.y - 7)])
 		_bubble.draw_colored_polygon(tail, Style.PAPER)
 		_bubble.draw_polyline(tail, Style.INK, 6.0, true))
-	_words = Style.label(line, 31)
+	_words = Style.label(tr(line), 31)
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -205,7 +205,7 @@ func _show_card() -> void:
 		_bubble.queue_free()
 		_bubble = null
 	_words = null
-	var title := Style.label("%s %s!" % [newcomer.name, "wants to fight" if is_reveal else "joins the rumble"], 66, Style.SUN, 24)
+	var title := Style.label(tr("%s wants to fight!" if is_reveal else "%s joins the rumble!") % newcomer.name, 66, Style.SUN, 24)
 	title.position = Vector2(0, 14)
 	title.size = Vector2(1280, 84)
 	_page.add_child(title)
@@ -216,13 +216,13 @@ func _show_card() -> void:
 	_page.add_child(card)
 	var column := VBoxContainer.new()
 	card.add_child(column)
-	column.add_child(Style.label("%s, the %s" % [newcomer.nickname, newcomer.species.to_lower()], 32, Style.HEAVY))
-	var about := Style.label("%s\nSpecials: %s, %s.  Big Move: %s." % [
-		newcomer.about, newcomer.special_1.title, newcomer.special_2.title, newcomer.big_move.title], 22)
+	column.add_child(Style.label(tr("%s, the %s") % [tr(newcomer.nickname), tr(newcomer.species).to_lower()], 32, Style.HEAVY))
+	var about := Style.label(tr("%s\nSpecials: %s, %s.  Big Move: %s.") % [
+		tr(newcomer.about), tr(newcomer.special_1.title), tr(newcomer.special_2.title), tr(newcomer.big_move.title)], 22)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.custom_minimum_size.x = 760
 	column.add_child(about)
-	var go := Style.button("Fight!" if is_reveal else "Welcome, %s!" % newcomer.name, Style.HEAVY, 34)
+	var go := Style.button("Fight!" if is_reveal else tr("Welcome, %s!") % newcomer.name, Style.HEAVY, 34)
 	_page.add_child(go)
 	go.reset_size()
 	go.position = Vector2(640.0 - go.size.x / 2.0, 632)

@@ -5,6 +5,7 @@ const FILE := "user://settings.cfg"
 const STEPS := 5
 ## Settings that are on or off. All of them start on.
 const SWITCHES: Array[String] = ["shake", "introductions", "vibration", "surprises", "emotes"]
+const LANGUAGES: Array[String] = ["en", "es"]
 const MUSIC := {
 	"start": "res://music/start.ogg",
 	"menu": "res://music/menu.ogg",
@@ -26,6 +27,7 @@ var vibration := true
 ## The yard joins in during fights.
 var surprises := true
 var emotes := true
+var language := "en"
 
 var _playing := ""
 var _last_cries: Array[AudioStream] = []
@@ -47,8 +49,12 @@ func _ready() -> void:
 			_music.play())
 	add_child(_music)
 	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new()) # Loud moments shouldn't crackle.
+	# Until the player picks a language, the game speaks the phone's.
+	language = OS.get_locale_language() if OS.get_locale_language() in LANGUAGES else "en"
 	var saved := ConfigFile.new()
 	if saved.load(FILE) == OK:
+		var chosen: String = saved.get_value("settings", "language", language)
+		language = chosen if chosen in LANGUAGES else "en"
 		music_volume = clampi(saved.get_value("settings", "music", music_volume), 0, STEPS)
 		sound_volume = clampi(saved.get_value("settings", "sounds", sound_volume), 0, STEPS)
 		for switch in SWITCHES:
@@ -60,12 +66,14 @@ func _ready() -> void:
 func apply() -> void:
 	_set_volume("Music", music_volume)
 	_set_volume("Sounds", sound_volume)
+	TranslationServer.set_locale(language)
 
 
 func save() -> void:
 	var saved := ConfigFile.new()
 	saved.set_value("settings", "music", music_volume)
 	saved.set_value("settings", "sounds", sound_volume)
+	saved.set_value("settings", "language", language)
 	for switch in SWITCHES:
 		saved.set_value("settings", switch, get(switch))
 	saved.save(FILE)

@@ -21,7 +21,7 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 24)
 	column.add_child(row)
-	row.add_child(_make_card(daily.pet, "You: %s"))
+	row.add_child(_make_card(daily.pet, tr("You: %s")))
 	var middle := PanelContainer.new()
 	middle.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 26, 6))
 	middle.custom_minimum_size = Vector2(430, 320)
@@ -36,11 +36,11 @@ func _ready() -> void:
 	var streak := Daily.streak()
 	var note := "Win today to start a streak."
 	if Daily.is_done():
-		note = "Done for today! %s Come back tomorrow, or play it again for fun." % _days(streak)
+		note = tr("Done for today! %s Come back tomorrow, or play it again for fun.") % days(streak)
 	elif streak:
-		note = "%s Win today to keep it going." % _days(streak)
+		note = "%s %s" % [days(streak), tr("Win today to keep it going!")]
 	_add_text(text, note, 22, Style.SPECIAL)
-	row.add_child(_make_card(daily.rival, "Rival: %s"))
+	row.add_child(_make_card(daily.rival, tr("Rival: %s")))
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 18)
@@ -64,8 +64,8 @@ func go_back() -> void:
 	back_wanted.emit()
 
 
-func _days(streak: int) -> String:
-	return "%d %s in a row." % [streak, "day" if streak == 1 else "days"]
+static func days(streak: int) -> String:
+	return Style.say("1 day in a row." if streak == 1 else "%d days in a row.").replace("%d", str(streak))
 
 
 func _make_card(pet: PetData, title: String) -> Button:

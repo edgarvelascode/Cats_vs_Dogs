@@ -10,7 +10,7 @@
 [ext_resource type="AudioStream" path="res://sounds/iggy_attack_3.wav" id="attack_3"]
 [ext_resource type="AudioStream" path="res://sounds/iggy_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/iggy_hurt_3.wav" id="hurt_3"]
-[ext_resource type="Texture2D" path="res://pets/iggy/hibiscus.png" id="hibiscus_picture"]
+[ext_resource type="Texture2D" path="res://pets/iggy/coconut.png" id="coconut_picture"]
 [ext_resource type="Texture2D" path="res://pets/iggy/pot.png" id="pot_picture"]
 
 [sub_resource type="Resource" id="quick"]
@@ -42,7 +42,7 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="toss"]
 script = ExtResource("move")
-title = "Hibiscus"
+title = "Coconut"
 motion = 5
 kind = 1
 damage = 2.5
@@ -51,7 +51,7 @@ recovery = 9
 reach = 60.0
 stun = 10
 push = 1.5
-texture = ExtResource("hibiscus_picture")
+texture = ExtResource("coconut_picture")
 flight_speed = 1.35
 slow = 1.0
 spin = 1.4

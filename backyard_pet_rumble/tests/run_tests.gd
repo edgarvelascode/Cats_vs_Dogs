@@ -62,6 +62,9 @@ func _init() -> void:
 	_test_daily()
 	_test_wardrobe()
 	_test_rivals()
+	_test_names_and_blocks()
+	_test_progress_moves()
+	_test_spanish()
 	_test_whole_matches_end()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
@@ -1099,6 +1102,99 @@ func _test_rivals() -> void:
 	DirAccess.remove_absolute(file)
 	_check("Invite links hold a code", Invite.code_in("https://some.where/i/01234") == "01234" and Invite.code_in("petrumble://join/54321") == "54321" and Invite.code_in("https://some.where/i/04321?x=1") == "04321")
 	_check("Other links don't", Invite.code_in("https://some.where/i/123456") == "" and Invite.code_in("https://some.where/") == "")
+
+
+func _test_names_and_blocks() -> void:
+	for name: String in ["Edgar", "Luna 22", "Cassie", "Niger", "Peacock", "El Gato", "Analise", "Pikachu"]:
+		_check("%s is a fine name" % name, not Words.is_ugly(name))
+	for name: String in ["sh1t", "F.u.c.k", "PENDEJO", "xXfuckXx", "h i t l e r"]:
+		_check("%s is not a fine name" % name, Words.is_ugly(name))
+	var file := "user://test_blocks.cfg"
+	DirAccess.remove_absolute(file)
+	var id := "0123456789abcdef"
+	_check("Nobody is blocked at first", not Rivals.is_blocked(id, file))
+	Rivals.block(id, "Bad Bob", true, file)
+	_check("A blocked rival stays blocked", Rivals.is_blocked(id, file) and Rivals.blocked(file) == PackedStringArray([id]))
+	Rivals.block(id, "Bad Bob", false, file)
+	_check("A block can be lifted", not Rivals.is_blocked(id, file) and Rivals.blocked(file).is_empty())
+	DirAccess.remove_absolute(file)
+	_check("A room link has its code", Invite.code_in("https://example.com/i/12345") == "12345")
+	_check("A cup link has its code", Invite.code_in("https://example.com/i/c12345") == "c12345")
+
+
+## Everything one phone has collected arrives on the other one.
+func _test_progress_moves() -> void:
+	var folders := ["user://test_old/", "user://test_new/"]
+	for folder: String in folders:
+		DirAccess.make_dir_absolute(folder)
+		for part in Progress.PARTS:
+			DirAccess.remove_absolute(folder + part)
+	_check("A new phone has nothing to save", not Progress.exists(folders[0]))
+	for part in Progress.PARTS:
+		var config := ConfigFile.new()
+		config.set_value("things", "count", 7)
+		config.set_value("things", "list", ["a", Vector2i(1, 2)])
+		config.save(folders[0] + part)
+	_check("A phone with wins has something to save", Progress.exists(folders[0]))
+	# It travels as text.
+	var sent: Variant = JSON.parse_string(JSON.stringify(Progress.collect(folders[0])))
+	Progress.restore(sent, folders[1])
+	for part in Progress.PARTS:
+		var config := ConfigFile.new()
+		config.load(folders[1] + part)
+		_check("%s arrives whole" % part, part == "online.cfg" or config.get_value("things", "count", 0) == 7 and config.get_value("things", "list", []) == ["a", Vector2i(1, 2)])
+	for folder: String in folders:
+		for part in Progress.PARTS:
+			DirAccess.remove_absolute(folder + part)
+		DirAccess.remove_absolute(folder)
+
+
+## Every text in the game has a translation, with the same gaps to fill in.
+func _test_spanish() -> void:
+	var spanish: Translation = load("res://locale/es.po")
+	var texts: Array[String] = []
+	for id in _files_in("res://pets", ".tres"):
+		var pet := load(id) as PetData
+		if pet == null:
+			continue
+		texts.append_array([pet.species, pet.about, pet.nickname, pet.rival_line, pet.win_line, pet.ending, pet.finisher_title])
+		for move: MoveData in [pet.quick, pet.heavy, pet.toss, pet.special_1, pet.special_2, pet.big_move]:
+			texts.append(move.title)
+		for lines: Array[String] in [pet.intro_lines, pet.reveal_lines, pet.join_lines, pet.story_start, pet.story_middle]:
+			texts.append_array(lines)
+	var literal := RegEx.create_from_string('(?<![&^r])"((?:[^"\\\\]|\\\\.)*)"')
+	# Sentences, and whatever goes through one of these.
+	var shown := RegEx.create_from_string('(tr|say|label|button)\\($')
+	var gaps := RegEx.create_from_string("%[sd]")
+	var sentence := RegEx.create_from_string("^[A-Z%].*[a-z] .*[.!?]$")
+	for folder in ["core", "fight", "online", "ui"]:
+		for file in _files_in("res://" + folder, ".gd"):
+			if file.ends_with("credits.gd") or file.ends_with("words.gd"):
+				continue
+			for line in FileAccess.get_file_as_string(file).split("\n"):
+				if line.strip_edges().begins_with("#"):
+					continue
+				for found in literal.search_all(line):
+					var text := found.get_string(1).c_unescape()
+					if text != "II" and gaps.sub(text, "", true).to_lower() != gaps.sub(text, "", true).to_upper() and (shown.search(line.left(found.get_start())) or sentence.search(text)):
+						texts.append(text)
+	_check("There are texts to translate", texts.size() > 700)
+	for text in texts:
+		if text.is_empty():
+			continue
+		var other := String(spanish.get_message(text))
+		_check("There is Spanish for: %s" % text, other != "")
+		_check("The gaps are the same in: %s" % other, gaps.search_all(text).map(func(gap: RegExMatch) -> String: return gap.get_string()) == gaps.search_all(other).map(func(gap: RegExMatch) -> String: return gap.get_string()))
+
+
+func _files_in(folder: String, ending: String) -> Array[String]:
+	var result: Array[String] = []
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(ending):
+			result.append(folder.path_join(file))
+	for inner in DirAccess.get_directories_at(folder):
+		result.append_array(_files_in(folder.path_join(inner), ending))
+	return result
 
 
 func _test_whole_matches_end() -> void:

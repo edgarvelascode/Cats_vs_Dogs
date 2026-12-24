@@ -30,7 +30,7 @@ func _ready() -> void:
 	_rig.scale = Vector2.ONE * 1.35
 	_rig.position = Vector2(270, 620)
 	page.add_child(_rig)
-	var title := Style.label("%s's wardrobe" % pet.name, 54, Style.SUN, 20)
+	var title := Style.label(tr("%s's wardrobe") % pet.name, 54, Style.SUN, 20)
 	title.position = Vector2(0, 14)
 	title.size = Vector2(1280, 70)
 	page.add_child(title)
@@ -67,7 +67,7 @@ func _ready() -> void:
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
 	strip.custom_minimum_size = Vector2(700, 0)
-	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 21)
+	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 24)
 	strip.add_child(_hint)
 	column.add_child(strip)
 	var done := Style.button("Done", Style.HEAVY, 32)
@@ -100,12 +100,12 @@ func _make_heading(text: String) -> Label:
 
 
 func _make_tile(title: String, is_open: bool, goal: String) -> Button:
-	var tile := Style.card(TILE, 17)
+	var tile := Style.card(TILE, 20)
 	(tile.get_node("Title") as Label).text = title
 	tile.set_meta("goal", "" if is_open else goal)
 	if not is_open:
 		(tile.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.55)
-	var tell := func() -> void: _hint.text = "%s: %s" % [title, goal] if not is_open else title
+	var tell := func() -> void: _hint.text = "%s: %s" % [tr(title), goal] if not is_open else title
 	tile.focus_entered.connect(tell)
 	tile.mouse_entered.connect(tell)
 	return tile
