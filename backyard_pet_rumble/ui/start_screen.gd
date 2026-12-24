@@ -12,6 +12,7 @@ signal training_chosen
 signal online_chosen
 signal rush_chosen
 signal daily_chosen
+signal scenes_chosen
 ## The player taps the username, or doesn't have one yet.
 signal name_wanted
 signal backup_wanted
@@ -31,6 +32,7 @@ const MODES: Array[Array] = [
 	["settings", "Settings", "Music, sounds and credits", Color("c8d0e4")],
 ]
 const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
+const SCENES_PICTURE: Texture2D = preload("res://art/modes/scenes.png")
 const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
 ## Tiles get narrower when there are more of them.
 const TILE := Vector2(188, 186)
@@ -293,6 +295,8 @@ func _show_modes() -> void:
 	if streak:
 		note = "%s %s" % [DailyScreen.days(streak), tr("Done for today!" if Daily.is_done() else "Win today to keep it going!")]
 	_add_tile(DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), Rect2(1090, 236, 162, 176), shown.size(), daily_chosen.emit)
+	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"),
+		Rect2(28, 236, 162, 176), shown.size() + 1, scenes_chosen.emit)
 
 
 func _show_cups() -> void:

@@ -12,6 +12,8 @@
 [ext_resource type="AudioStream" path="res://sounds/cinder_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/cinder/chest.png" id="chest_picture"]
 [ext_resource type="Texture2D" path="res://pets/cinder/fireball.png" id="fireball_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/smore.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -102,6 +104,23 @@ push = 16.0
 leap = 14.0
 breaks_guard = true
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Into the Hoard"
+kind = 1
+prop = ExtResource("chest_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Well Done"
+kind = 21
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Campfire Snack"
+kind = 0
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Cinder"
@@ -136,6 +155,4 @@ story_start = Array[String](["A proper dragon has a castle. Cinder has a shed, n
 story_middle = Array[String](["Cinder has learned a lot on the way up. For example, that singed pets still shake hands afterwards.", "That has never happened to Cinder before. One more fight, for the treasure. Mostly for the treasure."])
 ending = "Cinder dragged the collar home to the hoard: nine spoons, a hubcap, half a trophy and a very worried garden gnome. Then the whole yard came by with marshmallows. It was the first time anyone had ever knocked."
 entrance = 4
-finisher_title = "Into the Hoard"
-finisher = 1
-finisher_prop = ExtResource("chest_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

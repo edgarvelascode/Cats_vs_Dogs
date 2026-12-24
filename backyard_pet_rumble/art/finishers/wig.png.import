@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3fphv0a4evye"
-path="res://.godot/imported/pot.png-767114642bcd24eac3cd50248a996ec7.ctex"
+uid="uid://cypgd28xu2ttp"
+path="res://.godot/imported/wig.png-7d94393fa4c1b921112dc89f29f30173.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/iggy/pot.png"
-dest_files=["res://.godot/imported/pot.png-767114642bcd24eac3cd50248a996ec7.ctex"]
+source_file="res://art/finishers/wig.png"
+dest_files=["res://.godot/imported/wig.png-7d94393fa4c1b921112dc89f29f30173.ctex"]
 
 [params]
 

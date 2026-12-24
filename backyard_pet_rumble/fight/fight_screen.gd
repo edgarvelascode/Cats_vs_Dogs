@@ -126,6 +126,9 @@ func _ready() -> void:
 	fight.match_ended.connect(_on_match_ended)
 	fight.dizzy.connect(_on_dizzy)
 	fight.finisher_started.connect(_on_finisher_started)
+	if not lockstep:
+		for i in 2:
+			fight.last_finishers[i] = FinisherShow.last_ones.get(fight.pets[i].pet.name, -1)
 	fight.is_practice = is_practice
 	fight.twist = twist
 	fight.rounds_to_win = rounds_to_win
@@ -736,22 +739,26 @@ func _dizzy_stars(loser: int) -> void:
 
 func _on_finisher_started(winner: int) -> void:
 	var pet := fight.pets[winner].pet
-	_banner.text = tr("%s!") % tr(pet.finisher_title)
+	var move := pet.finishers[fight.finisher]
+	FinisherShow.last_ones[pet.name] = fight.finisher
+	if not lockstep or winner == lockstep.side:
+		Ladder.remember_once("finisher", Scenes.finisher_id(pet, fight.finisher))
+	_banner.text = tr("%s!") % tr(move.title)
 	_show = FinisherShow.new()
+	_show.effects = _effects
 	add_child(_show)
-	_show.start(fight, _rigs)
+	_show.start(move, _rigs[winner], _rigs[1 - winner], pet, fight.pets[1 - winner].pet, fight.pets[winner].facing)
 	_show.boom.connect(_on_finisher_boom.bind(pet))
 	Sound.duck(2.0)
 	Sound.cry(pet, false, 1.0)
 
 
-func _on_finisher_boom(at: Vector2, _strength: float, pet: PetData) -> void:
-	_shake = 20.0
+func _on_finisher_boom(at: Vector2, strength: float, pet: PetData) -> void:
+	_shake = maxf(_shake, 20.0 * strength)
+	FinisherShow.burst(_effects, pet, at, strength)
+	if strength < 1.0:
+		return
 	Sound.rumble(1.0)
-	_effects.add("star", at + Vector2(0, -110), Style.SUN, 1.8, 0.35)
-	_effects.add("dust", at, Color("f0d9a0"), 1.8, 0.6)
-	_effects.add_element(pet.element, at + Vector2(0, -90), 1.4, 12)
-	_play("smack.wav", 0.7)
 	Sound.cry(fight.pets[1 - fight.last_winner].pet, true, 0.88)
 	if _crowd:
 		_crowd.cheer(1.0)

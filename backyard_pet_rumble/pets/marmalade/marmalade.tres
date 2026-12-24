@@ -12,6 +12,9 @@
 [ext_resource type="AudioStream" path="res://sounds/marmalade_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.png" id="fishbone_picture"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/tub.png" id="prop"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/paw.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/yarn.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -94,6 +97,24 @@ flight_speed = 1.8
 spin = 1.6
 texture = ExtResource("fishbone_picture")
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Bath Time"
+kind = 1
+prop = ExtResource("prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Off the Shelf"
+kind = 17
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Ball of Yarn"
+kind = 4
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Marmalade"
@@ -125,6 +146,4 @@ story_start = Array[String](["For years, the sunny plank on the porch belonged t
 story_middle = Array[String](["The flowerpot has been dealt with. It fell. Nobody saw anything.", "Now there is one more pet to beat, and then the whole porch gets a very long, very quiet nap."])
 ending = "Marmalade claimed the sunniest plank of the porch and slept for three days. Nobody dared to step over that tail. On the fourth day it was moved slightly to the left, and peace returned to the yard."
 entrance = 0
-finisher_title = "Bath Time"
-finisher = 1
-finisher_prop = ExtResource("prop")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

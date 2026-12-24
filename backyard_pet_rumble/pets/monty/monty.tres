@@ -12,6 +12,9 @@
 [ext_resource type="AudioStream" path="res://sounds/monty_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/monty/egg.png" id="egg_picture"]
 [ext_resource type="Texture2D" path="res://pets/monty/gift.png" id="gift_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/jack_box.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/sweater.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -98,6 +101,24 @@ push = 2.0
 step_in = 10.0
 breaks_guard = true
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Gift Wrapped"
+kind = 3
+prop = ExtResource("gift_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Jack in the Box"
+kind = 9
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Ugly Sweater"
+kind = 13
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Monty"
@@ -130,6 +151,4 @@ story_start = Array[String](["Monty loves hugs. The trouble is that nobody ever 
 story_middle = Array[String](["So many pets met, so many hugs given! Some of them even said thank you, once they could breathe.", "One more to go. Monty has been warming up all morning. It will be the best hug yet."])
 ending = "Monty offered everyone in the yard a victory hug. Everyone remembered something they had to do elsewhere. Only the garden hose stayed, and the two of them have been very happy."
 entrance = 0
-finisher_title = "Gift Wrapped"
-finisher = 3
-finisher_prop = ExtResource("gift_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

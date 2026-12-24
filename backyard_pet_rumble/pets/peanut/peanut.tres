@@ -12,6 +12,8 @@
 [ext_resource type="AudioStream" path="res://sounds/peanut_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/peanut/ball.png" id="ball_picture"]
 [ext_resource type="Texture2D" path="res://pets/peanut/seed.png" id="seed_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/run_wheel.png" id="finisher_0"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -100,6 +102,24 @@ reach = 44.0
 stun = 36
 push = 14.0
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Hamster Ball"
+kind = 4
+prop = ExtResource("ball_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Leg Day"
+kind = 19
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Snack Attack"
+kind = 15
+prop = ExtResource("seed_picture")
+
 [resource]
 script = ExtResource("pet")
 name = "Peanut"
@@ -132,6 +152,4 @@ story_start = Array[String](["Every night at three, Peanut runs. Nobody knows wh
 story_middle = Array[String](["Peanut hasn't slept since the first fight. To be fair, Peanut hadn't slept before it either.", "One more. The cheeks are full, the legs are ready, and somewhere out there a wheel is waiting."])
 ending = "Peanut asked for the biggest wheel ever built. It powers the porch light, two fans and the neighbor's doorbell. If it rings at three in the morning, you know who to thank."
 entrance = 2
-finisher_title = "Hamster Ball"
-finisher = 4
-finisher_prop = ExtResource("ball_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

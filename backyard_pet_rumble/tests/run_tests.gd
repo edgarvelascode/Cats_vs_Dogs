@@ -45,6 +45,8 @@ func _init() -> void:
 	_test_reborn()
 	_test_charms_take_turns()
 	_test_finishers()
+	_test_finishers_vary()
+	_test_scenes()
 	_test_practice_goes_on()
 	_test_bandit_climbs()
 	_test_unlocking()
@@ -849,14 +851,52 @@ func _test_bracket() -> void:
 	_check("The computer can play a whole cup", played.champion() != null)
 
 
+func _test_finishers_vary() -> void:
+	var seen := {}
+	for i in 60:
+		var picks: Array[int] = []
+		for device in 2:
+			var fight := _fight(_biscuit, _marmalade, 5.0)
+			fight.surprise_seed = i
+			fight.wins[0] = 1
+			_knock_out(fight)
+			fight.step(_press("quick"), _press())
+			picks.append(fight.finisher)
+		_check("Two devices pick the same finisher", picks[0] == picks[1])
+		seen[picks[0]] = true
+	_check("All three turn up", seen.size() == 3)
+	for last in 3:
+		for i in 20:
+			var fight := _fight(_biscuit, _marmalade, 5.0)
+			fight.surprise_seed = i
+			fight.last_finishers = [last, -1]
+			fight.wins[0] = 1
+			_knock_out(fight)
+			fight.step(_press("quick"), _press())
+			_check("Never the same one twice in a row", fight.finisher != last and fight.finisher in [0, 1, 2])
+
+
+func _test_scenes() -> void:
+	_check("A long text comes in pages of two sentences", Scenes.pages("One. Two! Three? Four... Five.") == ["One. Two!", "Three? Four...", "Five."])
+	for pet in _all_pets() + _legends():
+		_check("No word of the ending is lost", " ".join(Scenes.pages(pet.ending)) == pet.ending)
+		_check("Only hidden pets have a first meeting", (Scenes.Part.REVEAL in Scenes.parts_of(pet)) == (pet.name in Ladder.LEGENDS))
+
+
 func _test_every_pet_has_words() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
 	pets.append_array(_legends())
 	for pet in pets:
-		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending and pet.finisher_title
+		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending
 			and pet.story_start.size() >= 2 and pet.story_middle.size() >= 2)
-		_check("%s has the prop for its finisher" % pet.name, pet.finisher_prop or pet.finisher == PetData.Finisher.LAUNCH)
+		_check("%s has three finishers" % pet.name, pet.finishers.size() == 3)
+		var kinds := {}
+		for move in pet.finishers:
+			kinds[move.kind] = true
+			_check("%s has what it takes" % move.title, move.title and (move.prop or move.kind in [
+				FinisherData.Kind.LAUNCH, FinisherData.Kind.FETCH, FinisherData.Kind.COOK, FinisherData.Kind.YOYO]))
+		_check("%s never does the same thing twice" % pet.name, kinds.size() == 3)
 
 
 func _test_homes() -> void:
@@ -1157,7 +1197,10 @@ func _test_spanish() -> void:
 		var pet := load(id) as PetData
 		if pet == null:
 			continue
-		texts.append_array([pet.species, pet.about, pet.nickname, pet.rival_line, pet.win_line, pet.ending, pet.finisher_title])
+		texts.append_array([pet.species, pet.about, pet.nickname, pet.rival_line, pet.win_line, pet.ending])
+		for finisher in pet.finishers:
+			texts.append(finisher.title)
+		texts.append_array(Scenes.TITLES + Scenes.HINTS)
 		for move: MoveData in [pet.quick, pet.heavy, pet.toss, pet.special_1, pet.special_2, pet.big_move]:
 			texts.append(move.title)
 		for lines: Array[String] in [pet.intro_lines, pet.reveal_lines, pet.join_lines, pet.story_start, pet.story_middle]:

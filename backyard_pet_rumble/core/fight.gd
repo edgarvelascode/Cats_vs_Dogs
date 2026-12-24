@@ -99,6 +99,11 @@ var surprise_seed := 0
 var surprise: Surprise
 ## Who won the round that is being finished, or -1.
 var last_winner := -1
+## Which of the winner's finishers is played, and the one that each pet did the
+## last time and won't repeat. Two devices don't know each other's last ones, so
+## those stay at -1 online.
+var finisher := 0
+var last_finishers: Array[int] = [-1, -1]
 
 var _hits: Array[Dictionary] = []
 var _phase_frames := 0
@@ -239,9 +244,21 @@ func _wait_for_finisher(input: FightInput) -> void:
 		_phase_frames = FINISHER_FRAMES
 		winner.speed = 0.0
 		winner.state = Fighter.State.READY
+		finisher = _pick_finisher()
 		finisher_started.emit(last_winner)
 	elif _phase_frames <= 0:
 		_finish_round()
+
+
+## Follows from the fight alone, so two devices always pick the same one.
+func _pick_finisher() -> int:
+	var count := pets[last_winner].pet.finishers.size()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([surprise_seed, frames_left, round_number, wins])
+	var last := last_finishers[last_winner]
+	if last < 0 or count < 2:
+		return dice.randi() % maxi(1, count)
+	return (last + 1 + dice.randi() % (count - 1)) % count
 
 
 func _step_pets(left: FightInput, right: FightInput) -> void:

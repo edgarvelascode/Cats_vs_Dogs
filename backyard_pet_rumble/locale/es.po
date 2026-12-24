@@ -1888,9 +1888,6 @@ msgstr "Una pelea más, y luego el sol. Que nadie se ponga delante del sol."
 msgid "Iggy won a heat lamp, a flat rock and the right to do nothing. It is the hardest any champion has ever worked. Between two and four in the afternoon he even opens one eye."
 msgstr "Iggy ganó una lámpara de calor, una roca plana y el derecho a no hacer nada. Ningún campeón ha trabajado tanto. Entre las dos y las cuatro de la tarde hasta abre un ojo."
 
-msgid "Potted Plant"
-msgstr "A la maceta"
-
 msgid "Swat"
 msgstr "Manotazo"
 
@@ -2628,3 +2625,165 @@ msgstr "¡sorpresa!"
 
 msgid "%s!"
 msgstr "¡%s!"
+
+msgid "Down the Drain"
+msgstr "Por el desagüe"
+
+msgid "Rubber Ducky"
+msgstr "Patito de hule"
+
+msgid "Pickup Day"
+msgstr "Pasó el camión"
+
+msgid "Took the Blame"
+msgstr "Pagó los platos rotos"
+
+msgid "Return to Sender"
+msgstr "Devolver al remitente"
+
+msgid "Fetch"
+msgstr "Ve por él"
+
+msgid "Slow Ride Home"
+msgstr "Un paseo lento"
+
+msgid "Shell Shocked"
+msgstr "Puro caparazón"
+
+msgid "Well Done"
+msgstr "Bien cocido"
+
+msgid "Campfire Snack"
+msgstr "Bocadillo de fogata"
+
+msgid "Mic Drop"
+msgstr "Micrófono al piso"
+
+msgid "Turn It Up"
+msgstr "Súbele al volumen"
+
+msgid "Coco Loco"
+msgstr "Coco loco"
+
+msgid "Iced Coconut"
+msgstr "Coco helado"
+
+msgid "No Sunscreen"
+msgstr "Sin bloqueador"
+
+msgid "Off the Shelf"
+msgstr "De la repisa al piso"
+
+msgid "Ball of Yarn"
+msgstr "Bola de estambre"
+
+msgid "Say Cheese"
+msgstr "Sonríe a la cámara"
+
+msgid "Pouch Potato"
+msgstr "A la bolsa"
+
+msgid "Loose Change"
+msgstr "Lluvia de monedas"
+
+msgid "Fresh Start"
+msgstr "Volver a nacer"
+
+msgid "Jack in the Box"
+msgstr "Caja sorpresa"
+
+msgid "Ugly Sweater"
+msgstr "Suéter feo"
+
+msgid "Leg Day"
+msgstr "Día de pierna"
+
+msgid "Snack Attack"
+msgstr "Lluvia de semillas"
+
+msgid "Pine Fresh"
+msgstr "Aroma a pino"
+
+msgid "Tomato Bath"
+msgstr "Baño de tomate"
+
+msgid "The Oldest Trick"
+msgstr "El truco más viejo"
+
+msgid "Barrel of Monkeys"
+msgstr "Barril sin frenos"
+
+msgid "Foot Note"
+msgstr "Nota al pie"
+
+msgid "Back in the Egg"
+msgstr "De vuelta al huevo"
+
+msgid "Makeover"
+msgstr "Cambio de imagen"
+
+msgid "Never Ever After"
+msgstr "Y fueron infelices"
+
+msgid "Yo-Yo"
+msgstr "Yoyó"
+
+msgid "Wall Decoration"
+msgstr "Adorno de pared"
+
+msgid "Scenes"
+msgstr "Escenas"
+
+msgid "Stories and finishers you have seen, to watch again"
+msgstr "Historias y remates que ya viste, para verlos otra vez"
+
+msgid "Seen: %d of %d"
+msgstr "Vistas: %d de %d"
+
+msgid "More scenes open up as you play."
+msgstr "Se abren más escenas mientras juegas."
+
+msgid "Finishers"
+msgstr "Remates"
+
+msgid "Introduction"
+msgstr "Presentación"
+
+msgid "The story begins"
+msgstr "Comienza la historia"
+
+msgid "One fight to go"
+msgstr "Falta una pelea"
+
+msgid "Champion"
+msgstr "Campeón"
+
+msgid "First meeting"
+msgstr "Primer encuentro"
+
+msgid "Joins the rumble"
+msgstr "Se une a la pelea"
+
+msgid "Get %s to join the rumble."
+msgstr "Haz que %s se una a la pelea."
+
+msgid "Start a tournament with %s."
+msgstr "Empieza un torneo con %s."
+
+msgid "Reach the last fight of a tournament with %s."
+msgstr "Llega a la última pelea de un torneo con %s."
+
+msgid "Win a tournament with %s."
+msgstr "Gana un torneo con %s."
+
+msgid "Meet %s in a tournament."
+msgstr "Encuentra a %s en un torneo."
+
+msgid "Finish off a dizzy rival with %s. Each time it goes differently."
+msgstr "Remata a un rival mareado con %s. Cada vez es distinto."
+
+msgid "%s, the champion"
+msgstr "%s, en la cima"
+
+msgid "The end"
+msgstr "Fin"

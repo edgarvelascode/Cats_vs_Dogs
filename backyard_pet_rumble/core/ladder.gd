@@ -225,6 +225,14 @@ static func champion(from: String) -> String:
 	return saved.get_value(EVERYONE, "champion", "")
 
 
+## Whether this pet has won a tournament.
+static func has_collar(id: String, files := FILES) -> bool:
+	return files.any(func(from: String) -> bool:
+		var saved := ConfigFile.new()
+		saved.load(from)
+		return saved.get_value(id, "collar", Collar.NONE) != Collar.NONE)
+
+
 ## Which hidden pets the player has seen: "revealed" before the fight with it,
 ## "met" when it joined.
 static func has_been(what: String, id: String, from := FILES[Cup.BACKYARD]) -> bool:
@@ -238,6 +246,12 @@ static func remember(what: String, id: String, from := FILES[Cup.BACKYARD]) -> v
 	saved.load(from)
 	saved.set_value(EVERYONE, what, saved.get_value(EVERYONE, what, []) + [id])
 	saved.save(from)
+
+
+## For things that happen again and again.
+static func remember_once(what: String, id: String, from := FILES[Cup.BACKYARD]) -> void:
+	if not has_been(what, id, from):
+		remember(what, id, from)
 
 
 ## Whether nothing about this pet may be shown yet.

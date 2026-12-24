@@ -12,6 +12,8 @@
 [ext_resource type="AudioStream" path="res://sounds/biscuit_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="bone_picture"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="prop"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/mail_truck.png" id="finisher_0"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -97,6 +99,23 @@ flight_speed = 1.45
 spin = 2.2
 texture = ExtResource("bone_picture")
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Bury the Bone"
+kind = 0
+prop = ExtResource("prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Return to Sender"
+kind = 7
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Fetch"
+kind = 23
+
 [resource]
 script = ExtResource("pet")
 name = "Biscuit"
@@ -128,6 +147,4 @@ story_start = Array[String](["Biscuit guards three things: the gate, the bone ya
 story_middle = Array[String](["One fight left, and still no ball.", "It has just now occurred to Biscuit to look under the blanket. That can wait. There is a collar to win."])
 ending = "Biscuit buried the trophy under the big tree, forgot where, and dug up the whole yard to find it. The mailman was asked to judge the holes. He gave them ten out of ten, from behind the gate."
 entrance = 1
-finisher_title = "Bury the Bone"
-finisher = 0
-finisher_prop = ExtResource("prop")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

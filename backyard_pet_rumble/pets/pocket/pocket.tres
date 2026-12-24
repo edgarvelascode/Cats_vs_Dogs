@@ -11,6 +11,9 @@
 [ext_resource type="AudioStream" path="res://sounds/pocket_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/pocket_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/pocket/banana.png" id="banana_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/peel.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/barrel.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -100,6 +103,24 @@ reach = 42.0
 stun = 36
 push = 14.0
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Banana Split"
+kind = 2
+prop = ExtResource("banana_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "The Oldest Trick"
+kind = 10
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Barrel of Monkeys"
+kind = 4
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Pocket"
@@ -132,6 +153,4 @@ story_start = Array[String](["It started with a sock. Then came the spoons, a ga
 story_middle = Array[String](["Pocket has beaten them all fair and square, and has also got all of their lunches.", "The collar is so close now that his fingers itch. One more fight. Hands where everyone can see them."])
 ending = "Pocket gave back everything he ever took: four collars, a garden gnome, one shoe and the moon off the shed door. The next morning it was all gone again. Nobody could prove a thing."
 entrance = 3
-finisher_title = "Banana Split"
-finisher = 2
-finisher_prop = ExtResource("banana_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

@@ -11,7 +11,10 @@
 [ext_resource type="AudioStream" path="res://sounds/iggy_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/iggy_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/iggy/coconut.png" id="coconut_picture"]
-[ext_resource type="Texture2D" path="res://pets/iggy/pot.png" id="pot_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/coconut.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/smoothie.png" id="finisher_1"]
+[ext_resource type="Texture2D" path="res://art/finishers/sun.png" id="finisher_2"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -96,6 +99,24 @@ reach = 42.0
 stun = 36
 push = 12.0
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Coco Loco"
+kind = 15
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Iced Coconut"
+kind = 1
+prop = ExtResource("finisher_1")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "No Sunscreen"
+kind = 21
+prop = ExtResource("finisher_2")
+
 [resource]
 script = ExtResource("pet")
 name = "Iggy"
@@ -128,6 +149,4 @@ story_start = Array[String](["Iggy has a rock, and the sun visits it from two to
 story_middle = Array[String](["Iggy has now been awake for more hours in a row than ever before. He is not at his best, and that's bad news for others.", "One more fight, and then the sun. Nobody stand in the way of the sun."])
 ending = "Iggy won a heat lamp, a flat rock and the right to do nothing. It is the hardest any champion has ever worked. Between two and four in the afternoon he even opens one eye."
 entrance = 0
-finisher_title = "Potted Plant"
-finisher = 0
-finisher_prop = ExtResource("pot_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

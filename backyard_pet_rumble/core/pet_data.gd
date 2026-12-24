@@ -32,17 +32,6 @@ enum Element {
 ## How a pet comes into the yard before the first round.
 enum Entrance { WALK, DASH, ROLL, HOP, FLY, DROP }
 
-## The comic last move on a dizzy rival.
-enum Finisher {
-	DROP, ## Something big lands on the rival and flattens it.
-	DROP_IN, ## Something hollow lands, and the rival ends up sitting in it.
-	LAUNCH, ## The rival flies off into the sky.
-	WRAP_STAY, ## The rival ends up packed inside something.
-	WRAP_ROLL, ## The same, and it rolls away.
-	WRAP_FLOAT, ## The same, and it floats away.
-	GILD, ## The rival turns to gold and ends up on a pedestal.
-}
-
 @export var name := ""
 @export var species := ""
 @export_multiline var about := ""
@@ -96,7 +85,5 @@ var robbed := ""
 ## What happens after this pet wins the tournament.
 @export_multiline var ending := ""
 @export var entrance := Entrance.WALK
-@export var finisher := Finisher.DROP
-@export var finisher_title := ""
-## Drawn very large. A launch can do without.
-@export var finisher_prop: Texture2D
+## The comic last moves on a dizzy rival. Each fight picks one.
+@export var finishers: Array[FinisherData] = []

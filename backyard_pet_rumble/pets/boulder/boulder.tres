@@ -12,6 +12,9 @@
 [ext_resource type="AudioStream" path="res://sounds/boulder_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/boulder/lily.png" id="lily_picture"]
 [ext_resource type="Texture2D" path="res://pets/boulder/rock.png" id="rock_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/snail.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/shell.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -98,6 +101,24 @@ push = 14.0
 leap = 11.0
 breaks_guard = true
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Rock Bottom"
+kind = 0
+prop = ExtResource("rock_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Slow Ride Home"
+kind = 8
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Shell Shocked"
+kind = 24
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Boulder"
@@ -130,6 +151,4 @@ story_start = Array[String](["Boulder set out for the tournament last spring. It
 story_middle = Array[String](["They keep telling Boulder that he is slow. He has noticed that they say it lying on their backs.", "One fight to go. He started walking towards it yesterday."])
 ending = "Boulder began the victory lap that same afternoon. The crowd went home, slept, had breakfast and came back. He was just reaching the first corner, and he was smiling."
 entrance = 0
-finisher_title = "Rock Bottom"
-finisher = 0
-finisher_prop = ExtResource("rock_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

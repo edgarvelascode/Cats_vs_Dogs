@@ -52,6 +52,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
 - `fight/` shows a fight: movement, effects and sound, plus the introductions, entrances, finishers and practice lessons.
   `location.gd` lists the places to fight in: a home for every pet (`art/homes/`), where its ladder fight takes place, and four shared ones.
+- `core/finisher_data.gd` lists the kinds of finishers, three for each pet, and `fight/finisher_show.gd` plays them. `core/scenes.gd` knows which scenes and finishers the player has seen, for the Scenes page.
 - `ui/` has the start screen, picking pets (`pet_select.gd`) and maps (`place_select.gd`), the tournament ladder, the friends cup, settings, life bars and touch buttons.
   `sound.gd` plays all music and sounds, shakes the phone and remembers the settings.
   `wardrobe.gd` lists the colors and things to wear (`art/wear/`), what opens them and where they go on each head. `dress_screen.gd` is where they are picked.

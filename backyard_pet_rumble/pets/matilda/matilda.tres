@@ -11,6 +11,9 @@
 [ext_resource type="AudioStream" path="res://sounds/matilda_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/matilda_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/matilda/boomerang.png" id="boomerang_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/glove.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/pouch.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -95,6 +98,23 @@ stun = 40
 push = 20.0
 leap = 14.0
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Airmail"
+kind = 2
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Say Cheese"
+kind = 16
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Pouch Potato"
+kind = 26
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Matilda"
@@ -127,5 +147,4 @@ story_start = Array[String](["Matilda learned to box from a poster, a punching b
 story_middle = Array[String](["Left, right, hop, repeat. Matilda has beaten this many without spilling her tea.", "One bout to go. Afterwards somebody will ask her how it's done, and she has decided that she'll tell them."])
 ending = "Matilda opened a boxing school behind the shed. Lesson one is footwork, lesson two is hugs. The smallest pupil fits in the pouch and never misses a class."
 entrance = 3
-finisher_title = "Airmail"
-finisher = 2
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

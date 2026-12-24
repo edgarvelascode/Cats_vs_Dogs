@@ -116,11 +116,69 @@ func show_start(opens_cups := false) -> void:
 	screen.online_chosen.connect(_pick_pets.bind(PetSelect.Mode.ONLINE))
 	screen.rush_chosen.connect(_pick_pets.bind(PetSelect.Mode.RUSH))
 	screen.daily_chosen.connect(_show_daily)
+	screen.scenes_chosen.connect(_show_scenes)
 	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
 	screen.backup_wanted.connect(_show_backup)
 	screen.first_lesson_wanted.connect(_teach)
 	_show(screen)
 	Sound.play_music("start")
+
+
+func _show_scenes() -> void:
+	var screen := ScenesScreen.new()
+	# Nobody hears of the ones that are still a secret.
+	screen.pets.assign((PETS + HIDDEN).filter(func(pet: PetData) -> bool: return not Ladder.is_secret(pet.name)))
+	screen.back_wanted.connect(show_start)
+	screen.cup_chosen.connect(func(cup: Ladder.Cup) -> void: _show_cup_story(cup, _show_scenes))
+	screen.part_chosen.connect(_replay)
+	_show(screen)
+	Sound.play_music("menu")
+
+
+## Shows a part of a pet's story once more. None of it counts.
+func _replay(pet: PetData, part: Scenes.Part, number: int) -> void:
+	var known: Array[PetData] = _playable().filter(func(other: PetData) -> bool: return other != pet)
+	var partner: PetData = known.pick_random()
+	for other in known:
+		if part == Scenes.Part.INTRO and Ladder.RIVALS.get(pet.name) == other.name:
+			partner = other
+	var champion := Ladder.champion(Ladder.FILES[Ladder.Cup.GRAND if pet.name == Ladder.GRAND_PRIZE else Ladder.Cup.BACKYARD])
+	var screen: Node
+	var music: String = Location.MUSIC[Location.home(pet)]
+	match part:
+		Scenes.Part.INTRO:
+			var talk := IntroductionScene.new()
+			talk.pets = [pet, partner]
+			screen = talk
+		Scenes.Part.REVEAL, Scenes.Part.JOIN:
+			var visit := UnlockScreen.new()
+			visit.newcomer = pet
+			visit.winner = PETS[0]
+			for other in known:
+				if other.name == champion:
+					visit.winner = other
+			visit.is_reveal = part == Scenes.Part.REVEAL
+			visit.last_button = "The end"
+			screen = visit
+		Scenes.Part.FINISHER:
+			var finale := FinisherScene.new()
+			finale.pet = pet
+			finale.victim = PETS.filter(func(other: PetData) -> bool: return other != pet).pick_random()
+			finale.look = Wardrobe.look_of(pet.name)
+			finale.which = number
+			screen = finale
+		_:
+			var story := StoryScreen.new()
+			story.pet = pet
+			story.look = Wardrobe.look_of(pet.name)
+			story.title = [tr("%s's story"), tr("%s, one fight to go"), tr("%s, the champion")][part - Scenes.Part.START] % pet.name
+			story.lines = Scenes.pages(tr(pet.ending)) if part == Scenes.Part.ENDING else pet.get(Scenes.MARKS[part])
+			story.last_button = "The end"
+			screen = story
+			music = "victory" if part == Scenes.Part.ENDING else "ladder"
+	screen.connect("finished", _show_scenes)
+	_show(screen)
+	Sound.play_music(music)
 
 
 func _show_backup() -> void:

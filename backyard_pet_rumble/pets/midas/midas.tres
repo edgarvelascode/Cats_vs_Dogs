@@ -13,6 +13,9 @@
 [ext_resource type="Texture2D" path="res://pets/midas/feather.png" id="feather_picture"]
 [ext_resource type="Texture2D" path="res://pets/midas/pedestal.png" id="pedestal_picture"]
 [ext_resource type="Texture2D" path="res://pets/midas/sun.png" id="sun_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/coin.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/chick.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -102,6 +105,24 @@ stun = 42
 push = 18.0
 breaks_guard = true
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Second Place Statue"
+kind = 6
+prop = ExtResource("pedestal_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Loose Change"
+kind = 15
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Fresh Start"
+kind = 12
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Midas"
@@ -136,6 +157,4 @@ story_start = Array[String](["Midas has seen a thousand tournaments and won them
 story_middle = Array[String](["It has been a long time since Midas was out of breath. It has been even longer since Midas liked it.", "One more fight. For once, it isn't certain how this ends. How wonderful."])
 ending = "Midas put the collar on, admired it for a while and then burst into flames out of habit. The next morning a very small, very cross chick was sitting in the ashes, already wearing it. It has asked everyone to start again from fight one."
 entrance = 4
-finisher_title = "Second Place Statue"
-finisher = 6
-finisher_prop = ExtResource("pedestal_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

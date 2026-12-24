@@ -12,6 +12,8 @@
 [ext_resource type="AudioStream" path="res://sounds/velvet_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/velvet/trap.png" id="trap_picture"]
 [ext_resource type="Texture2D" path="res://pets/velvet/web.png" id="web_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/big_web.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -102,6 +104,23 @@ reach = 36.0
 stun = 36
 push = 12.0
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Cocoon"
+kind = 5
+prop = ExtResource("web_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Yo-Yo"
+kind = 27
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Wall Decoration"
+kind = 28
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Velvet"
@@ -134,6 +153,4 @@ story_start = Array[String](["Whenever Velvet comes into a room, the room gets e
 story_middle = Array[String](["Something odd has happened. The ones she beat have started to wave. From far away, but they wave.", "One more fight. Velvet has already begun on a scarf in their size."])
 ending = "Velvet knitted a scarf for everyone in the yard. They were warm, soft and slightly sticky. To everyone's surprise, including hers, she was invited to stay for dinner."
 entrance = 5
-finisher_title = "Cocoon"
-finisher = 5
-finisher_prop = ExtResource("web_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

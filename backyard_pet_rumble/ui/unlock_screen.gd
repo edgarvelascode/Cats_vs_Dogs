@@ -20,6 +20,8 @@ var newcomer: PetData
 var winner: PetData
 ## Before the fight. Otherwise the newcomer is already known, and joins.
 var is_reveal := false
+## What the last press does, if it is not the usual thing.
+var last_button := ""
 
 var _actors: Array[Fighter] = []
 var _rigs: Array[PetRig] = []
@@ -222,7 +224,7 @@ func _show_card() -> void:
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.custom_minimum_size.x = 760
 	column.add_child(about)
-	var go := Style.button("Fight!" if is_reveal else tr("Welcome, %s!") % newcomer.name, Style.HEAVY, 34)
+	var go := Style.button(last_button if last_button else "Fight!" if is_reveal else tr("Welcome, %s!") % newcomer.name, Style.HEAVY, 34)
 	_page.add_child(go)
 	go.reset_size()
 	go.position = Vector2(640.0 - go.size.x / 2.0, 632)

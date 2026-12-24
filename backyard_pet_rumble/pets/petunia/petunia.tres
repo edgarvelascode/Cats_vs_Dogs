@@ -11,6 +11,9 @@
 [ext_resource type="AudioStream" path="res://sounds/petunia_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/petunia_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/petunia/stink.png" id="stink_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/spray.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/tomato.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -96,6 +99,24 @@ reach = 40.0
 stun = 40
 push = 14.0
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Perfume Sample"
+kind = 3
+prop = ExtResource("stink_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Pine Fresh"
+kind = 22
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Tomato Bath"
+kind = 15
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Petunia"
@@ -128,6 +149,4 @@ story_start = Array[String](["Petunia gives three warnings. She stamps, she turn
 story_middle = Array[String](["Petunia has held back this whole time. Really. That was her holding back.", "For the last fight, she would like to apologize in advance to everyone who is downwind."])
 ending = "Petunia bottled the scent of victory and sold it at the gate. Nobody has ever opened a bottle twice. The burglars, however, stopped coming, and she was made head of security."
 entrance = 0
-finisher_title = "Perfume Sample"
-finisher = 3
-finisher_prop = ExtResource("stink_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

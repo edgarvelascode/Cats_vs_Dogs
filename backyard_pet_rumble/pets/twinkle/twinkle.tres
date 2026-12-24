@@ -15,6 +15,9 @@
 [ext_resource type="Texture2D" path="res://pets/twinkle/charm_moon.png" id="charm_moon_picture"]
 [ext_resource type="Texture2D" path="res://pets/twinkle/cloud.png" id="cloud_picture"]
 [ext_resource type="Texture2D" path="res://pets/twinkle/star.png" id="star_picture"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="Texture2D" path="res://art/finishers/wig.png" id="finisher_0"]
+[ext_resource type="Texture2D" path="res://art/finishers/frog.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -105,6 +108,24 @@ stun = 38
 push = 16.0
 leap = 9.0
 
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Cloud Nine"
+kind = 5
+prop = ExtResource("cloud_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Makeover"
+kind = 14
+prop = ExtResource("finisher_0")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Never Ever After"
+kind = 12
+prop = ExtResource("finisher_1")
+
 [resource]
 script = ExtResource("pet")
 name = "Twinkle"
@@ -139,6 +160,4 @@ story_start = Array[String](["Twinkle spent years in the stable with the lights 
 story_middle = Array[String](["Nobody has drawn a heart for a week. It's working.", "One more fight. After this they will tell stories about the terrible unicorn. Twinkle has asked for no glitter in them."])
 ending = "Now everybody knew unicorns were real, and everybody wanted a ride. Twinkle charged one carrot each, bit the first customer and closed the shop the same day. Best business the yard ever had."
 entrance = 1
-finisher_title = "Cloud Nine"
-finisher = 5
-finisher_prop = ExtResource("cloud_picture")
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])
