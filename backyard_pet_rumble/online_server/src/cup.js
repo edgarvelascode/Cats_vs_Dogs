@@ -199,10 +199,10 @@ export class Cup extends DurableObject {
 				const isLate = now - fight.since > FIGHT_MINUTES * 60000;
 				// A computer gets a walkover against somebody who is gone. Two
 				// computers toss a coin, and so do two who never finish.
-				if (isOut[0] && isOut[1]) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
-				else if (!people[0] || !people[1]) {
-					if (isLate || people.some((person, i) => person && isOut[i])) cup.rounds[round + 1][at] = two[people[0] ? 1 : 0];
-				} else if (isOut[0] || isOut[1]) cup.rounds[round + 1][at] = two[isOut[0] ? 1 : 0];
+				if (!people[0] !== !people[1]) {
+					if (isLate || (isOut[0] && isOut[1])) cup.rounds[round + 1][at] = two[people[0] ? 1 : 0];
+				} else if (isOut[0] && isOut[1]) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
+				else if (isOut[0] || isOut[1]) cup.rounds[round + 1][at] = two[isOut[0] ? 1 : 0];
 				else if (isLate) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
 			}
 		}
