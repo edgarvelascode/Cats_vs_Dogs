@@ -1,0 +1,149 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/sniffles/sniffles_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/sniffles/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/sniffles_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/sniffles_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/sniffles_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/sniffles_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/sniffles_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/sniffles_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/sniffles/tissue.png" id="tissue_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/hanky_box.png" id="hanky_box_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Hoof Slap"
+motion = 2
+kind = 0
+damage = 4.4
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Antler Shove"
+motion = 1
+kind = 0
+damage = 10.8
+windup = 19
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Used Tissue"
+motion = 5
+kind = 1
+damage = 2.9
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("tissue_picture")
+flight_speed = 1.35
+path = 3
+spin = 0.5
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Big Sneeze"
+motion = 4
+kind = 0
+damage = 8.4
+windup = 14
+recovery = 22
+reach = 30.0
+stun = 24
+push = 22.0
+recharge = 3.6
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Stuffy Stampede"
+motion = 6
+kind = 2
+damage = 8.8
+windup = 12
+recovery = 22
+reach = 32.0
+stun = 26
+push = 12.0
+recharge = 4.5
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "The Bigger Sneeze"
+motion = 4
+kind = 0
+damage = 23.5
+windup = 18
+recovery = 30
+reach = 58.0
+stun = 40
+push = 24.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Bless You"
+kind = 15
+prop = ExtResource("tissue_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Cover Your Nose"
+kind = 20
+prop = ExtResource("hanky_box_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Gone with the Sneeze"
+kind = 2
+
+[resource]
+script = ExtResource("pet")
+name = "Sniffles"
+species = "Reindeer"
+about = "Mighty Sneeze: her Big Sneeze knocks everything out of the air."
+specialty = 17
+life = 94.0
+speed = 27.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.71, 0.6, 0.55, 1)
+element = 4
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Walking Cold"
+intro_lines = Array[String](["I'b dot crying. I hab a cold.", "Stand back. I feel one coming.", "My nose is red because it's winter. That's all it is."])
+rival_line = "You again. You gave me this cold."
+win_line = "Bless ME, thank you very much."
+join_lines = Array[String](["You fight pretty well for somebody with a fever.", "I'b always like this from December on.", "Do you want some soup? Come and stay with us.", "Until the holidays are over. Bring tissues. Bring ALL the tissues."])
+story_start = Array[String](["Sniffles was supposed to pull something important this month. Then the sneezing started.", "The others sent her home. One of them wore a mask. In a barn!", "So she packed forty boxes of tissues and went looking for somebody to blame."])
+story_middle = Array[String](["Forty boxes down to three. The yard is white, and most of it isn't snow.", "One more fight. After that, she is going to bed until spring, collar and all."])
+ending = "Sniffles sneezed on the trophy during the photo. Nobody has wanted to touch it since, so it is hers forever. She sleeps next to it, with soup. Everyone in the yard has a cold now. She calls it sharing."
+entrance = 0
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

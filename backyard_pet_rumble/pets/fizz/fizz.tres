@@ -1,0 +1,155 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/fizz/fizz_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/fizz/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/fizz_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/fizz_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/fizz_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/fizz_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/fizz_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/fizz_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/fizz/popper.png" id="popper_picture"]
+[ext_resource type="Texture2D" path="res://pets/fizz/rocket.png" id="rocket_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/big_rocket.png" id="big_rocket_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/firecracker.png" id="firecracker_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/party_ball.png" id="party_ball_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Spark Poke"
+motion = 0
+kind = 0
+damage = 4.3
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Spiny Bash"
+motion = 11
+kind = 0
+damage = 10.6
+windup = 18
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Party Popper"
+motion = 5
+kind = 1
+damage = 2.9
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("popper_picture")
+flight_speed = 1.6
+spin = 0.9
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Bottle Rocket"
+motion = 2
+kind = 1
+damage = 8.2
+windup = 15
+recovery = 21
+reach = 60.0
+stun = 24
+push = 9.0
+texture = ExtResource("rocket_picture")
+flight_speed = 2.3
+recharge = 3.4
+size = 1.25
+spin = 0.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Fire Wheel"
+motion = 10
+kind = 2
+damage = 8.6
+windup = 12
+recovery = 22
+reach = 34.0
+stun = 26
+push = 12.0
+recharge = 4.4
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Grand Finale"
+motion = 8
+kind = 2
+damage = 23.0
+windup = 14
+recovery = 28
+reach = 42.0
+stun = 38
+push = 16.0
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Liftoff"
+kind = 7
+prop = ExtResource("big_rocket_prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Ten, Nine, Boom"
+kind = 20
+prop = ExtResource("firecracker_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "The Ball Drop"
+kind = 0
+prop = ExtResource("party_ball_prop")
+
+[resource]
+script = ExtResource("pet")
+name = "Fizz"
+species = "Firework Hedgehog"
+about = "Countdown: she counts down from ten, and then her next hit goes boom."
+specialty = 21
+life = 88.0
+speed = 30.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.62, 0.6, 0.95, 1)
+element = 19
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Short Fuse"
+intro_lines = Array[String](["Ten. Nine. Oh, forget it. BOOM!", "I'm not angry. This is how I look when I'm lit.", "No kissing at midnight. I have spines."])
+rival_line = "Three hundred and sixty-four days I waited for you."
+win_line = "Happy New Year. From the floor."
+join_lines = Array[String](["That was loud! Do it again!", "I can't. It takes me a year to reload. Or ten seconds.", "You could stay for the party.", "I AM the party. I'm here until the holidays are over. Hide the dog."])
+story_start = Array[String](["Fizz sleeps for three hundred and sixty-four days a year, in a box marked KEEP DRY.", "This year, somebody woke her up early. It was still December. She hadn't even been counted down.", "So Fizz decided to count everybody down herself. From ten. Rather quickly."])
+story_middle = Array[String](["The neighbors have called about the noise. Fizz answered, in person, on fire.", "One more. If the last one goes down exactly at midnight, it counts as fireworks."])
+ending = "The cup went up at midnight, with Fizz in it, and the whole street said ooh. It came down again on January the second. She has filed a complaint about the landing. Next year, she wants a bigger box."
+entrance = 1
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

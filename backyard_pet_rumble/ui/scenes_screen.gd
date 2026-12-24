@@ -51,18 +51,19 @@ func _ready() -> void:
 	var cups := HBoxContainer.new()
 	cups.add_theme_constant_override("separation", 10)
 	column.add_child(cups)
-	for i in Ladder.NAMES.size():
-		var cup := Style.button(Ladder.NAMES[i], Color("ffb84a") if i == 0 else Color("ffe07a"), 26)
-		cup.custom_minimum_size = Vector2(259, 66)
+	var is_full := Season.has_visitors()
+	for i in Ladder.NAMES.size() if is_full else 2:
+		var cup := Style.button("Holiday cup" if i == Ladder.Cup.HOLIDAY else Ladder.NAMES[i], [Color("ffb84a"), Color("ffe07a"), Color("ff9a9a")][i], 21 if is_full else 26)
+		cup.custom_minimum_size = Vector2(170 if is_full else 259, 66)
 		cup.pressed.connect(cup_chosen.emit.bind(i))
 		cups.add_child(cup)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 6 if is_full else 5
 	grid.add_theme_constant_override("h_separation", 9)
 	grid.add_theme_constant_override("v_separation", 9)
 	column.add_child(grid)
 	for pet in pets:
-		var tile := Style.card(TILE, 17)
+		var tile := Style.card(TILE if not is_full else Vector2(80, 98), 17 if not is_full else 15)
 		(tile.get_node("Picture") as TextureRect).texture = pet.portrait
 		(tile.get_node("Title") as Label).text = pet.name
 		tile.pressed.connect(_open.bind(pet))

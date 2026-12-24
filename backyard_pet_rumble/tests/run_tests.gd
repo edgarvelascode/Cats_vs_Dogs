@@ -10,6 +10,8 @@ var _marmalade: PetData = load("res://pets/marmalade/marmalade.tres")
 
 
 func _init() -> void:
+	# Any day without a holiday. The tests for the holidays pick their own.
+	Season.pretend = { "year": 2026, "month": 6, "day": 15 }
 	_test_quick_beats_heavy()
 	_test_heavy_breaks_guard()
 	_test_guard_softens_quick()
@@ -63,6 +65,11 @@ func _init() -> void:
 	_test_rush()
 	_test_daily()
 	_test_wardrobe()
+	_test_season()
+	_test_holiday_cup()
+	_test_visitors_fight()
+	_test_holiday_challenges()
+	_test_season_rewards()
 	_test_rivals()
 	_test_names_and_blocks()
 	_test_progress_moves()
@@ -378,7 +385,7 @@ func _test_boomerang_hits_twice() -> void:
 
 
 func _test_every_pet_can_finish_a_match() -> void:
-	for id in ["monty", "peanut", "boulder", "echo", "iggy", "pocket", "velvet", "matilda", "axel", "petunia"]:
+	for id in ["crumbs", "sniffles", "flurry", "fizz", "nip", "monty", "peanut", "boulder", "echo", "iggy", "pocket", "velvet", "matilda", "axel", "petunia"]:
 		_check("%s can finish a match" % id, _play(ComputerPlayer.Level.NORMAL, 5, -1, _pet(id)).winner >= 0)
 
 
@@ -735,6 +742,13 @@ func _legends() -> Array[PetData]:
 	return pets
 
 
+func _visitors() -> Array[PetData]:
+	var pets: Array[PetData] = []
+	for id in Season.PETS:
+		pets.append(_pet(id.to_lower().trim_prefix("saint ")))
+	return pets
+
+
 func _test_unlocking() -> void:
 	var file := "user://test_unlock.cfg"
 	DirAccess.remove_absolute(file)
@@ -878,7 +892,7 @@ func _test_finishers_vary() -> void:
 
 func _test_scenes() -> void:
 	_check("A long text comes in pages of two sentences", Scenes.pages("One. Two! Three? Four... Five.") == ["One. Two!", "Three? Four...", "Five."])
-	for pet in _all_pets() + _legends():
+	for pet in _all_pets() + _legends() + _visitors():
 		_check("No word of the ending is lost", " ".join(Scenes.pages(pet.ending)) == pet.ending)
 		_check("Only hidden pets have a first meeting", (Scenes.Part.REVEAL in Scenes.parts_of(pet)) == (pet.name in Ladder.LEGENDS))
 
@@ -886,7 +900,7 @@ func _test_scenes() -> void:
 func _test_every_pet_has_words() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends())
+	pets.append_array(_legends() + _visitors())
 	for pet in pets:
 		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending
 			and pet.story_start.size() >= 2 and pet.story_middle.size() >= 2)
@@ -902,10 +916,10 @@ func _test_every_pet_has_words() -> void:
 func _test_homes() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends())
+	pets.append_array(_legends() + _visitors())
 	for i in pets.size():
 		var place := Location.home(pets[i])
-		_check("%s has a home of its own" % pets[i].name, Location.FILES[place] == pets[i].name.to_lower())
+		_check("%s has a home of its own" % pets[i].name, Location.FILES[place] == pets[i].name.to_lower().trim_prefix("saint "))
 		var ladder := Ladder.new(pets[i], _all_pets(), _pet("bandit"))
 		var seen := {}
 		for rival in ladder.rivals:
@@ -1018,7 +1032,7 @@ func _try_combo(pet: PetData, which: int, gap: float, in_air: int) -> bool:
 func _test_combos() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends())
+	pets.append_array(_legends() + _visitors())
 	for pet in pets:
 		for which in Combos.LIST.size():
 			var works := false
@@ -1086,9 +1100,11 @@ func _test_wardrobe() -> void:
 	DirAccess.remove_absolute(Wardrobe.FILE)
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends())
+	pets.append_array(_legends() + _visitors())
 	for pet in pets:
 		_check("%s knows where a hat goes" % pet.name, pet.name in Wardrobe.PLACES)
+	for suit in range(1, Wardrobe.SUITS.size()):
+		_check("%s has a picture" % Wardrobe.SUITS[suit][0], load("res://art/suits/%s.png" % Wardrobe.SUITS[suit][1]) != null)
 	for item in range(1, Wardrobe.ITEMS.size()):
 		_check("%s has a picture" % Wardrobe.ITEMS[item][0], load("res://art/wear/%s.png" % Wardrobe.ITEMS[item][1]) != null)
 	_check("Nothing is open at first", Wardrobe.open_names("Biscuit").is_empty())
@@ -1113,6 +1129,175 @@ func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1, left_
 		fight.step(left.read(), right.read())
 		frames += 1
 	return { "winner": fight.wins.find(2), "rounds": fight.round_number, "frames": frames }
+
+
+func _on(month: int, day: int, year := 2026) -> void:
+	Season.pretend = { "year": year, "month": month, "day": day }
+
+
+func _test_season() -> void:
+	for when: Array in [[11, 30, Season.Look.NONE], [12, 1, Season.Look.CHRISTMAS], [12, 25, Season.Look.CHRISTMAS], [12, 26, Season.Look.NEW_YEAR], [12, 31, Season.Look.NEW_YEAR]]:
+		_on(when[0], when[1])
+		_check("The look is right on %d/%d" % [when[0], when[1]], Season.look() == when[2] and Season.is_on() == (when[2] != Season.Look.NONE))
+	_on(1, 6, 2027)
+	_check("January belongs to the season before", Season.look() == Season.Look.NEW_YEAR and Season.year() == 2026)
+	_on(1, 7, 2027)
+	_check("On January 7 it's over", not Season.is_on())
+	DirAccess.remove_absolute(Season.FILE)
+	Season.played()
+	_check("Out of season, nothing counts", Season.count("fights", 2026) == 0 and Season.count("fights", 2027) == 0)
+	_on(12, 24)
+	Season.played()
+	_on(12, 27)
+	Season.played()
+	_check("Fights count, and parties after Christmas", Season.count("fights") == 2 and Season.count("parties") == 1)
+	_on(12, 24, 2027)
+	_check("A new season starts from nothing", Season.count("fights") == 0 and Season.count("fights", 2026) == 2)
+
+	Ladder.remember("met", "Crumbs")
+	_check("A visitor stays for the season", Ladder.has_joined("Crumbs") and not Ladder.has_joined("Fizz"))
+	_check("And its home is open", Location.NIP in PlaceSelect.open_places())
+	_on(1, 7, 2028)
+	_check("Then it goes home", not Ladder.has_joined("Crumbs") and Location.NIP not in PlaceSelect.open_places())
+	DirAccess.remove_absolute(Ladder.FILES[Ladder.Cup.BACKYARD])
+	DirAccess.remove_absolute(Season.FILE)
+	_on(6, 15)
+
+
+func _test_holiday_cup() -> void:
+	var file := "user://test_holiday.cfg"
+	DirAccess.remove_absolute(file)
+	var hidden := ([_pet("bandit")] as Array[PetData]) + _legends() + _visitors()
+	var names := func(pet: PetData) -> String: return pet.name
+	for pet in _all_pets() + hidden:
+		for day: int in [24, 26]:
+			_on(12, day)
+			var ladder := Ladder.new(pet, _all_pets(), _pet("bandit"), Ladder.Cup.HOLIDAY, hidden)
+			var met := ladder.rivals.map(names)
+			var last := "Saint Nip" if day == 24 else "Fizz"
+			var expected: Array = Season.order().filter(func(id: String) -> bool: return id != pet.name)
+			if Season.is_visitor(pet.name):
+				expected.insert(3, "Bandit")
+			_check("%s fights every visitor" % pet.name, met == expected and met.size() == 5 and (met[-1] == last or pet.name == last))
+	_on(12, 24)
+	var ladder := Ladder.new(_biscuit, _all_pets(), _pet("bandit"), Ladder.Cup.HOLIDAY, hidden)
+	ladder.file = file
+	for i in 3:
+		ladder.record(true)
+	_check("Beaten visitors are remembered", Ladder.has_been("beaten", "Crumbs") and Ladder.has_been("beaten", "Flurry") and not Ladder.has_been("beaten", "Saint Nip"))
+	var again := Ladder.new(_biscuit, _all_pets(), _pet("bandit"), Ladder.Cup.HOLIDAY, hidden)
+	again.file = file
+	again.load_progress()
+	_check("The holiday climb goes on", again.step == 3 and again.rivals.map(names) == ladder.rivals.map(names))
+	again.record(true)
+	again.record(true)
+	_check("Five wins make a champion", again.is_finished() and Season.count("cups") == 1 and Season.count("climbs") == 5 and Ladder.wins(file) == 1)
+	_on(12, 24, 2027)
+	again = Ladder.new(_biscuit, _all_pets(), _pet("bandit"), Ladder.Cup.HOLIDAY, hidden)
+	again.file = file
+	again.load_progress()
+	_check("Next year there is a new climb, and the collar stays", again.step == 0 and again.collar == Ladder.Collar.GOLD)
+	_check("The holiday cup unlocks nobody else", Ladder.wins_missing("Bandit") == 1)
+	for old: String in [file, Season.FILE, Ladder.FILES[Ladder.Cup.BACKYARD]]:
+		DirAccess.remove_absolute(old)
+	_on(6, 15)
+
+
+func _test_visitors_fight() -> void:
+	# Sniffles blows tosses out of the air.
+	var fight := _fight(_pet("sniffles"), _biscuit, 60.0)
+	fight.throw(fight.pets[1], _biscuit.toss)
+	for i in 8:
+		fight.step(_press(), _press())
+	fight.tosses[0].x = fight.pets[0].x + 40.0
+	fight.clear_air(fight.pets[0], Fighter.SNEEZE_REACH)
+	_check("A big sneeze clears the air", fight.tosses.is_empty())
+	fight.throw(fight.pets[0], _biscuit.toss)
+	fight.clear_air(fight.pets[0], Fighter.SNEEZE_REACH)
+	_check("But not of its own things", fight.tosses.size() == 1)
+
+	# Flurry's Heavy leaves ice.
+	fight = _fight(_pet("flurry"), _biscuit, 60.0)
+	fight.step(_press("heavy"), _press())
+	_run(fight, 40)
+	_check("A Heavy leaves black ice", fight.traps.size() == 1)
+	fight.pets[1].x = fight.traps[0].x
+	fight.pets[0].x = 20.0
+	var life := fight.pets[1].life
+	_run(fight, 3)
+	_check("Rivals slip on it", fight.pets[1].life < life and fight.traps.is_empty())
+
+	var crumbs := _pet("crumbs")
+	fight = _fight(crumbs, _biscuit, 5.0)
+	fight.pets[0].life = 50.0
+	fight.pets[1].take_hit(fight.pets[0], crumbs.quick, 1)
+	_check("A Quick is no snack", fight.pets[0].life == 50.0)
+	fight.pets[1].take_hit(fight.pets[0], crumbs.special_2, 1)
+	_check("A special is", is_equal_approx(fight.pets[0].life, 50.0 + crumbs.special_2.damage * _biscuit.damage_taken * Fighter.SWEET_SHARE))
+
+	var nip := _pet("nip")
+	var hurt: Array[float] = []
+	fight = _fight(nip, _biscuit, 5.0)
+	for i in 3:
+		fight.pets[1].start_round(100.0, -1)
+		fight.pets[0].state = Fighter.State.READY
+		fight.pets[0].recharge = { nip.special_1: 0, nip.special_2: 0 }
+		fight.step(_press("special"), _press())
+		life = fight.pets[1].life
+		fight.pets[1].take_hit(fight.pets[0], nip.special_1, 1)
+		hurt.append(life - fight.pets[1].life)
+	_check("Every third special hits half as hard again", is_equal_approx(hurt[0], hurt[1]) and is_equal_approx(hurt[2], hurt[0] * Fighter.NAUGHTY_BONUS))
+
+	var fizz := _pet("fizz")
+	fight = _fight(fizz, _biscuit, 100.0)
+	_run(fight, Fighter.FUSE_FRAMES + 1)
+	_check("Fizz counts down", fight.pets[0].is_lit())
+	fight.pets[1].take_hit(fight.pets[0], fizz.quick, 1)
+	_check("Then a hit goes boom", is_equal_approx(_biscuit.life - fight.pets[1].life, fizz.quick.damage * _biscuit.damage_taken * Fighter.FUSE_BONUS) and not fight.pets[0].is_lit())
+
+
+func _test_holiday_challenges() -> void:
+	var everyone := _all_pets() + _visitors()
+	_on(12, 24)
+	for day in range(Daily.today() - 23, Daily.today() + 14):
+		var daily := Daily.new(_all_pets(), day, _visitors())
+		var date := Time.get_date_dict_from_unix_time(day * 86400)
+		_check("A visitor is there on %d/%d" % [date.month, date.day], Season.is_visitor(daily.rival.name) or Season.is_visitor(daily.pet.name))
+		_check("Two different pets on %d/%d" % [date.month, date.day], daily.pet != daily.rival and daily.pet in everyone and daily.place == Location.home(daily.rival))
+	var eve := Daily.new(_all_pets(), Daily.today(), _visitors())
+	_check("Christmas Eve has its own challenge", eve.title == "The Night Before Brawlmas" and eve.pet.name == "Sniffles" and eve.rival.name == "Saint Nip" and eve.note != "")
+	for day: Array in Daily.SPECIAL_DAYS.values():
+		for id: String in [day[2], day[3]]:
+			_check("%s is a pet" % id, everyone.any(func(pet: PetData) -> bool: return pet.name == id))
+	_on(6, 15)
+
+
+func _test_season_rewards() -> void:
+	DirAccess.remove_absolute(Season.FILE)
+	DirAccess.remove_absolute(Wardrobe.FILE)
+	var hat := range(Wardrobe.ITEMS.size()).filter(func(i: int) -> bool: return Wardrobe.ITEMS[i][1] == "santa_26")[0] as int
+	_check("Nobody sees the hat in summer", not Wardrobe.is_on_offer(Wardrobe.ITEMS[hat]))
+	_on(12, 24)
+	_check("In December it's on offer", Wardrobe.is_on_offer(Wardrobe.ITEMS[hat]) and not Wardrobe.is_item_open(hat))
+	Season.played()
+	_check("One fight earns it", Wardrobe.is_item_open(hat))
+	for i in 3:
+		Season.add("climbs")
+		Season.add("challenges")
+	Season.add("cups")
+	_on(6, 15, 2028)
+	_check("It stays for good", Wardrobe.is_item_open(hat) and Wardrobe.is_on_offer(Wardrobe.ITEMS[hat]))
+	for what: Array in [Wardrobe.SUITS[1], Wardrobe.SUITS[2], Wardrobe.NAME_FRAMES[1], Wardrobe.BAR_FRAMES[1]]:
+		_check("%s stays for good" % what[0], Wardrobe.is_open(what))
+	var look := Vector2i(Wardrobe.outfit(3, 2), hat)
+	_check("A suit and a color fit in one number", Wardrobe.color_of(look) == 3 and Wardrobe.suit_of(look) == 2 and look.x < 100 and Wardrobe.checked(look) == look)
+	_check("Unknown suits are left out", Wardrobe.checked(Vector2i(95, 0)) == Vector2i.ZERO)
+	Wardrobe.hang(Vector2i(1, 1))
+	Wardrobe.wear("Biscuit", look)
+	_check("Frames are remembered", Wardrobe.frames() == Vector2i(1, 1) and Wardrobe.look_of("Biscuit") == look and Wardrobe.checked_frames(Vector2i(7, 1)) == Vector2i(0, 1))
+	DirAccess.remove_absolute(Season.FILE)
+	DirAccess.remove_absolute(Wardrobe.FILE)
+	_on(6, 15)
 
 
 func _test_rivals() -> void:
@@ -1203,6 +1388,8 @@ func _test_spanish() -> void:
 		texts.append_array(Scenes.TITLES + Scenes.HINTS)
 		for move: MoveData in [pet.quick, pet.heavy, pet.toss, pet.special_1, pet.special_2, pet.big_move]:
 			texts.append(move.title)
+		if pet.leftover:
+			texts.append(pet.leftover.title)
 		for lines: Array[String] in [pet.intro_lines, pet.reveal_lines, pet.join_lines, pet.story_start, pet.story_middle]:
 			texts.append_array(lines)
 	var literal := RegEx.create_from_string('(?<![&^r])"((?:[^"\\\\]|\\\\.)*)"')
@@ -1221,6 +1408,14 @@ func _test_spanish() -> void:
 					var text := found.get_string(1).c_unescape()
 					if text != "II" and gaps.sub(text, "", true).to_lower() != gaps.sub(text, "", true).to_upper() and (shown.search(line.left(found.get_start())) or sentence.search(text)):
 						texts.append(text)
+	for list: Array[Array] in [Wardrobe.ITEMS, Wardrobe.SUITS, Wardrobe.NAME_FRAMES, Wardrobe.BAR_FRAMES]:
+		for what in list:
+			texts.append(what[0])
+	texts.append_array(Location.NAMES + Ladder.NAMES)
+	for day: Array in Daily.SPECIAL_DAYS.values():
+		texts.append_array([day[0], day[1]])
+	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Suits and frames"])
+	texts.append_array(Wardrobe.SEASON_GOALS.values() + Wardrobe.SEASON_COUNTS.values())
 	_check("There are texts to translate", texts.size() > 700)
 	for text in texts:
 		if text.is_empty():

@@ -16,7 +16,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	center.add_child(column)
-	column.add_child(Style.label("Daily challenge", 60, Style.SUN, 22))
+	column.add_child(Style.label(daily.title, 60, Style.SUN, 22))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 24)
@@ -33,6 +33,8 @@ func _ready() -> void:
 	text.add_child(Style.label("Today's twist", 24))
 	text.add_child(Style.label(Twist.TITLES[daily.twist], 50, Style.HEAVY))
 	_add_text(text, Twist.NOTES[daily.twist], 26)
+	if daily.note:
+		_add_text(text, daily.note, 24, Style.QUICK)
 	var streak := Daily.streak()
 	var note := "Win today to start a streak."
 	if Daily.is_done():
@@ -52,6 +54,7 @@ func _ready() -> void:
 	go.pressed.connect(fight_wanted.emit)
 	buttons.add_child(go)
 	go.grab_focus.call_deferred()
+	Festive.hang_over(self, Festive.Amount.SKY)
 
 
 func _unhandled_input(event: InputEvent) -> void:

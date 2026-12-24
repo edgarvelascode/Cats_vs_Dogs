@@ -59,6 +59,8 @@ var has_introductions := true
 var music := ""
 ## Color and things to wear, for the left and the right pet. See Wardrobe.
 var looks: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+## Each side's frames for the name and the life bar.
+var frames: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 var twist := Twist.Kind.NONE
 var rounds_to_win := Fight.ROUNDS_TO_WIN
 ## Share of the left pet's life bar that is left from the fight before.
@@ -195,6 +197,7 @@ func _ready() -> void:
 				_emotes.say(1 - lockstep.side, index))
 		link.lost.connect(end_online)
 		link.rematch_asked.connect(_on_rematch_asked)
+	_hud.frames = frames
 	_overlay.add_child(_hud)
 	_touches = Control.new()
 	_touches.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -682,6 +685,13 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			Sound.duck(1.4)
 			if _crowd:
 				_crowd.cheer(1.0)
+		"boom":
+			_effects.add("ring", chest, Color("ffd84a"), 1.6, 0.5)
+			_effects.add("star", chest, Color("ff8ad0"), 2.2, 0.4)
+			_effects.add_element(PetData.Element.SPARKS, chest, 1.8, 20)
+			_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 1.0, "BOOM!")
+			_shake = 18.0
+			_play("smack.wav", 0.65)
 		"breathless":
 			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Phew!")
 			_effects.add("puff", feet + Vector2(who.facing * 60.0, -100.0), Color.WHITE, 0.9, 0.5)

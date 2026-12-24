@@ -36,6 +36,8 @@ func _ready() -> void:
 	_posts = mini(POSTS, ladder.fights() - _first)
 	# The Grand Rumble goes on after dark.
 	var place := Location.YARD if ladder.cup == Ladder.Cup.BACKYARD else Location.NIGHT
+	if ladder.cup == Ladder.Cup.HOLIDAY:
+		place = Location.NIP if Season.look() != Season.Look.NEW_YEAR else Location.FIZZ
 	add_child(Style.backdrop(Location.texture(place), Color(0.82, 0.82, 0.92)))
 	# Everything is laid out on a 1280 x 720 page in the middle of the screen.
 	var center := CenterContainer.new()
@@ -48,6 +50,7 @@ func _ready() -> void:
 		_show_champion()
 	else:
 		_show_climb()
+	Festive.hang_over(self, Festive.Amount.SKY)
 
 
 func _process(delta: float) -> void:
@@ -128,7 +131,7 @@ func _ask_to_start_over(button: Button) -> void:
 
 func _show_champion() -> void:
 	var gold := ladder.losses == 0
-	_add_label(tr("%s beat everyone!" if ladder.cup == Ladder.Cup.GRAND else "%s rules the backyard!") % ladder.pet.name, 66, Style.SUN, Rect2(0, 26, 1280, 90), 22)
+	_add_label(tr(["%s rules the backyard!", "%s beat everyone!", "%s is the brawliest of the season!"][ladder.cup]) % ladder.pet.name, 66, Style.SUN, Rect2(0, 26, 1280, 90), 22)
 	var apart := minf(132.0, 1160.0 / ladder.fights())
 	for i in ladder.fights():
 		var x := 640.0 + (i - (ladder.fights() - 1) / 2.0) * apart

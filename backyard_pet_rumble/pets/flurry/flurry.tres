@@ -1,0 +1,173 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/flurry/flurry_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/flurry/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/flurry_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/flurry_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/flurry_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/flurry_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/flurry_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/flurry_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/flurry/ice.png" id="ice_picture"]
+[ext_resource type="Texture2D" path="res://pets/flurry/icicle.png" id="icicle_picture"]
+[ext_resource type="Texture2D" path="res://pets/flurry/snowball.png" id="snowball_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/snow_boulder.png" id="snow_boulder_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/ice_cube.png" id="ice_cube_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/ice_patch.png" id="ice_patch_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Mitten Jab"
+motion = 2
+kind = 0
+damage = 4.1
+windup = 7
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Ice Breaker"
+motion = 3
+kind = 0
+damage = 10.1
+windup = 20
+recovery = 24
+reach = 15.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Snowball"
+motion = 5
+kind = 1
+damage = 2.8
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("snowball_picture")
+flight_speed = 1.5
+spin = 1.2
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Icicle Volley"
+motion = 4
+kind = 1
+damage = 3.6
+windup = 15
+recovery = 21
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("icicle_picture")
+flight_speed = 1.8
+recharge = 3.4
+shots = 3
+spread = 0.3
+size = 1.1
+spin = 0.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Belly Slide"
+motion = 12
+kind = 2
+damage = 8.3
+windup = 13
+recovery = 24
+reach = 34.0
+stun = 28
+push = 14.0
+recharge = 4.6
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Avalanche"
+motion = 10
+kind = 2
+damage = 22.5
+windup = 16
+recovery = 30
+reach = 44.0
+stun = 40
+push = 18.0
+
+[sub_resource type="Resource" id="leftover"]
+script = ExtResource("move")
+title = "Black Ice"
+motion = 5
+kind = 3
+damage = 2.3
+windup = 8
+recovery = 12
+reach = 0.0
+stun = 30
+push = 4.0
+texture = ExtResource("ice_picture")
+lingers = 4.0
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Snowball Express"
+kind = 4
+prop = ExtResource("snow_boulder_prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "On the Rocks"
+kind = 3
+prop = ExtResource("ice_cube_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Mind the Ice"
+kind = 10
+prop = ExtResource("ice_patch_prop")
+
+[resource]
+script = ExtResource("pet")
+name = "Flurry"
+species = "Polar Bear"
+about = "Black Ice: his Heavy leaves a patch of ice that rivals slip on."
+specialty = 18
+life = 99.0
+speed = 24.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+leftover = SubResource("leftover")
+color = Color(0.78, 0.87, 0.98, 1)
+element = 16
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Cold Shoulder"
+intro_lines = Array[String](["My grandma knitted this. Say something. Go on.", "It's not too small. I'm too much.", "I came for the cold. Your yard is a disappointment."])
+rival_line = "It's you. The reason I moved to the North Pole."
+win_line = "Stay down. It's cooler there."
+join_lines = Array[String](["Nice sweater! Did it shrink?", "It did not shrink. I grew. Out of spite.", "We have a big freezer in the garage. You could sleep in it.", "With the ice cream? Fine. I'm staying until the holidays are over."])
+story_start = Array[String](["Every year, Flurry's grandma knits him a sweater. Every year, she knits it for the cub he used to be.", "The others laughed. Flurry ate their snowman.", "Now he is on his way to a warmer place, to be left alone. It did not work. There are pets there."])
+story_middle = Array[String](["One sleeve has come off. Grandma must never find out.", "The last one is waiting. If anybody pulls on the loose thread now, it's over for all of us."])
+ending = "Flurry sent the cup home to his grandma. A parcel came back within the week. Inside was a sweater for the cup. It fits perfectly, and he is trying hard not to be jealous."
+entrance = 2
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

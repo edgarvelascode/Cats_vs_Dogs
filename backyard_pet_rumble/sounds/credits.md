@@ -35,6 +35,17 @@ cut short, cleaned up and, for some, shifted in pitch.
 | tiny_hurt | [Monster - deep growl](https://freesound.org/s/344903/) | Aegersum |
 | midas_attack | [Eagle s](https://freesound.org/s/697363/) | GrayEpic |
 | midas_hurt | [hawk](https://freesound.org/s/703013/) | tuxedojeff |
+| sniffles_attack | [Donkey Sneeze](https://freesound.org/s/233131/) | JarredGibb |
+| sniffles_hurt | [Reindeer](https://freesound.org/s/676278/) | Stillerzzy |
+| sniffles_hurt | [Deer_Bark](https://freesound.org/s/696776/) | ferventtorpor |
+| flurry_attack, flurry_hurt | [Bear Angry Growl](https://freesound.org/s/763026/) | celldroid |
+| flurry_attack, flurry_hurt | [Polar Bear](https://freesound.org/s/588556/) | Clagnar |
+| crumbs_attack, crumbs_hurt | [Funny Cat Always Grumpy Kitty](https://freesound.org/s/205650/) | myswat |
+| crumbs_attack, crumbs_hurt | [Cat Annoyed Meow](https://freesound.org/s/440735/) | jbierfeldt |
+| nip_attack, nip_hurt | [lucy_bulldog](https://freesound.org/s/869787/) | noisymichael |
+| nip_attack, nip_hurt | [Dog male bulldog noises](https://freesound.org/s/877629/) | marissaeschappy |
+| fizz_attack, fizz_hurt | [Angry hedgehog sniffing](https://freesound.org/s/528183/) | fthgurdy |
+| fizz_attack, fizz_hurt | [Various hedgehog sounds](https://freesound.org/s/528187/) | fthgurdy |
 
 The files ending in `_2` and `_3` are other takes from the same recordings, and where
 a recording holds only one good call, that call at another pitch and pace.

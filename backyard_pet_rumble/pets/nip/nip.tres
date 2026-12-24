@@ -1,0 +1,159 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/nip/nip_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/nip/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/nip_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/nip_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/nip_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/nip_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/nip_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/nip_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/nip/coal.png" id="coal_picture"]
+[ext_resource type="Texture2D" path="res://pets/nip/present.png" id="present_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/gift_box.png" id="gift_box_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/chimney.png" id="chimney_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Mitten Smack"
+motion = 2
+kind = 0
+damage = 3.9
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Goodwill Boot"
+motion = 9
+kind = 0
+damage = 9.5
+windup = 19
+recovery = 24
+reach = 15.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Lump of Coal"
+motion = 5
+kind = 1
+damage = 2.8
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("coal_picture")
+flight_speed = 1.45
+spin = 1.4
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Special Delivery"
+motion = 5
+kind = 1
+damage = 6.5
+windup = 14
+recovery = 20
+reach = 60.0
+stun = 26
+push = 8.0
+texture = ExtResource("present_picture")
+flight_speed = 1.15
+path = 1
+recharge = 3.6
+size = 1.2
+spin = 0.4
+lingers = 4.0
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Ho Ho No"
+motion = 4
+kind = 0
+damage = 7.4
+windup = 13
+recovery = 22
+reach = 26.0
+stun = 24
+push = 14.0
+recharge = 4.2
+slow = 1.5
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Down the Chimney"
+motion = 7
+kind = 2
+damage = 21.1
+windup = 16
+recovery = 30
+reach = 42.0
+stun = 40
+push = 16.0
+leap = 16.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Gift Wrapped"
+kind = 3
+prop = ExtResource("gift_box_prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Stuck in the Chimney"
+kind = 1
+prop = ExtResource("chimney_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Naughty List"
+kind = 15
+prop = ExtResource("coal_picture")
+
+[resource]
+script = ExtResource("pet")
+name = "Saint Nip"
+species = "Bulldog in a Suit"
+about = "Naughty List: every third special from Saint Nip hits half as hard again."
+specialty = 20
+life = 97.0
+speed = 25.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.93, 0.5, 0.46, 1)
+element = 18
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Rental Santa"
+intro_lines = Array[String](["Ho. Ho. No.", "The suit is due back on Monday. Don't bleed on it.", "I made a list. You're on it twice."])
+rival_line = "Oh, I know what YOU did in July."
+win_line = "You've been naughty. I've been worse."
+join_lines = Array[String](["Are you the real one?", "I'm the one you get at this price.", "Good enough! Do we get presents?", "You get coal, and you get me, until the holidays are over. No refunds."])
+story_start = Array[String](["Saint Nip answered an ad. Seasonal work, suit included, must like children.", "Two of those three were fine. He kept the suit and the sack, and somebody else kept the children.", "The sack was full of coal. There's a whole yard over the fence that has earned it."])
+story_middle = Array[String](["Nearly everyone on the list has a tick next to the name. Some have a bump next to the ear.", "One more delivery. The suit is due back at nine, and it has three new holes."])
+ending = "The rental shop would not take the suit back. Nip says it's his skin now. The cup stands on the chimney, full of coal, and all year long he shouts at the neighbors that he's watching. He is."
+entrance = 5
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

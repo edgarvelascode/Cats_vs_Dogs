@@ -7,6 +7,7 @@ extends RefCounted
 enum {
 	BISCUIT, MARMALADE, MONTY, PEANUT, BOULDER, ECHO, IGGY, POCKET, VELVET, MATILDA, AXEL, PETUNIA, BANDIT,
 	TWINKLE, CINDER, TINY, MIDAS,
+	SNIFFLES, FLURRY, CRUMBS, NIP, FIZZ,
 	YARD, PORCH, GARAGE, NIGHT,
 }
 ## Stands for the home of the pet on the right.
@@ -16,15 +17,18 @@ const NAMES: Array[String] = [
 	"Bone yard", "Cat palace", "Heat tank", "Big cage", "Turtle pond", "Golden aviary", "Sun house",
 	"Treehouse", "Web shed", "Outback gym", "Deep end", "Stink garden", "Back alley",
 	"Star stable", "Dragon den", "Dino dig", "Golden roost",
+	"Sneezy woods", "Ice rink", "Cookie lane", "Chimney row", "Fuse square",
 	"Backyard", "Front porch", "Garage", "Night yard",
 ]
 const FILES: Array[String] = [
 	"biscuit", "marmalade", "monty", "peanut", "boulder", "echo", "iggy", "pocket", "velvet", "matilda",
-	"axel", "petunia", "bandit", "twinkle", "cinder", "tiny", "midas", "yard", "porch", "garage", "night",
+	"axel", "petunia", "bandit", "twinkle", "cinder", "tiny", "midas",
+	"sniffles", "flurry", "crumbs", "nip", "fizz", "yard", "porch", "garage", "night",
 ]
 const MUSIC: Array[String] = [
 	"fight_1", "fight_2", "fight_3", "fight_1", "fight_2", "fight_1", "fight_2", "fight_1", "fight_3",
 	"fight_2", "fight_1", "fight_3", "fight_3", "fight_1", "fight_3", "fight_2", "phoenix",
+	"fight_1", "fight_2", "fight_1", "fight_3", "fight_2",
 	"fight_1", "fight_2", "fight_2", "fight_3",
 ]
 ## Where beaten pets can look over something, in picture pixels: the height of
@@ -47,6 +51,11 @@ const LEDGES: Array[Array] = [
 	[Vector3(562, 470, 830), Vector3(562, 2080, 2480)],
 	[Vector3(505, 660, 1000), Vector3(480, 1010, 1660), Vector3(502, 1670, 1960)],
 	[Vector3(708, 1012, 1232), Vector3(708, 1568, 1788)],
+	[Vector3(562, 560, 1000), Vector3(562, 1820, 2620)],
+	[Vector3(588, 500, 1300), Vector3(588, 1900, 2500)],
+	[Vector3(562, 500, 1000), Vector3(562, 1800, 2500)],
+	[Vector3(590, 500, 2400)],
+	[Vector3(600, 500, 2400)],
 	[Vector3(562, 700, 2560)], [Vector3(764, 300, 2500)], [Vector3(700, 560, 2300)], [Vector3(562, 700, 2560)],
 ]
 
@@ -55,11 +64,14 @@ const LEDGES: Array[Array] = [
 static func home(pet: PetData) -> int:
 	if pet.name == Ladder.TWIN:
 		return BANDIT
-	return maxi(FILES.find(pet.name.to_lower()), 0)
+	return maxi(FILES.find(pet.name.to_lower().get_slice(" ", pet.name.count(" "))), 0)
 
 
-## The home of a legend that nobody has unlocked yet.
+## The home of a legend that nobody has unlocked yet, or of a visitor who isn't
+## around at this time of the year.
 static func is_secret(place: int) -> bool:
+	if place >= SNIFFLES and place <= FIZZ:
+		return not Season.has_visitors()
 	if place not in [TWINKLE, CINDER, TINY, MIDAS]:
 		return false
 	return Ladder.wins_missing(FILES[place].capitalize()) > 0

@@ -14,6 +14,8 @@ const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
 const TITLES: Array[String] = ["Pick your pet", "Pick your fighters", "Pick your fighters", "Pick who trains", "Pick your pet", "Boss Rush"]
 const SURPRISE := -1
 const CARD := Vector2(112, 112)
+## For when there are visitors, too.
+const SMALL_CARD := Vector2(98, 98)
 
 ## Remembered between visits. The first is player 1's pet.
 static var chosen := [0, SURPRISE]
@@ -113,11 +115,13 @@ func _make_slot(side: int) -> Button:
 
 func _make_grid() -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = 6
+	var is_full := Season.has_visitors()
+	var size := SMALL_CARD if is_full else CARD
+	grid.columns = 7 if is_full else 6
 	grid.add_theme_constant_override("h_separation", 9)
 	grid.add_theme_constant_override("v_separation", 9)
 	for i in _fighters.size():
-		var card := Style.card(CARD, 20)
+		var card := Style.card(size, 18 if is_full else 20)
 		_fill(card, _fighters[i], _fighters[i].name)
 		if not Ladder.has_joined(_fighters[i].name):
 			card.visible = false # Nothing gives away that somebody is missing.
@@ -132,9 +136,9 @@ func _make_grid() -> GridContainer:
 		if ladder.collar:
 			var color := LadderScreen.GOLD if ladder.collar == Ladder.Collar.GOLD else LadderScreen.SILVER
 			var badge := LadderScreen.make_collar(color, 17.0)
-			badge.position = Vector2(CARD.x - 24, 14)
+			badge.position = Vector2(size.x - 24, 14)
 			card.add_child(badge)
-	var surprise := Style.card(CARD, 20)
+	var surprise := Style.card(size, 18 if is_full else 20)
 	_fill(surprise, null, "Surprise")
 	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
 	surprise.pressed.connect(_choose_surprise)
@@ -275,6 +279,8 @@ func _show_progress(ladder: Ladder) -> void:
 		_progress.text = tr("%s owns the gold collar") % ladder.pet.name
 	elif ladder.collar == Ladder.Collar.SILVER:
 		_progress.text = "Win without a loss for the gold collar"
+	elif cup == Ladder.Cup.HOLIDAY:
+		_progress.text = "Every visitor you beat joins you until January 6"
 	elif cup == Ladder.Cup.GRAND:
 		_progress.text = "Everyone in the yard, one after the other"
 	else:

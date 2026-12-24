@@ -1,7 +1,8 @@
 class_name Wardrobe
 extends RefCounted
 ## Colors and things to wear. They are earned by winning, and they change
-## nothing but looks. A look is a Vector2i: the color, then what is worn.
+## nothing but looks. A look is a Vector2i: the color and the suit in one number,
+## see outfit(), then what is worn on the head.
 
 const FILE := "user://wardrobe.cfg"
 ## Name, wins with that pet before it opens, then what the shader needs: hue
@@ -14,8 +15,9 @@ const COLORS: Array[Array] = [
 	["Midnight", 14, 0.0, 0.8, 0.7, Color("5b4fa8"), 0.6],
 	["Flipped", 20, 0.5, 1.0, 1.0, Color.WHITE, 0.0],
 ]
-enum By { NOTHING, WINS, DAILY, RUSH }
+enum By { NOTHING, WINS, DAILY, RUSH, SEASON }
 ## Name, picture, what opens it and how much of that. Glasses go on the eyes.
+## Things from a season also have its year and what to count, see Season.count().
 const ITEMS: Array[Array] = [
 	["Nothing", "", By.NOTHING, 0],
 	["Cap", "cap", By.WINS, 3],
@@ -26,7 +28,40 @@ const ITEMS: Array[Array] = [
 	["Shades", "shades", By.DAILY, 5],
 	["Cowboy hat", "cowboy", By.RUSH, 3],
 	["Crown", "crown", By.RUSH, 5],
+	["Santa hat '26", "santa_26", By.SEASON, 1, 2026, "fights"],
+	["Antlers '26", "antlers_26", By.SEASON, 1, 2026, "challenges"],
+	["Midnight hat '26", "midnight_26", By.SEASON, 1, 2026, "parties"],
 ]
+## The same for suits, then the colors of the sleeves and the cuffs. There can be
+## nine of them, because the online server only passes on numbers up to 99.
+const SUITS: Array[Array] = [
+	["No suit", "", By.NOTHING, 0],
+	["Santa suit '26", "santa_suit_26", By.SEASON, 3, 2026, "climbs", Color("e23338"), Color("fffdf6")],
+	["Midnight suit '26", "midnight_suit_26", By.SEASON, 3, 2026, "challenges", Color("3f3a8c"), Color("ffcf3a")],
+]
+## Frames for the username and for the life bar. Frames draws them.
+const NAME_FRAMES: Array[Array] = [
+	["No frame", "", By.NOTHING, 0],
+	["Name frame '26", "", By.SEASON, 1, 2026, "climbs"],
+]
+const BAR_FRAMES: Array[Array] = [
+	["No frame", "", By.NOTHING, 0],
+	["Life bar frame '26", "", By.SEASON, 1, 2026, "cups"],
+]
+const SEASON_GOALS := {
+	"fights": "Finish a fight during the holidays",
+	"parties": "Finish a fight between December 26 and January 6",
+	"challenges": "Win a holiday challenge",
+	"climbs": "Win a fight in the holiday cup",
+	"cups": "Win the holiday cup",
+}
+## For more than one of them.
+const SEASON_COUNTS := {
+	"challenges": "Win %d holiday challenges (%d so far)",
+	"climbs": "Win %d fights in the holiday cup (%d so far)",
+}
+## The parts of a rig that wear the suit.
+const TORSOS: Array[String] = ["Body", "Coils"]
 const ON_EYES: Array[String] = ["specs", "shades"]
 ## Where the head picture has the middle between the eyes and the top of the
 ## head, each with a size.
@@ -36,7 +71,10 @@ const PLACES := {
 	"Biscuit": [Vector2(284, 261), 1.59, Vector2(266, 99), 1.15],
 	"Boulder": [Vector2(238, 163), 1.61, Vector2(204, 8), 1.01],
 	"Cinder": [Vector2(300, 222), 1.72, Vector2(289, 67), 1.15],
+	"Crumbs": [Vector2(235, 214), 1.70, Vector2(225, 58), 1.15],
 	"Echo": [Vector2(234, 247), 1.68, Vector2(202, 88), 0.95],
+	"Fizz": [Vector2(365, 270), 1.68, Vector2(345, 180), 1.30],
+	"Flurry": [Vector2(285, 196), 1.70, Vector2(266, 14), 1.20],
 	"Iggy": [Vector2(269, 217), 1.62, Vector2(243, 68), 1.10],
 	"Marmalade": [Vector2(251, 193), 1.56, Vector2(221, 24), 1.00],
 	"Matilda": [Vector2(252, 292), 1.52, Vector2(246, 146), 1.06],
@@ -45,6 +83,8 @@ const PLACES := {
 	"Peanut": [Vector2(326, 180), 1.43, Vector2(300, 21), 1.15],
 	"Petunia": [Vector2(244, 178), 1.61, Vector2(209, 8), 0.95],
 	"Pocket": [Vector2(286, 221), 1.62, Vector2(258, 58), 1.15],
+	"Saint Nip": [Vector2(250, 265), 1.62, Vector2(256, 70), 1.45],
+	"Sniffles": [Vector2(270, 300), 1.58, Vector2(255, 143), 1.15],
 	"Tiny": [Vector2(246, 167), 1.58, Vector2(188, 9), 1.15],
 	"Twinkle": [Vector2(325, 309), 1.52, Vector2(245, 155), 1.15],
 	"Velvet": [Vector2(265, 207), 1.53, Vector2(253, 37), 1.14],
@@ -52,6 +92,9 @@ const PLACES := {
 ## Room for a hat above a head picture. The same goes below, so the middle
 ## stays the middle.
 const MARGIN := 185
+
+## Body picture -> the part of it that isn't empty.
+static var _areas := {}
 
 
 static func look_of(id: String) -> Vector2i:
@@ -62,7 +105,43 @@ static func look_of(id: String) -> Vector2i:
 static func checked(look: Variant) -> Vector2i:
 	if look is not Vector2i:
 		return Vector2i.ZERO
-	return Vector2i(look.x if look.x in range(COLORS.size()) else 0, look.y if look.y in range(ITEMS.size()) else 0)
+	var color := color_of(look)
+	var suit := suit_of(look)
+	if look.x < 0 or color >= COLORS.size() or suit >= SUITS.size():
+		color = 0
+		suit = 0
+	return Vector2i(outfit(color, suit), look.y if look.y in range(ITEMS.size()) else 0)
+
+
+## The color and the suit in one number. Older versions of the game only knew
+## the color, and the online server knows no third number.
+static func outfit(color: int, suit: int) -> int:
+	return color + suit * 10
+
+
+static func color_of(look: Vector2i) -> int:
+	return look.x % 10
+
+
+static func suit_of(look: Vector2i) -> int:
+	return look.x / 10
+
+
+## The frames that are in use: for the name, then for the life bar.
+static func frames() -> Vector2i:
+	return checked_frames(_saved().get_value("frames", "mine", Vector2i.ZERO))
+
+
+static func checked_frames(what: Variant) -> Vector2i:
+	if what is not Vector2i:
+		return Vector2i.ZERO
+	return Vector2i(what.x if what.x in range(NAME_FRAMES.size()) else 0, what.y if what.y in range(BAR_FRAMES.size()) else 0)
+
+
+static func hang(what: Vector2i) -> void:
+	var saved := _saved()
+	saved.set_value("frames", "mine", what)
+	saved.save(FILE)
 
 
 static func wear(id: String, look: Vector2i) -> void:
@@ -89,13 +168,28 @@ static func is_color_open(id: String, color: int) -> bool:
 
 
 static func is_item_open(item: int) -> bool:
-	return _so_far(ITEMS[item][2]) >= ITEMS[item][3]
+	return is_open(ITEMS[item])
+
+
+## Whether a row from one of the lists has been earned.
+static func is_open(what: Array) -> bool:
+	return _so_far(what) >= what[3]
+
+
+## Things from a season that is over only show up for those who have them.
+static func is_on_offer(what: Array) -> bool:
+	return what[2] != By.SEASON or is_open(what) or Season.is_on() and Season.year() == what[4]
+
+
+static func item_goal(item: int) -> String:
+	return goal(ITEMS[item])
 
 
 ## What it takes to open this one, in a few words.
-static func item_goal(item: int) -> String:
-	var what: Array = ITEMS[item]
+static func goal(what: Array) -> String:
 	match what[2]:
+		By.SEASON:
+			return Style.say(SEASON_GOALS[what[5]]) if what[3] == 1 else Style.say(SEASON_COUNTS[what[5]]) % [what[3], _so_far(what)]
 		By.WINS:
 			return Style.say("Win %d fights (%d so far)") % [what[3], all_wins()]
 		By.DAILY:
@@ -109,8 +203,10 @@ static func color_goal(id: String, color: int) -> String:
 	return Style.say("Win %d fights with %s (%d so far)") % [COLORS[color][1], id, wins(id)]
 
 
-static func _so_far(by: By) -> int:
-	match by:
+static func _so_far(what: Array) -> int:
+	match what[2]:
+		By.SEASON:
+			return Season.count(what[5], what[4])
 		By.WINS:
 			return all_wins()
 		By.DAILY:
@@ -127,9 +223,10 @@ static func open_names(id: String) -> Array[String]:
 	for i in range(1, COLORS.size()):
 		if is_color_open(id, i):
 			result.append(Style.say("%s for %s") % [Style.say(COLORS[i][0]), id])
-	for i in range(1, ITEMS.size()):
-		if is_item_open(i):
-			result.append(Style.say(ITEMS[i][0]))
+	for list: Array[Array] in [ITEMS, SUITS, NAME_FRAMES, BAR_FRAMES]:
+		for what in list.slice(1):
+			if is_open(what):
+				result.append(Style.say(what[0]))
 	return result
 
 
@@ -160,9 +257,58 @@ static func coat(color: int) -> ShaderMaterial:
 	return result
 
 
+## Cloth for a body picture, which it fills from edge to edge.
+static func cloth(suit: int, body: Texture2D) -> ShaderMaterial:
+	var result := ShaderMaterial.new()
+	result.shader = preload("res://ui/suit.gdshader")
+	result.set_shader_parameter("cloth", load("res://art/suits/%s.png" % SUITS[suit][1]))
+	if body not in _areas:
+		var picture := body.get_image()
+		if picture.is_compressed():
+			picture.decompress()
+		_areas[body] = Rect2(picture.get_used_rect())
+	var used: Rect2 = _areas[body]
+	result.set_shader_parameter("area", Vector4(used.position.x, used.position.y, used.end.x, used.end.y) / Vector4(body.get_width(), body.get_height(), body.get_width(), body.get_height()))
+	return result
+
+
+static func _sleeve(suit: int, limb: PetLimb) -> ShaderMaterial:
+	var result := ShaderMaterial.new()
+	result.shader = preload("res://ui/suit.gdshader")
+	result.set_shader_parameter("is_sleeve", true)
+	result.set_shader_parameter("sleeve", SUITS[suit][6])
+	result.set_shader_parameter("cuff", SUITS[suit][7])
+	var end := limb.limb_end / limb.limb.get_height()
+	result.set_shader_parameter("ends", Vector2(end * 0.79, end * 0.97))
+	return result
+
+
+static func _put_on(rig: PetRig, suit: int) -> void:
+	for part in rig.get_node("Parts").get_children():
+		if part is PetLimb:
+			# A snake's neck and tail stay bare.
+			(part as PetLimb).dress(_sleeve(suit, part) if suit and rig is UprightRig else null)
+		if part.name not in TORSOS:
+			continue
+		var body := part as Sprite2D
+		if body.has_node("Suit"):
+			var old := body.get_node("Suit")
+			body.remove_child(old)
+			old.queue_free()
+		if suit:
+			var worn := Sprite2D.new()
+			worn.name = "Suit"
+			worn.texture = body.texture
+			worn.centered = body.centered
+			worn.offset = body.offset
+			worn.material = cloth(suit, body.texture)
+			body.add_child(worn)
+
+
 ## Call once the rig is in the tree. Doing it again changes the look.
 static func dress(rig: PetRig, id: String, look: Vector2i) -> void:
-	var material := coat(look.x)
+	var material := coat(color_of(look))
+	_put_on(rig, suit_of(look))
 	for part in rig.get_node("Parts").get_children():
 		if part != rig._held:
 			(part as CanvasItem).material = material
@@ -198,7 +344,7 @@ static func _worn(id: String, item: int) -> Sprite2D:
 
 ## A head picture with the look on. `owner` keeps it alive.
 static func picture(owner: Node, pet: PetData, look: Vector2i, face: Texture2D, size := 1.0) -> Texture2D:
-	if look == Vector2i.ZERO:
+	if color_of(look) == 0 and look.y == 0:
 		return face
 	var page := SubViewport.new()
 	page.size = Vector2i((face.get_size() + Vector2(0, MARGIN * 2)) * size)
@@ -210,7 +356,7 @@ static func picture(owner: Node, pet: PetData, look: Vector2i, face: Texture2D, 
 	head.texture = face
 	head.centered = false
 	head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	head.material = coat(look.x)
+	head.material = coat(color_of(look))
 	head.position = Vector2(0, MARGIN) * size
 	head.scale = Vector2.ONE * size
 	page.add_child(head)

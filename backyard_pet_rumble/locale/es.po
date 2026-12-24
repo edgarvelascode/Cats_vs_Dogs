@@ -2787,3 +2787,582 @@ msgstr "%s, en la cima"
 
 msgid "The end"
 msgstr "Fin"
+
+msgid "%s is the brawliest of the season!"
+msgstr "¡%s es quien mejor reparte estas fiestas!"
+
+msgid "'Tis the Season to Be Brawly"
+msgstr "Reparte golpes y felicidad"
+
+msgid "And that's how the cookie doesn't crumble."
+msgstr "Y así es como la galleta no se desmorona."
+
+msgid "Antler Shove"
+msgstr "Empujón de astas"
+
+msgid "Antlers '26"
+msgstr "Astas '26"
+
+msgid "Are you the real one?"
+msgstr "¿Eres el de verdad?"
+
+msgid "Avalanche"
+msgstr "Avalancha"
+
+msgid "BOOM next!"
+msgstr "¡BUM ya!"
+
+msgid "Beat the holiday visitors, and they join you until January 6."
+msgstr "Vence a los visitantes y se quedan contigo hasta el 6 de enero."
+
+msgid "Belly Slide"
+msgstr "Panzazo deslizante"
+
+msgid "Big Sneeze"
+msgstr "Gran estornudo"
+
+msgid "Black Ice"
+msgstr "Hielo negro"
+
+msgid "Black Ice: his Heavy leaves a patch of ice that rivals slip on."
+msgstr "Hielo negro: su Fuerte deja una placa de hielo en la que resbalan los rivales."
+
+msgid "Bless ME, thank you very much."
+msgstr "Salud para MÍ, muchas gracias."
+
+msgid "Bless You"
+msgstr "Salud"
+
+msgid "Boom in %d"
+msgstr "Bum en %d"
+
+msgid "Bottle Rocket"
+msgstr "Cohete de botella"
+
+msgid "Boxing Day"
+msgstr "Boxeo navideño"
+
+msgid "Bulldog in a Suit"
+msgstr "Bulldog con traje"
+
+msgid "Candy Cane"
+msgstr "Bastón de caramelo"
+
+msgid "Chimney row"
+msgstr "Chimeneas"
+
+msgid "Cookie Roll"
+msgstr "Rodada de galleta"
+
+msgid "Cookie lane"
+msgstr "Calle galleta"
+
+msgid "Countdown: she counts down from ten, and then her next hit goes boom."
+msgstr "Cuenta atrás: cuenta desde diez, y entonces su siguiente golpe hace bum."
+
+msgid "Cover Your Nose"
+msgstr "Tápate la nariz"
+
+msgid "Crumble Rumble"
+msgstr "Migas y mamporros"
+
+msgid "Crumbs was baked on a Monday, iced on a Tuesday, and bitten on a Wednesday."
+msgstr "A Crumbs lo hornearon un lunes, lo glasearon un martes y lo mordieron un miércoles."
+
+msgid "Do you want some soup? Come and stay with us."
+msgstr "¿Quieres sopa? Ven a quedarte con nosotros."
+
+msgid "Down the Chimney"
+msgstr "Por la chimenea"
+
+msgid "Dunked"
+msgstr "Remojado"
+
+msgid "Every year, Flurry's grandma knits him a sweater. Every year, she knits it for the cub he used to be."
+msgstr "Cada año, la abuela de Flurry le teje un suéter. Cada año, lo teje para el osito que él ya no es."
+
+msgid "Everybody ate too much. Look at them."
+msgstr "Todos comieron demasiado. Míralos."
+
+msgid "Everybody's teeth have been checked. Nobody matches. Crumbs is starting to look at the people in the house."
+msgstr "Ya se revisaron los dientes de todos. Ninguno coincide. Crumbs empieza a mirar a la gente de la casa."
+
+msgid "Extra Crispy"
+msgstr "Extra crujiente"
+
+msgid "Finally, a holiday that gets it."
+msgstr "Por fin una fiesta que lo entiende."
+
+msgid "Fire Wheel"
+msgstr "Rueda de fuego"
+
+msgid "Firework Hedgehog"
+msgstr "Erizo de fuegos artificiales"
+
+msgid "Fizz sleeps for three hundred and sixty-four days a year, in a box marked KEEP DRY."
+msgstr "Fizz duerme trescientos sesenta y cuatro días al año en una caja que dice MANTENER SECO."
+
+msgid "Flurry sent the cup home to his grandma. A parcel came back within the week. Inside was a sweater for the cup. It fits perfectly, and he is trying hard not to be jealous."
+msgstr "Flurry le mandó la copa a su abuela. En menos de una semana llegó un paquete. Dentro había un suéter para la copa. Le queda perfecto, y él hace lo posible por no ponerse celoso."
+
+msgid "Forty boxes down to three. The yard is white, and most of it isn't snow."
+msgstr "De cuarenta cajas quedan tres. El patio está blanco, y casi nada de eso es nieve."
+
+msgid "Fuse square"
+msgstr "Plaza de la mecha"
+
+msgid "Gingerbread Cat"
+msgstr "Gato de jengibre"
+
+msgid "Gingerbread Home"
+msgstr "Casita de jengibre"
+
+msgid "Gone with the Sneeze"
+msgstr "Lo que el estornudo se llevó"
+
+msgid "Good enough! Do we get presents?"
+msgstr "¡Nos sirve! ¿Hay regalos?"
+
+msgid "Goodwill Boot"
+msgstr "Patada de buena voluntad"
+
+msgid "Grand Finale"
+msgstr "Gran final"
+
+msgid "Gumdrop Shower"
+msgstr "Lluvia de gomitas"
+
+msgid "Happy Howlidays!"
+msgstr "¡Felices fieras!"
+
+msgid "Happy Mew Year!"
+msgstr "¡Feliz Miau Nuevo!"
+
+msgid "Happy New Year. From the floor."
+msgstr "Feliz Año Nuevo. Desde el suelo."
+
+msgid "He won't take the presents back, so throw them."
+msgstr "No acepta devoluciones, así que tíraselos."
+
+msgid "Ho Ho No"
+msgstr "Jo, jo, no"
+
+msgid "Ho. Ho. No."
+msgstr "Jo. Jo. No."
+
+msgid "Holiday challenge"
+msgstr "Desafío navideño"
+
+msgid "Holiday cup"
+msgstr "Copa navideña"
+
+msgid "Hoof Slap"
+msgstr "Bofetón de pezuña"
+
+msgid "I AM the party. I'm here until the holidays are over. Hide the dog."
+msgstr "YO SOY la fiesta. Me quedo hasta que acaben las fiestas. Escondan al perro."
+
+msgid "I came for the cold. Your yard is a disappointment."
+msgstr "Vine por el frío. Tu patio es una decepción."
+
+msgid "I can't. It takes me a year to reload. Or ten seconds."
+msgstr "No puedo. Tardo un año en recargarme. O diez segundos."
+
+msgid "I made a list. You're on it twice."
+msgstr "Hice una lista. Sales dos veces."
+
+msgid "I'b always like this from December on."
+msgstr "Siebpre estoy así desde diciebbre."
+
+msgid "I'b dot crying. I hab a cold."
+msgstr "Do estoy lloraddo. Tedgo catarro."
+
+msgid "I'm not angry. This is how I look when I'm lit."
+msgstr "No estoy enojada. Así me veo cuando estoy encendida."
+
+msgid "I'm not sweet. I'm mostly pepper."
+msgstr "No soy dulce. Soy casi todo pimienta."
+
+msgid "I'm the one you get at this price."
+msgstr "Soy el que te toca por este precio."
+
+msgid "Ice Breaker"
+msgstr "Rompehielos"
+
+msgid "Ice rink"
+msgstr "Pista de hielo"
+
+msgid "Icicle Volley"
+msgstr "Ráfaga de carámbanos"
+
+msgid "It did not shrink. I grew. Out of spite."
+msgstr "No encogió. Yo crecí. Por despecho."
+
+msgid "It was the mailman. It is always the mailman. Crumbs kept the cup, filled it with icing and mended the ear. It came out as a much bigger ear. Nobody has said a word about it."
+msgstr "Fue el cartero. Siempre es el cartero. Crumbs se quedó la copa, la llenó de glaseado y se arregló la oreja. Le quedó una oreja mucho más grande. Nadie ha dicho una palabra."
+
+msgid "It was the most wonderful time of the year. The bowls were full, and nobody had bitten anybody in days."
+msgstr "Era la época más bonita del año. Los platos estaban llenos y nadie había mordido a nadie en días."
+
+msgid "It's not too small. I'm too much."
+msgstr "No es demasiado pequeño. Yo soy demasiado."
+
+msgid "It's you. The reason I moved to the North Pole."
+msgstr "Eres tú. La razón por la que me mudé al Polo Norte."
+
+msgid "Last grudge of the year. Make it count."
+msgstr "Último rencor del año. Que valga la pena."
+
+msgid "Life bar frame '26"
+msgstr "Marco de vida '26"
+
+msgid "Liftoff"
+msgstr "Despegue"
+
+msgid "Lump of Coal"
+msgstr "Trozo de carbón"
+
+msgid "Merry Brawlmas!"
+msgstr "¡Feliz Golpidad!"
+
+msgid "Midnight hat '26"
+msgstr "Sombrero de gala '26"
+
+msgid "Midnight suit '26"
+msgstr "Traje de gala '26"
+
+msgid "Mighty Sneeze: her Big Sneeze knocks everything out of the air."
+msgstr "Estornudo potente: su Gran estornudo tira todo lo que vuela."
+
+msgid "Milk? Did somebody say MILK? Where?"
+msgstr "¿Leche? ¿Alguien dijo LECHE? ¿Dónde?"
+
+msgid "Mind the Ice"
+msgstr "Cuidado con el hielo"
+
+msgid "Mitten Jab"
+msgstr "Golpe de manopla"
+
+msgid "Mitten Smack"
+msgstr "Bofetón de manopla"
+
+msgid "My grandma knitted this. Say something. Go on."
+msgstr "Me lo tejió mi abuela. Di algo. Anda."
+
+msgid "My nose is red because it's winter. That's all it is."
+msgstr "Tengo la nariz roja porque es invierno. Nada más."
+
+msgid "Name frame '26"
+msgstr "Marco de nombre '26"
+
+msgid "Naughty %d/3"
+msgstr "Travieso %d/3"
+
+msgid "Naughty List"
+msgstr "Lista de traviesos"
+
+msgid "Naughty List: every third special from Saint Nip hits half as hard again."
+msgstr "Lista de traviesos: uno de cada tres especiales de Saint Nip pega la mitad más fuerte."
+
+msgid "Nearly everyone on the list has a tick next to the name. Some have a bump next to the ear."
+msgstr "Casi todos los de la lista tienen una marca junto al nombre. Algunos tienen un chichón junto a la oreja."
+
+msgid "New Year, Same Grudge"
+msgstr "Año nuevo, mismo rencor"
+
+msgid "Nice sweater! Did it shrink?"
+msgstr "¡Bonito suéter! ¿Encogió?"
+
+msgid "No Returns"
+msgstr "Sin devoluciones"
+
+msgid "No frame"
+msgstr "Sin marco"
+
+msgid "No kissing at midnight. I have spines."
+msgstr "Nada de besos a medianoche. Tengo púas."
+
+msgid "No suit"
+msgstr "Sin traje"
+
+msgid "Not a creature was stirring. Then somebody sneezed."
+msgstr "No se movía ni un ratón. Entonces alguien estornudó."
+
+msgid "Now he is on his way to a warmer place, to be left alone. It did not work. There are pets there."
+msgstr "Ahora va camino a un lugar más cálido, para que lo dejen en paz. No funcionó. Ahí hay mascotas."
+
+msgid "Oh, I know what YOU did in July."
+msgstr "Ah, yo sé lo que TÚ hiciste en julio."
+
+msgid "On the Rocks"
+msgstr "En las rocas"
+
+msgid "One day to go. What could go wrong?"
+msgstr "Falta un día. ¿Qué podría salir mal?"
+
+msgid "One more delivery. The suit is due back at nine, and it has three new holes."
+msgstr "Una entrega más. Hay que devolver el traje a las nueve, y tiene tres agujeros nuevos."
+
+msgid "One more fight, and then the kitchen. Nobody gets a cookie this year."
+msgstr "Una pelea más y luego la cocina. Este año nadie come galletas."
+
+msgid "One more fight. After that, she is going to bed until spring, collar and all."
+msgstr "Una pelea más. Después se va a la cama hasta la primavera, con collar y todo."
+
+msgid "One more. If the last one goes down exactly at midnight, it counts as fireworks."
+msgstr "Una más. Si la última cae justo a medianoche, cuenta como fuegos artificiales."
+
+msgid "One sleeve has come off. Grandma must never find out."
+msgstr "Se soltó una manga. La abuela no debe enterarse nunca."
+
+msgid "One wrong step and it's over."
+msgstr "Un paso en falso y se acabó."
+
+msgid "Only here for the holidays"
+msgstr "Solo está aquí por las fiestas"
+
+msgid "Party Popper"
+msgstr "Lanzaconfeti"
+
+msgid "Polar Bear"
+msgstr "Oso polar"
+
+msgid "Put that in writing. All of you. Then I'll stay for the holidays."
+msgstr "Pónganlo por escrito. Todos. Entonces me quedo durante las fiestas."
+
+msgid "Reindeer"
+msgstr "Reno"
+
+msgid "Saint Nip answered an ad. Seasonal work, suit included, must like children."
+msgstr "Saint Nip respondió a un anuncio. Trabajo de temporada, traje incluido, deben gustarle los niños."
+
+msgid "Santa hat '26"
+msgstr "Gorro navideño '26"
+
+msgid "Santa suit '26"
+msgstr "Traje navideño '26"
+
+msgid "Sneezy woods"
+msgstr "Bosque achís"
+
+msgid "Sniffles sneezed on the trophy during the photo. Nobody has wanted to touch it since, so it is hers forever. She sleeps next to it, with soup. Everyone in the yard has a cold now. She calls it sharing."
+msgstr "Sniffles estornudó sobre el trofeo durante la foto. Desde entonces nadie quiere tocarlo, así que es suyo para siempre. Duerme a su lado, con sopa. Ahora todo el patio tiene catarro. Ella lo llama compartir."
+
+msgid "Sniffles was supposed to pull something important this month. Then the sneezing started."
+msgstr "Sniffles tenía que tirar de algo importante este mes. Entonces empezaron los estornudos."
+
+msgid "Snowball"
+msgstr "Bola de nieve"
+
+msgid "Snowball Express"
+msgstr "Bola de nieve exprés"
+
+msgid "So Fizz decided to count everybody down herself. From ten. Rather quickly."
+msgstr "Así que Fizz decidió hacer ella misma la cuenta atrás de todos. Desde diez. Bastante rápido."
+
+msgid "So she packed forty boxes of tissues and went looking for somebody to blame."
+msgstr "Así que empacó cuarenta cajas de pañuelos y salió a buscar a quién echarle la culpa."
+
+msgid "So there is one more cup this year. Beat the visitors, and they behave, stay for the holidays and fight on your side."
+msgstr "Por eso este año hay una copa más. Vence a los visitantes y se portarán bien, se quedarán durante las fiestas y pelearán de tu lado."
+
+msgid "Sorry. Would you like to stay? We promise not to eat you."
+msgstr "Perdón. ¿Te quieres quedar? Prometemos no comerte."
+
+msgid "Spark Poke"
+msgstr "Pinchazo con chispas"
+
+msgid "Special Delivery"
+msgstr "Entrega especial"
+
+msgid "Spiny Bash"
+msgstr "Golpe de púas"
+
+msgid "Stale Headbutt"
+msgstr "Cabezazo duro"
+
+msgid "Stand back. I feel one coming."
+msgstr "Atrás. Siento que viene uno."
+
+msgid "Stay down. It's cooler there."
+msgstr "Quédate abajo. Ahí hace más fresco."
+
+msgid "Stop sniffing me. That is how I lost the ear."
+msgstr "Deja de olerme. Así perdí la oreja."
+
+msgid "Stuck in the Chimney"
+msgstr "Atascado en la chimenea"
+
+msgid "Stuffy Stampede"
+msgstr "Estampida constipada"
+
+msgid "Sugar Paw"
+msgstr "Zarpa de azúcar"
+
+msgid "Sweet Tooth: every special that lands gives Crumbs some life back."
+msgstr "Goloso: cada especial que acierta le devuelve algo de vida a Crumbs."
+
+msgid "Ten, Nine, Boom"
+msgstr "Diez, nueve, bum"
+
+msgid "Ten, Nine, Fight!"
+msgstr "¡Diez, nueve, pelea!"
+
+msgid "Ten. Nine. Oh, forget it. BOOM!"
+msgstr "Diez. Nueve. Bah, olvídalo. ¡BUM!"
+
+msgid "Test Launch"
+msgstr "Lanzamiento de prueba"
+
+msgid "That was loud! Do it again!"
+msgstr "¡Qué ruido! ¡Hazlo otra vez!"
+
+msgid "The Ball Drop"
+msgstr "La caída de la bola"
+
+msgid "The Bigger Sneeze"
+msgstr "El estornudo mayor"
+
+msgid "The Cold Shoulder"
+msgstr "El hombro frío"
+
+msgid "The Leftovers"
+msgstr "Las sobras"
+
+msgid "The Night Before Brawlmas"
+msgstr "La noche antes de Golpidad"
+
+msgid "The Rental Santa"
+msgstr "El Santa de alquiler"
+
+msgid "The Short Fuse"
+msgstr "La mecha corta"
+
+msgid "The Tough Cookie"
+msgstr "La galleta dura"
+
+msgid "The Walking Cold"
+msgstr "El catarro andante"
+
+msgid "The cup went up at midnight, with Fizz in it, and the whole street said ooh. It came down again on January the second. She has filed a complaint about the landing. Next year, she wants a bigger box."
+msgstr "La copa subió a medianoche con Fizz dentro, y toda la calle dijo oooh. Bajó el dos de enero. Ella presentó una queja por el aterrizaje. El año que viene quiere una caja más grande."
+
+msgid "The last one is waiting. If anybody pulls on the loose thread now, it's over for all of us."
+msgstr "El último está esperando. Si alguien tira ahora del hilo suelto, se acabó para todos."
+
+msgid "The neighbors have called about the noise. Fizz answered, in person, on fire."
+msgstr "Los vecinos llamaron por el ruido. Fizz contestó, en persona, en llamas."
+
+msgid "The others laughed. Flurry ate their snowman."
+msgstr "Los demás se rieron. Flurry se comió su muñeco de nieve."
+
+msgid "The others sent her home. One of them wore a mask. In a barn!"
+msgstr "Los demás la mandaron a casa. Uno llevaba mascarilla. ¡En un establo!"
+
+msgid "The rental shop would not take the suit back. Nip says it's his skin now. The cup stands on the chimney, full of coal, and all year long he shouts at the neighbors that he's watching. He is."
+msgstr "La tienda no quiso aceptar el traje de vuelta. Nip dice que ahora es su piel. La copa está en la chimenea, llena de carbón, y todo el año les grita a los vecinos que los está vigilando. Es verdad."
+
+msgid "The sack was full of coal. There's a whole yard over the fence that has earned it."
+msgstr "El saco estaba lleno de carbón. Al otro lado de la cerca hay un patio entero que se lo ha ganado."
+
+msgid "The suit is due back on Monday. Don't bleed on it."
+msgstr "El traje se devuelve el lunes. No lo manches de sangre."
+
+msgid "Then the visitors came. One had a cold. One was a cookie. None of them had been invited."
+msgstr "Entonces llegaron los visitantes. Una tenía catarro. Otro era una galleta. A nadie lo habían invitado."
+
+msgid "There are bite marks to compare now. Crumbs is going to look into every mouth in this yard. With a fist."
+msgstr "Ahora hay marcas de dientes que comparar. Crumbs va a mirar en cada boca de este patio. Con el puño."
+
+msgid "They ate the snacks. They slept on the good cushions. They sang."
+msgstr "Se comieron los bocadillos. Durmieron en los cojines buenos. Cantaron."
+
+msgid "They promised to be nicer this year. It's been a day."
+msgstr "Prometieron portarse mejor este año. Ha pasado un día."
+
+msgid "Thin Ice"
+msgstr "Hielo fino"
+
+msgid "This year, somebody woke her up early. It was still December. She hadn't even been counted down."
+msgstr "Este año alguien la despertó antes de tiempo. Todavía era diciembre. Ni siquiera le habían hecho la cuenta atrás."
+
+msgid "Three hundred and sixty-four days I waited for you."
+msgstr "Trescientos sesenta y cuatro días te esperé."
+
+msgid "Two of those three were fine. He kept the suit and the sack, and somebody else kept the children."
+msgstr "Dos de las tres cosas iban bien. Él se quedó con el traje y el saco, y los niños se los quedó otro."
+
+msgid "Until the holidays are over. Bring tissues. Bring ALL the tissues."
+msgstr "Hasta que acaben las fiestas. Trae pañuelos. Trae TODOS los pañuelos."
+
+msgid "Unwrap this one. It bites."
+msgstr "Desenvuelve este. Muerde."
+
+msgid "Used Tissue"
+msgstr "Pañuelo usado"
+
+msgid "We have a big freezer in the garage. You could sleep in it."
+msgstr "Tenemos un congelador grande en el garaje. Podrías dormir ahí."
+
+msgid "Who took a bite out of my ear? WHO?"
+msgstr "¿Quién le dio un mordisco a mi oreja? ¿QUIÉN?"
+
+msgid "Whoever did it ran off with half an ear. They even left the plate."
+msgstr "Quien lo hizo huyó con media oreja. Hasta dejó el plato."
+
+msgid "With the ice cream? Fine. I'm staying until the holidays are over."
+msgstr "¿Con el helado? Bueno. Me quedo hasta que acaben las fiestas."
+
+msgid "You again. You gave me this cold."
+msgstr "Tú otra vez. Tú me pegaste este catarro."
+
+msgid "You could stay for the party."
+msgstr "Podrías quedarte a la fiesta."
+
+msgid "You fight pretty well for somebody with a fever."
+msgstr "Peleas bastante bien para tener fiebre."
+
+msgid "You get coal, and you get me, until the holidays are over. No refunds."
+msgstr "Les toca carbón, y les toco yo, hasta que acaben las fiestas. Sin reembolsos."
+
+msgid "You smell amazing."
+msgstr "Hueles de maravilla."
+
+msgid "You smell like my missing ear."
+msgstr "Hueles a la oreja que me falta."
+
+msgid "You've been naughty. I've been worse."
+msgstr "Te has portado mal. Yo me he portado peor."
+
+msgid "Suits and frames"
+msgstr "Trajes y marcos"
+
+msgid "Every visitor you beat joins you until January 6"
+msgstr "Cada visitante que venzas se queda contigo hasta el 6 de enero"
+
+msgid "A holiday challenge, new every day until January 6"
+msgstr "Un desafío navideño nuevo cada día hasta el 6 de enero"
+
+msgid "BOOM!"
+msgstr "¡BUM!"
+
+msgid "Finish a fight during the holidays"
+msgstr "Termina una pelea durante las fiestas"
+
+msgid "Finish a fight between December 26 and January 6"
+msgstr "Termina una pelea entre el 26 de diciembre y el 6 de enero"
+
+msgid "Win a holiday challenge"
+msgstr "Gana un desafío navideño"
+
+msgid "Win a fight in the holiday cup"
+msgstr "Gana una pelea de la copa navideña"
+
+msgid "Win the holiday cup"
+msgstr "Gana la copa navideña"
+
+msgid "Win %d holiday challenges (%d so far)"
+msgstr "Gana %d desafíos navideños (llevas %d)"
+
+msgid "Win %d fights in the holiday cup (%d so far)"
+msgstr "Gana %d peleas de la copa navideña (llevas %d)"

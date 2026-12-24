@@ -25,6 +25,14 @@ const HIDDEN: Array[PetData] = [
 	preload("res://pets/tiny/tiny.tres"),
 	preload("res://pets/midas/midas.tres"),
 ]
+## Only around from December 1 to January 6, and won in the holiday cup. See Season.
+const VISITORS: Array[PetData] = [
+	preload("res://pets/crumbs/crumbs.tres"),
+	preload("res://pets/sniffles/sniffles.tres"),
+	preload("res://pets/flurry/flurry.tres"),
+	preload("res://pets/nip/nip.tres"),
+	preload("res://pets/fizz/fizz.tres"),
+]
 
 var _screen: Node
 ## Only while playing against somebody on another device.
@@ -38,6 +46,9 @@ var _invited_to := ""
 
 
 func _ready() -> void:
+	for word in OS.get_cmdline_user_args():
+		if word.begins_with("date="): # Say date=2026-12-31, to try out a day.
+			Season.pretend = Time.get_datetime_dict_from_datetime_string(word.trim_prefix("date="), false)
 	if _follow_invite():
 		return
 	if CupLink.open_cup_of_mine() and OnlineLink.is_possible():
@@ -127,7 +138,7 @@ func show_start(opens_cups := false) -> void:
 func _show_scenes() -> void:
 	var screen := ScenesScreen.new()
 	# Nobody hears of the ones that are still a secret.
-	screen.pets.assign((PETS + HIDDEN).filter(func(pet: PetData) -> bool: return not Ladder.is_secret(pet.name)))
+	screen.pets.assign((PETS + HIDDEN + (VISITORS if Season.has_visitors() else [])).filter(func(pet: PetData) -> bool: return not Ladder.is_secret(pet.name)))
 	screen.back_wanted.connect(show_start)
 	screen.cup_chosen.connect(func(cup: Ladder.Cup) -> void: _show_cup_story(cup, _show_scenes))
 	screen.part_chosen.connect(_replay)
@@ -142,7 +153,7 @@ func _replay(pet: PetData, part: Scenes.Part, number: int) -> void:
 	for other in known:
 		if part == Scenes.Part.INTRO and Ladder.RIVALS.get(pet.name) == other.name:
 			partner = other
-	var champion := Ladder.champion(Ladder.FILES[Ladder.Cup.GRAND if pet.name == Ladder.GRAND_PRIZE else Ladder.Cup.BACKYARD])
+	var champion := Ladder.champion(Ladder.FILES[Ladder.Cup.GRAND if pet.name == Ladder.GRAND_PRIZE else Ladder.Cup.HOLIDAY if Season.is_visitor(pet.name) else Ladder.Cup.BACKYARD])
 	var screen: Node
 	var music: String = Location.MUSIC[Location.home(pet)]
 	match part:
@@ -230,7 +241,7 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
 	screen.mode = mode
 	screen.cup = cup
 	screen.pets = PETS
-	screen.hidden = HIDDEN
+	screen.hidden = HIDDEN + VISITORS
 	screen.boss = BANDIT
 	if _invited_to:
 		screen.go_text = "Join your friend!"
@@ -257,16 +268,17 @@ func _dress_up(pet: PetData, mode: PetSelect.Mode, cup: Ladder.Cup) -> void:
 
 
 ## Counts wins by the pet on `side` towards new outfits. `then` runs first, and
-## may count something else.
+## may count something else. The holidays also count fights that were lost.
 func _reward(screen: FightScreen, side := 0, then := Callable()) -> void:
+	screen.frames[side] = Wardrobe.frames()
 	screen.match_won.connect(func(winner: int) -> void:
-		if winner != side:
-			return
 		var id := screen.left.name if side == 0 else screen.right.name
 		var before := Wardrobe.open_names(id)
-		if then:
-			then.call()
-		Wardrobe.count_win(id)
+		Season.played()
+		if winner == side:
+			if then:
+				then.call()
+			Wardrobe.count_win(id)
 		screen.prizes = Wardrobe.open_names(id).filter(func(what: String) -> bool: return what not in before))
 
 
@@ -287,28 +299,33 @@ func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int
 
 ## Pets that were unlocked but haven't come out of hiding yet.
 func _newcomers() -> Array[PetData]:
-	return HIDDEN.filter(func(pet: PetData) -> bool:
+	return (HIDDEN + VISITORS).filter(func(pet: PetData) -> bool:
+		if Season.is_visitor(pet.name) and not (Season.is_on() and Ladder.has_been("beaten", pet.name)):
+			return false
 		return Ladder.wins_missing(pet.name) == 0 and not Ladder.has_been("met", pet.name))
 
 
-## Visits the newcomers at home, one after the other, and then goes on.
-func _welcome(then: Callable) -> void:
+## Visits the newcomers at home, one after the other, and then goes on. `visitor`
+## is the pet that has just won, if there is one.
+func _welcome(then: Callable, visitor: PetData = null) -> void:
 	var waiting := _newcomers()
 	if waiting.is_empty():
 		then.call()
 		return
 	var pet := waiting[-1] # Bandit, who is no surprise, comes last.
-	var cup := Ladder.Cup.GRAND if pet.name == Ladder.GRAND_PRIZE else Ladder.Cup.BACKYARD
+	var cup := Ladder.Cup.GRAND if pet.name == Ladder.GRAND_PRIZE else Ladder.Cup.HOLIDAY if Season.is_visitor(pet.name) else Ladder.Cup.BACKYARD
 	var champion := Ladder.champion(Ladder.FILES[cup])
 	var screen := UnlockScreen.new()
 	screen.newcomer = pet
 	screen.winner = PETS[0]
-	for other in PETS + HIDDEN:
+	for other in PETS + HIDDEN + VISITORS:
 		if other.name == champion and other != pet:
 			screen.winner = other
+	if visitor and visitor != pet:
+		screen.winner = visitor
 	screen.finished.connect(func() -> void:
 		Ladder.remember("met", pet.name)
-		_welcome(then))
+		_welcome(then, visitor))
 	_show(screen)
 	Sound.play_music(Location.MUSIC[Location.home(pet)])
 
@@ -370,7 +387,7 @@ func _warm_up(pet: PetData) -> void:
 func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 	var pair: Array[PetData] = []
 	for id in names:
-		for pet in PETS + HIDDEN:
+		for pet in PETS + HIDDEN + VISITORS:
 			if pet.name == id:
 				pair.append(pet)
 	if pair.size() < 2:
@@ -384,6 +401,7 @@ func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 	screen.lockstep = Lockstep.new(_link.side, delay)
 	screen.lockstep_seed = seed_value
 	screen.looks = _link.looks
+	screen.frames = _link.frames.duplicate()
 	if _screen is FightScreen and (_screen as FightScreen).lockstep == null:
 		Sound.play(preload("res://sounds/bell.wav"), 1.2)
 		screen.note = tr("Rival found: %s!") % _link.their_name
@@ -435,11 +453,12 @@ func _pick_on_top(screen: Node, current: String, go_text: String, then: Callable
 	picker.mode = PetSelect.Mode.ONLINE
 	picker.go_text = go_text
 	picker.pets = PETS
-	picker.hidden = HIDDEN
+	picker.hidden = HIDDEN + VISITORS
 	picker.boss = BANDIT
 	picker.layer = 5
-	for i in PETS.size() + HIDDEN.size():
-		if (PETS + HIDDEN)[i].name == current:
+	var everyone := PETS + HIDDEN + VISITORS
+	for i in everyone.size():
+		if everyone[i].name == current:
 			PetSelect.chosen[0] = i
 	picker.back_wanted.connect(picker.queue_free)
 	picker.dress_wanted.connect(func(pet: PetData) -> void:
@@ -482,7 +501,7 @@ func _enter_online_cup(code := "", is_new := false) -> void:
 	var mine := CupLink.open_cup_of_mine()
 	var pet: PetData = _playable()[0]
 	for other in _playable():
-		if other.name == mine.get("pet") or not mine and PetSelect.chosen[0] >= 0 and other == (PETS + HIDDEN)[PetSelect.chosen[0]]:
+		if other.name == mine.get("pet") or not mine and PetSelect.chosen[0] >= 0 and other == (PETS + HIDDEN + VISITORS)[PetSelect.chosen[0]]:
 			pet = other
 	_cup.pet = pet.name
 	_cup.look = Wardrobe.look_of(pet.name)
@@ -501,7 +520,7 @@ func _show_online_cup() -> void:
 	var screen := CupScreen.new()
 	screen.link = _cup
 	screen.pets = _playable()
-	screen.all_pets = PETS + HIDDEN
+	screen.all_pets = PETS + HIDDEN + VISITORS
 	screen.leave_wanted.connect(show_start)
 	screen.my_fight_wanted.connect(_start_cup_fight)
 	screen.pet_wanted.connect(func() -> void:
@@ -529,7 +548,7 @@ func _start_cup_fight(fight: Dictionary) -> void:
 		return
 	var pet: PetData
 	var rival: PetData
-	for other in PETS + HIDDEN:
+	for other in PETS + HIDDEN + VISITORS:
 		pet = other if other.name == _cup.pet else pet
 		rival = other if other.name == fight.rival.pet else rival
 	if rival == null:
@@ -576,7 +595,7 @@ func _hang_up() -> void:
 
 ## Goes on with this pet's climb, or starts one.
 func _climb(pet: PetData, cup: Ladder.Cup, difficulty: int) -> void:
-	var ladder := Ladder.new(pet, PETS, BANDIT, cup, HIDDEN)
+	var ladder := Ladder.new(pet, PETS, BANDIT, cup, HIDDEN + VISITORS)
 	ladder.load_progress()
 	ladder.difficulty = difficulty
 	if ladder.step == 0 and _tell_story(ladder, "story_start", tr("%s's story"), "Climb!", _show_ladder.bind(ladder)):
@@ -603,8 +622,8 @@ func _tell_story(ladder: Ladder, part: String, title: String, last_button: Strin
 
 
 func _show_ladder(ladder: Ladder, just_won := false) -> void:
-	if ladder.is_finished() and _newcomers():
-		_welcome(_show_ladder.bind(ladder))
+	if (ladder.is_finished() or ladder.cup == Ladder.Cup.HOLIDAY) and _newcomers():
+		_welcome(_show_ladder.bind(ladder, just_won), ladder.pet)
 		return
 	if ladder.is_final() and _tell_story(ladder, "story_middle", tr("%s, one fight to go"), "To the last one!", _show_ladder.bind(ladder, just_won)):
 		return
@@ -639,8 +658,10 @@ func _start_ladder_fight(ladder: Ladder, is_rematch := false) -> void:
 	screen.computer_level = ladder.level()
 	screen.ladder_fight = ladder.step + 1
 	screen.is_ladder_final = ladder.is_final()
-	screen.match_won.connect(func(winner: int) -> void: ladder.record(winner == 0))
-	_reward(screen)
+	screen.match_won.connect(func(winner: int) -> void:
+		if winner != 0:
+			ladder.record(false))
+	_reward(screen, 0, ladder.record.bind(true))
 	screen.menu_wanted.connect(show_start)
 	screen.rematch_wanted.connect(_start_ladder_fight.bind(ladder, true))
 	screen.climb_wanted.connect(_show_ladder.bind(ladder, true))
@@ -662,7 +683,7 @@ func _reveal(ladder: Ladder) -> void:
 
 
 func _playable() -> Array[PetData]:
-	return PETS + HIDDEN.filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
+	return PETS + (HIDDEN + VISITORS).filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
 
 
 ## Any pet but this one.
@@ -681,6 +702,9 @@ func _start(left: PetData, right: PetData, level: int, place: int, is_rematch :=
 	screen.looks = [Wardrobe.look_of(left.name), Wardrobe.look_of(right.name) if level < 0 else Vector2i.ZERO]
 	if level >= 0:
 		_reward(screen)
+	else:
+		screen.frames = [Wardrobe.frames(), Wardrobe.frames()]
+		screen.match_won.connect(func(_winner: int) -> void: Season.played())
 	screen.menu_wanted.connect(show_start)
 	screen.rematch_wanted.connect(_start.bind(left, right, level, place, true))
 	_show(screen)
@@ -725,7 +749,7 @@ func _start_rush(rush: Rush) -> void:
 
 func _show_daily() -> void:
 	var screen := DailyScreen.new()
-	screen.daily = Daily.new(PETS, Daily.today())
+	screen.daily = Daily.new(PETS, Daily.today(), VISITORS if Season.is_on() else [] as Array[PetData])
 	screen.back_wanted.connect(show_start)
 	screen.fight_wanted.connect(_start_daily.bind(screen.daily))
 	_show(screen)
@@ -741,7 +765,7 @@ func _start_daily(daily: Daily) -> void:
 	screen.twist = daily.twist
 	screen.computer_level = daily.level
 	screen.has_introductions = false
-	screen.opening = Twist.TITLES[daily.twist]
+	screen.opening = daily.title if daily.note else Twist.TITLES[daily.twist]
 	screen.next_button = "Go on"
 	screen.end_titles = ["Challenge won!", tr("%s wins this one.") % daily.rival.name]
 	_reward(screen, 0, Daily.win)

@@ -21,12 +21,17 @@ enum Specialty {
 	HOT_HEAD, ## Hits 25% harder with less than a third of its life left.
 	BIG_BONES, ## Tosses hurt, but never stun.
 	REBORN, ## Once a match, the first knockout doesn't count.
+	MIGHTY_SNEEZE, ## The first special blows everything out of the air.
+	BLACK_ICE, ## A Heavy leaves something on the ground: see `leftover`.
+	SWEET_TOOTH, ## Specials that land give some life back.
+	NAUGHTY_LIST, ## Every third special hits half as hard again.
+	COUNTDOWN, ## Every ten seconds, one hit does far more damage.
 }
 
 ## The power that shows in this pet's attacks. It changes looks, not damage.
 enum Element {
 	NONE, LIGHTNING, FIRE, STEEL, WIND, STONE, SOUND, SUNLIGHT, JUNGLE, SHADOW, SAND, WATER, POISON, RAINBOW, AMBER,
-	GOLD,
+	GOLD, ICE, SUGAR, COAL, SPARKS,
 }
 
 ## How a pet comes into the yard before the first round.
@@ -54,6 +59,8 @@ enum Entrance { WALK, DASH, ROLL, HOP, FLY, DROP }
 @export var special_1: MoveData
 @export var special_2: MoveData
 @export var big_move: MoveData
+## What a Heavy leaves behind, for pets with black ice.
+@export var leftover: MoveData
 
 @export_group("Looks and sounds")
 @export var color := Color.WHITE

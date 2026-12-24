@@ -159,7 +159,7 @@ static func rounded(value: float) -> float:
 func digest() -> int:
 	var facts := [phase, _phase_frames, frames_left, freeze, wins, round_number, tosses.size(), traps.size(), _until_surprise]
 	for pet in pets:
-		facts.append_array([pet.x, pet.y, pet.life, pet.meter, pet.state, pet.frames, pet.tosses_left, pet.facing])
+		facts.append_array([pet.x, pet.y, pet.life, pet.meter, pet.state, pet.frames, pet.tosses_left, pet.facing, pet.fuse])
 	for toss in tosses:
 		facts.append_array([toss.x, toss.y])
 	return hash(facts) & 0xffffffff
@@ -390,6 +390,16 @@ func add_trap(owner: Fighter, move: MoveData, at: float) -> void:
 	traps.append(trap)
 
 
+## Blows away whatever flies towards `who` from in front.
+func clear_air(who: Fighter, reach: float) -> void:
+	for toss in tosses:
+		var ahead := (toss.x - who.x) * who.facing
+		if toss.owner != who and ahead > -Fighter.BODY and ahead < reach:
+			toss.spent = true
+			toss_landed.emit(toss)
+	tosses = tosses.filter(func(toss: Toss) -> bool: return not toss.spent)
+
+
 func _step_traps() -> void:
 	for trap in traps:
 		trap.age += 1
@@ -455,6 +465,7 @@ func _apply_hits() -> void:
 	for hit in _hits:
 		var target: Fighter = hit.target
 		var move: MoveData = hit.move
+		var was_lit: bool = hit.attacker.is_lit()
 		var result := target.take_hit(hit.attacker, move, hit.direction)
 		if result == "":
 			continue
@@ -467,6 +478,8 @@ func _apply_hits() -> void:
 		else:
 			freeze = maxi(freeze, clampi(roundi(move.damage * 0.6), 4, 12))
 		happened.emit(result, target, move)
+		if was_lit and not hit.attacker.is_lit():
+			happened.emit("boom", target, move)
 	_hits.clear()
 
 

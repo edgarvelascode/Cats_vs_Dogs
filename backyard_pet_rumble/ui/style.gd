@@ -52,6 +52,8 @@ static func button(text: String, fill := SUN, size := 32) -> Button:
 	focus.border_color = Color.WHITE
 	focus.set_expand_margin_all(4)
 	result.add_theme_stylebox_override("focus", focus)
+	if Season.is_on():
+		result.add_child(Festive.trim_for(text.length()))
 	return result
 
 

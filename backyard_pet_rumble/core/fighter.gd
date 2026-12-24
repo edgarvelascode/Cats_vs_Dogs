@@ -57,6 +57,15 @@ const POISON_RATE := 1.0
 const POISON_FRAMES := 180
 ## Share of the damage a tucked-in pet still takes.
 const TUCKED_DAMAGE := 0.4
+## How far a mighty sneeze clears the air.
+const SNEEZE_REACH := 70.0
+const ICE_AT := 14.0
+## Share of a special's damage that comes back as life.
+const SWEET_SHARE := 0.25
+const NAUGHTY_COUNT := 3
+const NAUGHTY_BONUS := 1.5
+const FUSE_FRAMES := 600
+const FUSE_BONUS := 1.8
 
 var pet: PetData
 var x := 0.0
@@ -86,6 +95,10 @@ var unhurt_frames := 0
 var throws := 0
 ## Frames left in which nothing can hurt a pet that just came back.
 var safe_frames := 0
+## Specials used so far in this round.
+var specials := 0
+## Frames until the next hit goes off with a bang.
+var fuse := FUSE_FRAMES
 
 ## Quicks in a row so far.
 var quicks := 0
@@ -150,6 +163,8 @@ func start_round(at: float, direction: int) -> void:
 	quicks = 0
 	_tail_attached = true
 	safe_frames = 0
+	specials = 0
+	fuse = FUSE_FRAMES
 	# The meter carries over between rounds. Specials start half a second away.
 	recharge = { pet.special_1: 30, pet.special_2: 30 }
 
@@ -174,6 +189,16 @@ func is_stalking() -> bool:
 
 func is_fuming() -> bool:
 	return pet.specialty == PetData.Specialty.HOT_HEAD and life > 0.0 and life < pet.life / 3.0
+
+
+## Whether the special in use is the one that hits harder.
+func is_naughty() -> bool:
+	return pet.specialty == PetData.Specialty.NAUGHTY_LIST and specials > 0 and specials % NAUGHTY_COUNT == 0
+
+
+## Done counting down. The next hit that isn't blocked goes off.
+func is_lit() -> bool:
+	return pet.specialty == PetData.Specialty.COUNTDOWN and fuse <= 0
 
 
 ## Whether a knockout would only make this pet angry.
@@ -399,6 +424,7 @@ func _feel_effects() -> void:
 	tucked_frames = maxi(0, tucked_frames - 1)
 	unhurt_frames += 1
 	safe_frames = maxi(0, safe_frames - 1)
+	fuse = maxi(0, fuse - 1)
 	if state == State.KNOCKED_OUT:
 		return
 	if poison_frames > 0:
@@ -462,6 +488,8 @@ func _start(chosen: MoveData, fight: Fight) -> void:
 	else:
 		quicks = quicks + 1 if _quick_age <= QUICK_GAP else 1
 		_quick_age = 0
+	if move in [pet.special_1, pet.special_2]:
+		specials += 1
 	state = State.WINDUP
 	frames = move.windup
 	if move.recharge > 0.0:
@@ -471,6 +499,10 @@ func _start(chosen: MoveData, fight: Fight) -> void:
 
 func _release(foe: Fighter, fight: Fight) -> void:
 	fight.report("attack", self)
+	if pet.specialty == PetData.Specialty.MIGHTY_SNEEZE and move == pet.special_1:
+		fight.clear_air(self, SNEEZE_REACH)
+	if pet.specialty == PetData.Specialty.BLACK_ICE and move == pet.heavy:
+		fight.add_trap(self, pet.leftover, x + facing * ICE_AT)
 	match move.kind:
 		MoveData.Kind.STRIKE:
 			if gap_to(foe) <= move.reach and absf(foe.y - y) < CLEAR_HEIGHT and _is_ahead(foe):
@@ -594,6 +626,9 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 		damage *= STALK_BONUS
 	if attacker.is_fuming():
 		damage *= HOT_HEAD_BONUS
+	var is_special := hit in [attacker.pet.special_1, attacker.pet.special_2]
+	if is_special and attacker.is_naughty():
+		damage *= NAUGHTY_BONUS
 	attacker.frames_since_hit = 0
 	unhurt_frames = 0
 	var is_heavy := hit == attacker.pet.heavy
@@ -619,6 +654,12 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	elif result == "guard_broken" and pet.specialty == PetData.Specialty.HARD_SHELL:
 		damage *= 0.5
 
+	if result != "blocked":
+		if attacker.is_lit():
+			damage *= FUSE_BONUS
+			attacker.fuse = FUSE_FRAMES
+		if is_special and attacker.pet.specialty == PetData.Specialty.SWEET_TOOTH:
+			attacker.life = minf(attacker.pet.life, attacker.life + damage * SWEET_SHARE)
 	life = maxf(0.0, life - damage)
 	meter = minf(FULL_METER, meter + damage * meter_gain)
 	if hit != attacker.pet.big_move:
@@ -638,7 +679,7 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	if hit.lock > 0.0:
 		for special in recharge:
 			recharge[special] = maxi(recharge[special], roundi(hit.lock * 60.0))
-	if attacker.pet.specialty == PetData.Specialty.LINGERING_STINK and hit in [attacker.pet.special_1, attacker.pet.special_2]:
+	if attacker.pet.specialty == PetData.Specialty.LINGERING_STINK and is_special:
 		poison_frames = POISON_FRAMES
 	if tucked_frames == 0 and not _shrugs_off(attacker, hit):
 		state = State.STUNNED

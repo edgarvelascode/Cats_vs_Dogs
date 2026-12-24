@@ -30,6 +30,8 @@ const PIXELS := 2.0
 const ROWS := 18
 
 var open := false
+## Draws a sleeve over the limb. Empty when nothing is worn.
+var sleeve: Node2D
 var hand_size := 1.0
 
 var _from := Vector2.ZERO
@@ -48,6 +50,8 @@ func reach_for(from: Vector2, to: Vector2, hand_angle: float) -> void:
 	_knee = from + line.normalized().rotated(-corner * bend) * half
 	_hand_angle = hand_angle
 	queue_redraw()
+	if sleeve:
+		sleeve.queue_redraw()
 
 
 func hand_place() -> Vector2:
@@ -55,7 +59,7 @@ func hand_place() -> Vector2:
 
 
 func _draw() -> void:
-	_draw_limb()
+	_draw_limb(get_canvas_item())
 	if hand == null:
 		return
 	var striking := open and open_hand != null
@@ -63,8 +67,21 @@ func _draw() -> void:
 	draw_texture(open_hand if striking else hand, -(open_hand_middle if striking else hand_middle), tint)
 
 
+## Puts on a sleeve or a trouser leg, or takes it off.
+func dress(cloth: ShaderMaterial) -> void:
+	if sleeve:
+		sleeve.queue_free()
+		sleeve = null
+	if cloth == null:
+		return
+	sleeve = Node2D.new()
+	sleeve.material = cloth
+	add_child(sleeve)
+	sleeve.draw.connect(func() -> void: _draw_limb(sleeve.get_canvas_item()))
+
+
 ## Lays the picture on a strip of triangles that follows the bent limb.
-func _draw_limb() -> void:
+func _draw_limb(on: RID) -> void:
 	var points := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
@@ -93,7 +110,7 @@ func _draw_limb() -> void:
 			var i := row * 2
 			indices.append_array([i - 2, i - 1, i, i - 1, i + 1, i])
 	RenderingServer.canvas_item_add_triangle_array(
-		get_canvas_item(), indices, points, colors, uvs, PackedInt32Array(), PackedFloat32Array(), limb.get_rid())
+		on, indices, points, colors, uvs, PackedInt32Array(), PackedFloat32Array(), limb.get_rid())
 
 
 ## The middle of the limb, from joint (0) to hand (1). It is pulled towards

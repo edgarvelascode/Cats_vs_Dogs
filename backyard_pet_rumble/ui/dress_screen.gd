@@ -1,23 +1,25 @@
 class_name DressScreen
 extends CanvasLayer
-## The wardrobe: a color and something to wear for one pet.
+## The wardrobe: a color, a suit and a hat for one pet, and the player's frames.
 
 signal back_wanted
 
-const TILE := Vector2(118, 112)
+const TILE := Vector2(98, 90)
 
 var pet: PetData
 
 var _look: Vector2i
 var _rig: PetRig
 var _actor: Fighter
-var _colors: Array[Button] = []
-var _items: Array[Button] = []
+var _frames: Vector2i
+## Tile -> whether it is the chosen one, as something to call.
+var _tiles := {}
 var _hint: Label
 
 
 func _ready() -> void:
 	_look = Wardrobe.look_of(pet.name)
+	_frames = Wardrobe.frames()
 	add_child(Style.backdrop(Location.texture(Location.home(pet)), Color(0.8, 0.8, 0.88)))
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -36,46 +38,96 @@ func _ready() -> void:
 	page.add_child(title)
 
 	var column := VBoxContainer.new()
-	column.position = Vector2(494, 100)
-	column.add_theme_constant_override("separation", 10)
+	column.position = Vector2(494, 84)
+	column.add_theme_constant_override("separation", 7)
 	page.add_child(column)
 	column.add_child(_make_heading("Color"))
-	var colors := HBoxContainer.new()
-	colors.add_theme_constant_override("separation", 10)
-	column.add_child(colors)
+	var colors := _make_row(column)
 	for i in Wardrobe.COLORS.size():
 		var tile := _make_tile(Wardrobe.COLORS[i][0], Wardrobe.is_color_open(pet.name, i), Wardrobe.color_goal(pet.name, i))
 		var face := tile.get_node("Picture") as TextureRect
 		face.texture = pet.portrait
 		face.material = Wardrobe.coat(i)
-		tile.pressed.connect(_choose.bind(i, -1))
+		tile.pressed.connect(_choose.bind(tile, func() -> void: _look.x = Wardrobe.outfit(i, Wardrobe.suit_of(_look))))
 		colors.add_child(tile)
-		_colors.append(tile)
+		_tiles[tile] = func() -> bool: return Wardrobe.color_of(_look) == i
 	column.add_child(_make_heading("To wear"))
-	var items := GridContainer.new()
-	items.columns = 5
-	items.add_theme_constant_override("h_separation", 10)
-	items.add_theme_constant_override("v_separation", 10)
-	column.add_child(items)
+	var items := _make_row(column)
 	for i in Wardrobe.ITEMS.size():
-		var tile := _make_tile(Wardrobe.ITEMS[i][0], Wardrobe.is_item_open(i), Wardrobe.item_goal(i))
-		if i:
+		var tile := _add_thing(items, Wardrobe.ITEMS[i], func() -> void: _look.y = i, func() -> bool: return _look.y == i)
+		if i and tile:
 			(tile.get_node("Picture") as TextureRect).texture = load("res://art/wear/%s.png" % Wardrobe.ITEMS[i][1])
-		tile.pressed.connect(_choose.bind(-1, i))
-		items.add_child(tile)
-		_items.append(tile)
+	_add_season_row(column)
+
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 14)
+	column.add_child(foot)
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
-	strip.custom_minimum_size = Vector2(700, 0)
-	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 24)
+	strip.custom_minimum_size = Vector2(590, 0)
+	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 21)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	strip.add_child(_hint)
-	column.add_child(strip)
-	var done := Style.button("Done", Style.HEAVY, 32)
+	foot.add_child(strip)
+	var done := Style.button("Done", Style.HEAVY, 30)
 	done.pressed.connect(go_back)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(done)
+	foot.add_child(done)
 	_refresh()
 	done.grab_focus.call_deferred()
+
+
+## Suits, and frames for the name and the life bar. The row only appears for
+## players who have some of them, or can still get them.
+func _add_season_row(column: VBoxContainer) -> void:
+	var shown := func(list: Array[Array]) -> Array:
+		return range(1, list.size()).filter(func(i: int) -> bool: return Wardrobe.is_on_offer(list[i]))
+	var lists: Array[Array] = [Wardrobe.SUITS, Wardrobe.NAME_FRAMES, Wardrobe.BAR_FRAMES]
+	if lists.all(func(list: Array) -> bool: return shown.call(list).is_empty()):
+		return
+	column.add_child(_make_heading("Suits and frames"))
+	var row := _make_row(column)
+	for i in Wardrobe.SUITS.size():
+		var tile := _add_thing(row, Wardrobe.SUITS[i], func() -> void: _look.x = Wardrobe.outfit(Wardrobe.color_of(_look), i),
+			func() -> bool: return Wardrobe.suit_of(_look) == i)
+		if i and tile:
+			(tile.get_node("Picture") as TextureRect).texture = load("res://art/suits/%s.png" % Wardrobe.SUITS[i][1])
+	# Tapping a frame again takes it off.
+	for i: int in shown.call(Wardrobe.NAME_FRAMES):
+		var tile := _add_thing(row, Wardrobe.NAME_FRAMES[i], func() -> void: _frames.x = 0 if _frames.x == i else i, func() -> bool: return _frames.x == i)
+		_draw_on(tile, func(on: Control) -> void: Frames.draw_name(on, Rect2(on.size.x / 2.0 - 27, on.size.y / 2.0 - 8, 54, 18), i))
+	for i: int in shown.call(Wardrobe.BAR_FRAMES):
+		var tile := _add_thing(row, Wardrobe.BAR_FRAMES[i], func() -> void: _frames.y = 0 if _frames.y == i else i, func() -> bool: return _frames.y == i)
+		_draw_on(tile, func(on: Control) -> void:
+			var well := Rect2(on.size.x / 2.0 - 27, on.size.y / 2.0 - 6, 54, 14)
+			Frames.draw_bar(on, well, i, true)
+			on.draw_rect(well, Hud.WELL)
+			Frames.draw_bar_lights(on, well, i, 0.0, true))
+
+
+func _draw_on(tile: Button, how: Callable) -> void:
+	var picture := tile.get_node("Picture") as TextureRect
+	picture.draw.connect(how.bind(picture))
+
+
+func _make_row(column: VBoxContainer) -> GridContainer:
+	var row := GridContainer.new()
+	row.columns = 7
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 8)
+	column.add_child(row)
+	return row
+
+
+## Adds a tile for one row of a list in Wardrobe, unless its season is over.
+func _add_thing(to: Control, what: Array, put_on: Callable, is_on: Callable) -> Button:
+	if not Wardrobe.is_on_offer(what):
+		return null
+	var tile := _make_tile(what[0], Wardrobe.is_open(what), Wardrobe.goal(what))
+	tile.pressed.connect(_choose.bind(tile, put_on))
+	to.add_child(tile)
+	_tiles[tile] = is_on
+	return tile
 
 
 func _process(delta: float) -> void:
@@ -90,18 +142,23 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func go_back() -> void:
 	Wardrobe.wear(pet.name, _look)
+	Wardrobe.hang(_frames)
 	back_wanted.emit()
 
 
 func _make_heading(text: String) -> Label:
-	var label := Style.label(text, 30, Style.PAPER, 12)
+	var label := Style.label(text, 24, Style.PAPER, 12)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return label
 
 
 func _make_tile(title: String, is_open: bool, goal: String) -> Button:
-	var tile := Style.card(TILE, 20)
-	(tile.get_node("Title") as Label).text = title
+	var tile := Style.card(TILE, 16)
+	var name_tag := tile.get_node("Title") as Label
+	name_tag.text = title
+	var width := name_tag.get_theme_default_font().get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	if width > TILE.x - 14.0:
+		name_tag.add_theme_font_size_override("font_size", int(16.0 * (TILE.x - 14.0) / width))
 	tile.set_meta("goal", "" if is_open else goal)
 	if not is_open:
 		(tile.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.55)
@@ -111,23 +168,17 @@ func _make_tile(title: String, is_open: bool, goal: String) -> Button:
 	return tile
 
 
-## Leave one of the two at -1 to keep it as it is.
-func _choose(color: int, item: int) -> void:
-	var tile := _colors[color] if color >= 0 else _items[item]
+## `put_on` changes the look, if this is something the player has.
+func _choose(tile: Button, put_on: Callable) -> void:
 	if tile.get_meta("goal"):
 		_hint.text = tile.get_meta("goal")
 		return
-	if color >= 0:
-		_look.x = color
-	else:
-		_look.y = item
+	put_on.call()
 	Sound.play(preload("res://sounds/smack.wav"), 1.3, -8.0)
 	_refresh()
 
 
 func _refresh() -> void:
 	Wardrobe.dress(_rig, pet.name, _look)
-	for i in _colors.size():
-		Style.mark(_colors[i], i == _look.x, Style.PAPER)
-	for i in _items.size():
-		Style.mark(_items[i], i == _look.y, Style.PAPER)
+	for tile: Button in _tiles:
+		Style.mark(tile, _tiles[tile].call(), Style.PAPER)

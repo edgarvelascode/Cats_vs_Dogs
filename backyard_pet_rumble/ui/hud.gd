@@ -16,6 +16,8 @@ var fight: Fight
 var mine := -1
 ## Who plays the left and the right pet, when that needs saying.
 var players: Array[String] = []
+## Each side's frames: for the name, then for the life bar. See Frames.
+var frames: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 
 ## The pale part of a life bar, which trails behind the real one.
 var _trail := [1.0, 1.0]
@@ -48,27 +50,38 @@ func _draw() -> void:
 func _draw_side(side: int) -> void:
 	var fighter := fight.pets[side]
 	var share := fighter.life / fighter.pet.life
-	_bar(side, 32, BAR, _trail[side], Color("ffd9a8"), true)
+	var well := Rect2(Vector2(EDGE if side == 0 else size.x - EDGE - BAR.x, 32), BAR)
+	Frames.draw_bar(self, well, frames[side].y, side == 0)
+	_bar(side, 32, BAR, _trail[side], Color("ffd9a8"), frames[side].y == 0)
 	_bar(side, 32, BAR, share, WELL if share > DANGER else LOW, false)
 	_mark_life(side, share)
 	var glow := fighter.has_big_move() and fmod(_clock, 0.5) < 0.25
 	_bar(side, 74, METER, fighter.meter / Fighter.FULL_METER, Color.WHITE if glow else Style.SUN, true)
 
 	var align := 0.0 if side == 0 else 1.0
-	_words(Vector2(_at(side, 0), 124), fighter.pet.name + (" (%s)" % players[side] if players else tr(" (you)") if side == mine else ""), 30, Style.SUN if side == mine else Color.WHITE, align, 10)
+	var who := fighter.pet.name + (" (%s)" % players[side] if players else tr(" (you)") if side == mine else "")
+	var inset := 0.0
+	if frames[side].x:
+		inset = 14.0
+		var width := get_theme_default_font().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
+		Frames.draw_name(self, Rect2(_at(side, 8) - (0.0 if side == 0 else width + 14.0), 104, width + 14.0, 28), frames[side].x)
+	_words(Vector2(_at(side, inset), 126 if inset else 124), who, 27 if inset else 30, Style.SUN if side == mine else Color.WHITE, align, 10)
 	if fighter.has_big_move():
 		_words(Vector2(_at(side, METER.x + 12), 92), tr("BIG MOVE!"), 24, Style.SUN, align, 8)
 	else:
-		_words(Vector2(_at(side, METER.x + 12), 92), _status(fighter), 24, Color.WHITE, align, 8)
+		var status := _status(fighter)
+		_words(Vector2(_at(side, METER.x + 12), 92), status, 24 if status.length() < 10 else 20, Color.WHITE, align, 8)
 
 	for i in fight.rounds_to_win:
 		var at := Vector2(_at(side, BAR.x - 14 - i * 34), 86)
 		draw_circle(at, 13, Style.INK)
 		draw_circle(at, 9, Style.SUN if fight.wins[side] > i else Color("8d8794"))
 
+	Frames.draw_bar_lights(self, well, frames[side].y, _clock, side == 0)
 	var specials := [fighter.pet.special_1, fighter.pet.special_2]
+	var row := 166.0 if frames[side].x else 152.0
 	for i in 2:
-		var at := Vector2(_at(side, 18 + i * 44), 152)
+		var at := Vector2(_at(side, 18 + i * 44), row)
 		var ready := fighter.recharge_share(specials[i])
 		if ready >= 1.0 and not fighter.can_use(specials[i], fight.pets[1 - side]):
 			ready = 0.0 # Nothing to copy, or no seeds to spit.
@@ -80,7 +93,7 @@ func _draw_side(side: int) -> void:
 	var toss: Texture2D = fighter.pet.toss.texture
 	for i in Fighter.MAX_TOSSES:
 		var tint := Color.WHITE if i < fighter.tosses_left else Color(0.1, 0.08, 0.12, 0.45)
-		draw_set_transform(Vector2(_at(side, 118 + i * 46), 152), -0.5, Vector2.ONE * 0.19)
+		draw_set_transform(Vector2(_at(side, 118 + i * 46), row), -0.5, Vector2.ONE * 0.19)
 		draw_texture(toss, -toss.get_size() / 2.0, tint)
 	draw_set_transform(Vector2.ZERO)
 
@@ -118,6 +131,12 @@ func _status(fighter: Fighter) -> String:
 		return tr("Healing")
 	if fighter.pet.specialty == PetData.Specialty.CHEEK_STASH:
 		return tr("Seeds %d") % fighter.stash
+	if fighter.is_lit():
+		return tr("BOOM next!")
+	if fighter.pet.specialty == PetData.Specialty.COUNTDOWN:
+		return tr("Boom in %d") % ceili(fighter.fuse / 60.0)
+	if fighter.pet.specialty == PetData.Specialty.NAUGHTY_LIST:
+		return tr("Naughty %d/3") % ((fighter.specials + 2) % 3 + 1 if fighter.specials else 0)
 	return ""
 
 

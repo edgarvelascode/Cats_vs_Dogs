@@ -13,6 +13,11 @@ the golden phoenix, who is unlocked by winning. Until then the game shows nothin
 a hidden pet. Each one steps out of the dark in a scene at its own home before the fight,
 and has a talk about joining after it (`ui/unlock_screen.gd`).
 
+From December 1 to January 6 there is a third tournament, 'Tis the Season to Be Brawly. It has
+five holiday visitors: Crumbs, Sniffles, Flurry, Saint Nip and Fizz. Each one that is beaten can
+be played until the season is over. The menus are decorated for Christmas, and for New Year's from
+December 26. The hats, suits and frames that players earn meanwhile stay with them.
+
 Whoever wins a Backyard Cup may try the Boss Rush: five tough rivals, one round each, on
 one life bar. The daily challenge is two pets and one odd rule, the same for everybody on
 that date. Wins open colors and things to wear. They change nothing but looks.
@@ -53,6 +58,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 - `fight/` shows a fight: movement, effects and sound, plus the introductions, entrances, finishers and practice lessons.
   `location.gd` lists the places to fight in: a home for every pet (`art/homes/`), where its ladder fight takes place, and four shared ones.
 - `core/finisher_data.gd` lists the kinds of finishers, three for each pet, and `fight/finisher_show.gd` plays them. `core/scenes.gd` knows which scenes and finishers the player has seen, for the Scenes page.
+- `core/season.gd` knows the dates and counts what the player did in each season. `KEEP_PETS_AFTERWARDS` lets the visitors stay. For a new year, add rows with that year to the lists in `ui/wardrobe.gd`. `ui/festive.gd` draws the decorations and `ui/frames.gd` the frames. Start the game with `-- date=2026-12-31` to try out a day.
 - `ui/` has the start screen, picking pets (`pet_select.gd`) and maps (`place_select.gd`), the tournament ladder, the friends cup, settings, life bars and touch buttons.
   `sound.gd` plays all music and sounds, shakes the phone and remembers the settings.
   `wardrobe.gd` lists the colors and things to wear (`art/wear/`), what opens them and where they go on each head. `dress_screen.gd` is where they are picked.

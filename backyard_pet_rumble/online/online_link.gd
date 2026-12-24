@@ -59,6 +59,8 @@ var pet := ""
 var look := Vector2i.ZERO
 ## The looks of the left and the right pet, once both are known.
 var looks: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+## Their frames, for the name and the life bar.
+var frames: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 ## What the other player goes by, and what tells them from others of that name.
 var their_name := ""
 var their_id := ""
@@ -87,6 +89,7 @@ var _ping_sent := 0.0
 var _wants_again := [false, false]
 var _is_playing := false
 var _their_look := Vector2i.ZERO
+var _their_frames := Vector2i.ZERO
 var _they_like_surprises := false
 ## Opens this player's place in the room again.
 var _key := ""
@@ -330,7 +333,7 @@ func _read(text: String) -> void:
 			_forget_room()
 			side = 0 if said.get("side") == 0 else 1
 			_key = str(said.get("key", ""))
-			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "yard": Sound.surprises, "name": Rivals.my_name(), "id": Rivals.my_id() })
+			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "frames": [Wardrobe.frames().x, Wardrobe.frames().y], "yard": Sound.surprises, "name": Rivals.my_name(), "id": Rivals.my_id() })
 		"away":
 			trouble = "Your rival's connection broke. Waiting..."
 			if not _is_playing:
@@ -385,6 +388,10 @@ func _meet(said: Dictionary) -> void:
 	var worn: Variant = said.get("look")
 	if worn is Array and worn.size() == 2:
 		_their_look = Wardrobe.checked(Vector2i(int(worn[0]), int(worn[1])))
+	# Older versions of the game don't send any.
+	var framed: Variant = said.get("frames")
+	if framed is Array and framed.size() == 2:
+		_their_frames = Wardrobe.checked_frames(Vector2i(int(framed[0]), int(framed[1])))
 
 
 ## The server hung up, for one of its reasons or for none at all.
@@ -466,10 +473,12 @@ func _start(seed_value: int, delay: int) -> void:
 	_wants_again = [false, false]
 	var names: Array[String] = [pet, _their_pet]
 	looks = [look, _their_look]
+	frames = [Wardrobe.frames(), _their_frames]
 	surprises = Sound.surprises and _they_like_surprises
 	if side == 1:
 		names.reverse()
 		looks.reverse()
+		frames.reverse()
 	match_ready.emit(names, seed_value, delay)
 
 

@@ -5,7 +5,7 @@ extends Node2D
 
 signal finished
 
-enum Scene { BREAKFAST, THIEF, QUARREL, CUP, REMATCH, UPROAR, FINALE }
+enum Scene { BREAKFAST, THIEF, QUARREL, CUP, REMATCH, UPROAR, FINALE, VISITORS, PARTY }
 
 const GROUND := 610.0
 const LETTERS_PER_SECOND := 34.0
@@ -33,6 +33,12 @@ const STORIES: Array[Array] = [
 		[Scene.REMATCH, "It did not. Everybody who lost wanted another go, and they wanted it loudly."],
 		[Scene.UPROAR, "So this time, everybody fights everybody. Twelve fights, and no naps in between."],
 		[Scene.FINALE, "Win them all, and nobody on this street will ever argue with you again. Probably."],
+	],
+	[
+		[Scene.BREAKFAST, "It was the most wonderful time of the year. The bowls were full, and nobody had bitten anybody in days."],
+		[Scene.VISITORS, "Then the visitors came. One had a cold. One was a cookie. None of them had been invited."],
+		[Scene.QUARREL, "They ate the snacks. They slept on the good cushions. They sang."],
+		[Scene.PARTY, "So there is one more cup this year. Beat the visitors, and they behave, stay for the holidays and fight on your side."],
 	],
 ]
 
@@ -88,7 +94,7 @@ func _ready() -> void:
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_words.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	overlay.add_child(_words)
-	_title = Style.label(Ladder.NAMES[cup], 116, Style.SUN, 38)
+	_title = Style.label(Ladder.NAMES[cup], 78 if cup == Ladder.Cup.HOLIDAY else 116, Style.SUN, 38 if cup != Ladder.Cup.HOLIDAY else 28)
 	# Over the feet, so that every face can be seen.
 	_title.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_title.offset_top = -332
@@ -213,11 +219,22 @@ func _show_scene(index: int) -> void:
 			_watchers = _add_watchers(Location.NIGHT, pets.slice(2))
 			for i in 2:
 				_add_pet(i, 0.0, 1 - i * 2, 0.98)
+		Scene.VISITORS:
+			_world.add_child(Location.picture(Location.SNIFFLES))
+			for i in 5:
+				_add_visitor(i, 160.0 + i * 240.0, 1 if i < 3 else -1, 0.76)
+			Sound.cry(_actors[1].pet, false, 0.8)
+		Scene.PARTY:
+			var is_party := Season.look() == Season.Look.NEW_YEAR
+			_world.add_child(Location.picture(Location.FIZZ if is_party else Location.NIP))
+			_watchers = _add_watchers(Location.FIZZ if is_party else Location.NIP, pets.slice(1, 8))
+			_add_pet(0, 0.0, 1, 0.98)
+			_add_visitor(4 if is_party else 3, 0.0, -1, 0.98)
 	_effects = Effects.new()
 	_world.add_child(_effects)
 	_title.visible = false
 	_go.visible = false
-	if _scene == Scene.FINALE:
+	if _scene in [Scene.FINALE, Scene.PARTY]:
 		_slam_title()
 	_act(0.0)
 
@@ -241,7 +258,15 @@ func _add_watchers(place: int, who: Array[PetData]) -> Watchers:
 
 ## -1 is whoever came over the fence.
 func _add_pet(which: int, x: float, facing: int, size: float) -> void:
-	var pet: PetData = preload("res://pets/bandit/bandit.tres") if which < 0 else pets[which]
+	_add_actor(preload("res://pets/bandit/bandit.tres") if which < 0 else pets[which], x, facing, size)
+
+
+func _add_visitor(which: int, x: float, facing: int, size: float) -> void:
+	var file: String = Location.FILES[Location.SNIFFLES + which]
+	_add_actor(load("res://pets/%s/%s.tres" % [file, file]), x, facing, size)
+
+
+func _add_actor(pet: PetData, x: float, facing: int, size: float) -> void:
 	var actor := Fighter.new(pet)
 	actor.facing = facing
 	_actors.append(actor)
@@ -298,7 +323,7 @@ func _process(delta: float) -> void:
 func _act(delta: float) -> void:
 	# A slow push towards the pets keeps every picture moving.
 	var near := minf(_age / 9.0, 1.0)
-	_camera.zoom = Vector2.ONE * (lerpf(1.06, 1.2, near) if _scene != Scene.FINALE else lerpf(1.12, 1.04, near))
+	_camera.zoom = Vector2.ONE * (lerpf(1.06, 1.2, near) if _scene not in [Scene.FINALE, Scene.PARTY] else lerpf(1.12, 1.04, near))
 	_camera.position = Vector2(640.0 + lerpf(-26.0, 26.0, near) * (1 if _index % 2 == 0 else -1), GROUND - 150.0)
 	match _scene:
 		Scene.BREAKFAST:
@@ -313,6 +338,8 @@ func _act(delta: float) -> void:
 			_quarrel(delta, 2)
 		Scene.REMATCH, Scene.UPROAR:
 			_quarrel(delta, 4)
+		Scene.VISITORS:
+			_quarrel(delta, 5)
 		Scene.CUP:
 			var fall := clampf(_age / 1.1, 0.0, 1.0)
 			_props[0].position.y = lerpf(-80.0, GROUND - 78.0, ease(fall, 0.35)) + sin(_clock * 2.0) * 8.0
@@ -321,7 +348,7 @@ func _act(delta: float) -> void:
 				_effects.add("star", _props[0].position + Vector2(randf_range(-110, 110), randf_range(-210, 10)), Style.SUN, 0.5, 0.5)
 			for actor in _actors:
 				actor.act_out(Fighter.State.WON if fall >= 1.0 and _age < 2.6 else Fighter.State.READY)
-		Scene.FINALE:
+		Scene.FINALE, Scene.PARTY:
 			var come := clampf(_age / 0.8, 0.0, 1.0)
 			for i in 2:
 				_rigs[i].position.x = 640.0 - _actors[i].facing * (190.0 + 620.0 * (1.0 - come))

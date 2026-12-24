@@ -1,0 +1,158 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/crumbs/crumbs_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/crumbs/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/crumbs_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/crumbs_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/crumbs_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/crumbs_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/crumbs_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/crumbs_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/crumbs/candy_cane.png" id="candy_cane_picture"]
+[ext_resource type="Texture2D" path="res://pets/crumbs/gumdrop.png" id="gumdrop_picture"]
+[ext_resource type="Texture2D" path="res://pets/crumbs/gumdrop_gold.png" id="gumdrop_gold_picture"]
+[ext_resource type="Texture2D" path="res://pets/crumbs/gumdrop_red.png" id="gumdrop_red_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/cookie_house.png" id="cookie_house_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/cocoa.png" id="cocoa_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Sugar Paw"
+motion = 2
+kind = 0
+damage = 4.4
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Stale Headbutt"
+motion = 1
+kind = 0
+damage = 10.6
+windup = 19
+recovery = 24
+reach = 13.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Candy Cane"
+motion = 5
+kind = 1
+damage = 2.9
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("candy_cane_picture")
+flight_speed = 1.55
+spin = 1.6
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Gumdrop Shower"
+motion = 4
+kind = 1
+damage = 3.9
+windup = 15
+recovery = 21
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("gumdrop_picture")
+flight_speed = 1.7
+recharge = 3.3
+shots = 3
+spread = 0.32
+size = 0.8
+spin = 1.0
+more_textures = Array[Texture2D]([ExtResource("gumdrop_red_picture"), ExtResource("gumdrop_gold_picture")])
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Cookie Roll"
+motion = 10
+kind = 2
+damage = 8.8
+windup = 12
+recovery = 22
+reach = 33.0
+stun = 26
+push = 12.0
+recharge = 4.4
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Crumble Rumble"
+motion = 8
+kind = 2
+damage = 23.5
+windup = 14
+recovery = 28
+reach = 42.0
+stun = 38
+push = 16.0
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Gingerbread Home"
+kind = 0
+prop = ExtResource("cookie_house_prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Dunked"
+kind = 1
+prop = ExtResource("cocoa_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Extra Crispy"
+kind = 21
+
+[resource]
+script = ExtResource("pet")
+name = "Crumbs"
+species = "Gingerbread Cat"
+about = "Sweet Tooth: every special that lands gives Crumbs some life back."
+specialty = 19
+life = 92.0
+speed = 29.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.86, 0.62, 0.4, 1)
+element = 17
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Tough Cookie"
+intro_lines = Array[String](["Who took a bite out of my ear? WHO?", "I'm not sweet. I'm mostly pepper.", "Milk? Did somebody say MILK? Where?"])
+rival_line = "You smell like my missing ear."
+win_line = "And that's how the cookie doesn't crumble."
+join_lines = Array[String](["You smell amazing.", "Stop sniffing me. That is how I lost the ear.", "Sorry. Would you like to stay? We promise not to eat you.", "Put that in writing. All of you. Then I'll stay for the holidays."])
+story_start = Array[String](["Crumbs was baked on a Monday, iced on a Tuesday, and bitten on a Wednesday.", "Whoever did it ran off with half an ear. They even left the plate.", "There are bite marks to compare now. Crumbs is going to look into every mouth in this yard. With a fist."])
+story_middle = Array[String](["Everybody's teeth have been checked. Nobody matches. Crumbs is starting to look at the people in the house.", "One more fight, and then the kitchen. Nobody gets a cookie this year."])
+ending = "It was the mailman. It is always the mailman. Crumbs kept the cup, filled it with icing and mended the ear. It came out as a much bigger ear. Nobody has said a word about it."
+entrance = 3
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

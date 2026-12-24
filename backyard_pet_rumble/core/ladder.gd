@@ -1,15 +1,16 @@
 class_name Ladder
 extends RefCounted
 ## One pet's climb through a tournament. There are two: the Backyard Cup, with
-## six fights, and the Grand Rumble, with twelve and a legend at the end. Progress is
+## six fights, and the Grand Rumble, with twelve and a legend at the end. Around
+## Christmas there is a third, against the holiday visitors. Progress is
 ## saved after every fight, separately for each pet and each tournament.
 
-enum Cup { BACKYARD, GRAND }
+enum Cup { BACKYARD, GRAND, HOLIDAY }
 enum Collar { NONE, SILVER, GOLD }
 
-const NAMES: Array[String] = ["Backyard Cup", "Grand Rumble"]
-const FIGHTS: Array[int] = [6, 12]
-const FILES: Array[String] = ["user://tournament.cfg", "user://grand_rumble.cfg"]
+const NAMES: Array[String] = ["Backyard Cup", "Grand Rumble", "'Tis the Season to Be Brawly"]
+const FIGHTS: Array[int] = [6, 12, 5]
+const FILES: Array[String] = ["user://tournament.cfg", "user://grand_rumble.cfg", "user://holiday_cup.cfg"]
 ## Added to the level of every fight when the player picks Normal or Hard. The
 ## first fight is always the easiest, and the last is one level up from there.
 const HARDER := 0.4
@@ -54,7 +55,7 @@ var _robbed := 0
 var _robbed_second := false
 
 
-## `legends` are the hidden pets. Without them, nobody is waiting at the end.
+## `legends` are the hidden pets and the holiday visitors. Without them, nobody is waiting at the end.
 func _init(climber: PetData, pets: Array[PetData], boss: PetData, which := Cup.BACKYARD, legends: Array[PetData] = []) -> void:
 	pet = climber
 	cup = which
@@ -69,6 +70,16 @@ func start_over() -> void:
 	step = 0
 	losses = 0
 	_robbed_second = randf() < 0.5
+	if cup == Cup.HOLIDAY:
+		rivals.clear()
+		for id in Season.order():
+			if id != pet.name:
+				rivals.append(_find(id))
+		_robbed = randi() % 3
+		if rivals.size() < fights():
+			# A visitor doesn't fight itself. Bandit is after the presents anyway.
+			rivals.insert(3, _bandit())
+		return
 	var old_rival := _find(RIVALS.get(pet.name, ""))
 	rivals = _pets.filter(func(other: PetData) -> bool: return other != pet and other != old_rival)
 	rivals.shuffle()
@@ -123,6 +134,8 @@ func note() -> String:
 		return tr("Nobody has ever beaten this one")
 	if rival().name in [_boss.name, TWIN]:
 		return tr("The boss of the backyard")
+	if Season.is_visitor(rival().name):
+		return tr("Only here for the holidays")
 	if rival().name == RIVALS.get(pet.name):
 		return tr("%s's old rival") % pet.name
 	if rival().name in LEGENDS and wins_missing(rival().name):
@@ -135,6 +148,9 @@ func note() -> String:
 ## Call this after each match. A loss costs nothing but the gold collar.
 func record(won: bool) -> void:
 	if won:
+		if cup == Cup.HOLIDAY:
+			remember_once("beaten", rival().name)
+			Season.add("climbs")
 		step += 1
 	else:
 		losses += 1
@@ -145,6 +161,8 @@ func record(won: bool) -> void:
 
 
 func _count_win() -> void:
+	if cup == Cup.HOLIDAY:
+		Season.add("cups")
 	var total := wins(file) + 1
 	var saved := ConfigFile.new()
 	saved.load(file)
@@ -160,6 +178,7 @@ func save_progress() -> void:
 	saved.set_value(pet.name, "rivals", names)
 	saved.set_value(pet.name, "step", step)
 	saved.set_value(pet.name, "losses", losses)
+	saved.set_value(pet.name, "year", Season.year())
 	saved.set_value(pet.name, "collar", collar)
 	saved.set_value(pet.name, "robbed", _robbed)
 	saved.set_value(pet.name, "robbed_second", _robbed_second)
@@ -171,6 +190,8 @@ func load_progress() -> void:
 	if saved.load(file) != OK or not saved.has_section(pet.name):
 		return
 	collar = saved.get_value(pet.name, "collar", Collar.NONE)
+	if cup == Cup.HOLIDAY and saved.get_value(pet.name, "year", 0) != Season.year():
+		return # Every season is a new climb.
 	var names: Array = saved.get_value(pet.name, "rivals", [])
 	var known: Array[PetData] = []
 	for id: String in names:
@@ -260,14 +281,17 @@ static func is_secret(id: String) -> bool:
 
 
 ## Whether this pet may turn up anywhere outside its tournament. A hidden pet has
-## to be won, and then has to join in its own scene.
+## to be won, and then has to join in its own scene. The holiday visitors go home
+## when the season is over.
 static func has_joined(id: String, files := FILES) -> bool:
+	if Season.is_visitor(id):
+		return Season.has_visitors() and has_been("met", id, files[Cup.BACKYARD])
 	return id != GRAND_PRIZE and id not in WINS_NEEDED or wins_missing(id, files) == 0 and has_been("met", id, files[Cup.BACKYARD])
 
 
 ## Every climb, collar, outfit and unlocked pet is gone after this.
 static func forget_everything() -> void:
-	for saved: String in FILES + [Rush.FILE, Daily.FILE, Wardrobe.FILE]:
+	for saved: String in FILES + [Rush.FILE, Daily.FILE, Wardrobe.FILE, Season.FILE]:
 		DirAccess.remove_absolute(saved)
 
 

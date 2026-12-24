@@ -20,7 +20,7 @@ signal backup_wanted
 signal first_lesson_wanted
 
 const CUP_PICTURES: Array[Texture2D] = [
-	preload("res://art/modes/tournament.png"), preload("res://art/modes/grand.png"),
+	preload("res://art/modes/tournament.png"), preload("res://art/modes/grand.png"), preload("res://art/modes/holiday.png"),
 ]
 const MODES: Array[Array] = [
 	["tournament", "Tournament", "Climb to the top of the backyard", Color("ffb84a")],
@@ -34,6 +34,7 @@ const MODES: Array[Array] = [
 const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
 const SCENES_PICTURE: Texture2D = preload("res://art/modes/scenes.png")
 const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
+const HOLIDAY_DAILY_PICTURE: Texture2D = preload("res://art/modes/holiday_daily.png")
 ## Tiles get narrower when there are more of them.
 const TILE := Vector2(188, 186)
 const NARROW_TILE := Vector2(162, 186)
@@ -66,6 +67,7 @@ var _is_picking_cup := false
 
 func _ready() -> void:
 	add_child(Style.backdrop(preload("res://art/start.jpg")))
+	Festive.hang_over(self, Festive.Amount.BACK)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,6 +86,7 @@ func _ready() -> void:
 	_hint.position = Vector2(0, 680)
 	_hint.size = Vector2(1280, 36)
 	_page.add_child(_hint)
+	Festive.hang_over(self)
 	if _has_started and opens_cups:
 		_show_cups()
 	elif _has_started:
@@ -259,6 +262,15 @@ func _make_title() -> Control:
 	main.add_theme_constant_override("shadow_outline_size", 38)
 	result.add_child(main)
 	result.add_child(top)
+	if Season.is_on():
+		var hat := Sprite2D.new()
+		hat.name = "Hat"
+		hat.texture = load("res://art/wear/%s.png" % ("midnight_26" if Season.look() == Season.Look.NEW_YEAR else "santa_26"))
+		hat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		hat.position = Vector2(338, 52)
+		hat.rotation = -0.26
+		hat.scale = Vector2.ONE * 0.52
+		result.add_child(hat)
 	return result
 
 
@@ -288,13 +300,33 @@ func _show_modes() -> void:
 		badge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	badge.position = Vector2(28, 26)
 	badge.pressed.connect(name_wanted.emit)
+	var frame := Wardrobe.frames().x
+	if frame and Rivals.my_name():
+		# The frame takes the place of the button's own border.
+		for state in ["normal", "hover", "pressed"]:
+			badge.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		badge.position += Vector2(4, 4)
+		badge.add_theme_color_override("font_color", Color.WHITE)
+		badge.add_theme_color_override("font_hover_color", Style.SUN)
+		badge.add_theme_color_override("font_focus_color", Color.WHITE)
+		badge.custom_minimum_size.x = badge.get_theme_font("font").get_string_size(badge.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 48.0
+		var border := Control.new()
+		border.show_behind_parent = true
+		border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		border.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		border.draw.connect(func() -> void: Frames.draw_name(border, Rect2(Vector2.ZERO, border.size), frame))
+		badge.add_child(border)
+		if badge.has_node("Trim"):
+			badge.get_node("Trim").queue_free()
 	badge.visible = OnlineLink.is_possible() # Nobody else sees it otherwise.
 	_tiles.add_child(badge)
 	var streak := Daily.streak()
 	var note := "Two pets and one odd rule, new every day"
 	if streak:
 		note = "%s %s" % [DailyScreen.days(streak), tr("Done for today!" if Daily.is_done() else "Win today to keep it going!")]
-	_add_tile(DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), Rect2(1090, 236, 162, 176), shown.size(), daily_chosen.emit)
+	if Season.is_on() and not Daily.is_done():
+		note = "A holiday challenge, new every day until January 6"
+	_add_tile(HOLIDAY_DAILY_PICTURE if Season.is_on() else DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), Rect2(1090, 236, 162, 176), shown.size(), daily_chosen.emit)
 	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"),
 		Rect2(28, 236, 162, 176), shown.size() + 1, scenes_chosen.emit)
 
@@ -305,24 +337,32 @@ func _show_cups() -> void:
 	var notes: Array[String] = [
 		"Five pets, and then the boss of the backyard.",
 		"Everyone in the yard, one after the other.",
+		"Beat the holiday visitors, and they join you until January 6.",
 	]
-	for i in 2:
-		_add_tile(CUP_PICTURES[i], tr("%s: %d fights") % [tr(Ladder.NAMES[i]), Ladder.FIGHTS[i]], notes[i],
-			[Color("ffb84a"), Color("ffe07a")][i], Rect2(56 + i * 330, 490, 314, TILE.y), i, tournament_chosen.emit.bind(i))
+	# The holiday cup comes first while it is there, and everything moves closer.
+	var cups: Array[int] = [0, 1]
+	var wide := 314.0
+	if Season.is_on():
+		cups = [2, 0, 1]
+		wide = 246.0
+	for i in cups:
+		var x := 56.0 + cups.find(i) * (wide + 16.0)
+		_add_tile(CUP_PICTURES[i], Ladder.NAMES[i] if i == Ladder.Cup.HOLIDAY else tr("%s: %d fights") % [tr(Ladder.NAMES[i]), Ladder.FIGHTS[i]], notes[i],
+			[Color("ffb84a"), Color("ffe07a"), Color("ff9a9a")][i], Rect2(x, 490, wide, TILE.y), cups.find(i), tournament_chosen.emit.bind(i))
 		var story := Style.button("Story", Style.PAPER, 22)
-		story.position = Vector2(56 + i * 330, 430)
+		story.position = Vector2(x, 430)
 		story.pressed.connect(cup_story_chosen.emit.bind(i))
 		_tiles.add_child(story)
 	var is_open := Rush.is_open()
 	_add_tile(RUSH_PICTURE, tr("Boss Rush: %d fights") % Rush.FIGHTS,
 		"Five tough ones in a row, on one life bar." if is_open else "Win the Backyard Cup with any pet to open Boss Rush.",
-		Color("ff9a8a"), Rect2(716, 490, 314, TILE.y), 2, func() -> void:
+		Color("ff9a8a"), Rect2(56.0 + cups.size() * (wide + 16.0), 490, wide, TILE.y), cups.size(), func() -> void:
 			if is_open:
 				rush_chosen.emit())
 	if not is_open:
 		(_tiles.get_child(-1).get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.6)
 	var back := Style.button("Back", Style.PAPER, 28)
-	back.position = Vector2(1070, 554)
+	back.position = Vector2(1070 if cups.size() == 2 else 1120, 554)
 	back.pressed.connect(_show_modes)
 	_tiles.add_child(back)
 
@@ -342,6 +382,9 @@ func _add_tile(picture: Texture2D, title: String, note: String, color: Color, ar
 	Style.mark(tile, false, color)
 	(tile.get_node("Picture") as TextureRect).texture = picture
 	(tile.get_node("Title") as Label).text = title
+	var width := (tile.get_theme_default_font()).get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
+	if width > area.size.x - 18.0:
+		(tile.get_node("Title") as Label).add_theme_font_size_override("font_size", int(23.0 * (area.size.x - 18.0) / width))
 	tile.position = area.position
 	tile.size = area.size
 	tile.pivot_offset = area.size / 2.0

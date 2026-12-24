@@ -2,12 +2,18 @@ class_name Credits
 extends RefCounted
 ## The words on the credits screen. sounds/credits.md has the links.
 
-## The voices of the hidden pets, who are only named once they have joined.
+## The voices of the hidden pets and the holiday visitors, who are only named once
+## they have joined.
 const HIDDEN_VOICES := {
 	"Twinkle": "foxen10 (Twinkle)",
 	"Cinder": "bevibeldesign (Cinder), NearTheAtmoshphere (Cinder)",
 	"Tiny": "Nerdwizard78 (Tiny), Aegersum (Tiny)",
 	"Midas": "GrayEpic (Midas), tuxedojeff (Midas)",
+	"Sniffles": "JarredGibb, Stillerzzy, ferventtorpor (Sniffles)",
+	"Flurry": "celldroid (Flurry), Clagnar (Flurry)",
+	"Crumbs": "myswat (Crumbs), jbierfeldt (Crumbs)",
+	"Saint Nip": "noisymichael, marissaeschappy (Saint Nip)",
+	"Fizz": "fthgurdy (Fizz)",
 }
 const TEXT := """BACKYARD PET RUMBLE
 A game by Edgar
