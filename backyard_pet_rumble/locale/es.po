@@ -3939,3 +3939,15 @@ msgstr "Gana la Copa navideña con %s"
 
 msgid "%s. Win without a loss for the gold one."
 msgstr "%s. Gana sin perder ni una para el de oro."
+
+msgid "Extras"
+msgstr "Extras"
+
+msgid "Scenes to watch again, and everyone's wardrobe"
+msgstr "Escenas para volver a ver y el armario de todos"
+
+msgid "See how every pet is dressed, and change it"
+msgstr "Mira cómo va vestida cada mascota y cámbialo"
+
+msgid "Pick a pet to change what it wears."
+msgstr "Elige una mascota para cambiar lo que lleva."

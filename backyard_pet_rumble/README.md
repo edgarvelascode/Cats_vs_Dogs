@@ -27,6 +27,8 @@ one life bar. The daily challenge is two pets and one odd rule, the same for eve
 that date. Wins open colors and things to wear, and the collar from a tournament can be worn by
 the pet that won it. They change nothing but looks.
 
+Extras on the start screen holds the Scenes page and everyone's wardrobe side by side (`ui/closet_screen.gd`).
+
 Every tournament, the Boss Rush and the friends cup on one device are saved after each fight. Coming
 back to one asks whether to go on (`ui/continue_screen.gd`).
 

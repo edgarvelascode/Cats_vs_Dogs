@@ -13,6 +13,7 @@ signal online_chosen
 signal rush_chosen
 signal daily_chosen
 signal scenes_chosen
+signal wardrobe_chosen
 ## The player taps the username, or doesn't have one yet.
 signal name_wanted
 signal backup_wanted
@@ -34,6 +35,8 @@ const MODES: Array[Array] = [
 ]
 const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
 const SCENES_PICTURE: Texture2D = preload("res://art/modes/scenes.png")
+const EXTRAS_PICTURE: Texture2D = preload("res://art/modes/extras.png")
+const WARDROBE_PICTURE: Texture2D = preload("res://art/modes/wardrobe.png")
 const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
 const HOLIDAY_DAILY_PICTURE: Texture2D = preload("res://art/modes/holiday_daily.png")
 ## Tiles get narrower when there are more of them.
@@ -52,6 +55,8 @@ static var _has_started := false
 var pets: Array[PetData] = []
 ## Starts on the page with the tournaments.
 var opens_cups := false
+## Or on the Extras page.
+var opens_extras := false
 
 var _page: Control
 var _title: Control
@@ -64,6 +69,7 @@ var _rigs: Array[PetRig] = []
 var _clock := 0.0
 var _show_age := 0.0
 var _is_picking_cup := false
+var _is_in_extras := false
 
 
 func _ready() -> void:
@@ -90,6 +96,8 @@ func _ready() -> void:
 	Festive.hang_over(self)
 	if _has_started and opens_cups:
 		_show_cups()
+	elif _has_started and opens_extras:
+		_show_extras()
 	elif _has_started:
 		_show_modes()
 		_offer_lesson()
@@ -111,14 +119,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and _is_picking_cup:
+	if event.is_action_pressed("ui_cancel") and (_is_picking_cup or _is_in_extras):
 		get_viewport().set_input_as_handled()
 		_show_modes()
 
 
 ## The phone's back button. Returns false when there is nowhere left to go.
 func go_back() -> bool:
-	if _is_picking_cup:
+	if _is_picking_cup or _is_in_extras:
 		_show_modes()
 		return true
 	return false
@@ -283,6 +291,7 @@ func _drop_title() -> void:
 
 func _show_modes() -> void:
 	_is_picking_cup = false
+	_is_in_extras = false
 	_clear_tiles()
 	var actions: Array[Callable] = [
 		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, training_chosen.emit, _show_settings,
@@ -333,8 +342,21 @@ func _show_modes() -> void:
 	if Season.is_on() and not Daily.is_done():
 		note = "A holiday challenge, new every day until January 6"
 	_add_tile(HOLIDAY_DAILY_PICTURE if Season.is_on() else DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), Rect2(1090, 236, 162, 176), shown.size(), daily_chosen.emit)
+	_add_tile(EXTRAS_PICTURE, "Extras", "Scenes to watch again, and everyone's wardrobe", Color("c4b4f4"),
+		Rect2(28, 236, 162, 176), shown.size() + 1, _show_extras)
+
+
+func _show_extras() -> void:
+	_is_in_extras = true
+	_clear_tiles()
 	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"),
-		Rect2(28, 236, 162, 176), shown.size() + 1, scenes_chosen.emit)
+		Rect2(640.0 - TILE.x - 8.0, 490, TILE.x, TILE.y), 0, scenes_chosen.emit)
+	_add_tile(WARDROBE_PICTURE, "Wardrobe", "See how every pet is dressed, and change it", Color("8ab8ff"),
+		Rect2(648, 490, TILE.x, TILE.y), 1, wardrobe_chosen.emit)
+	var back := Style.button("Back", Style.PAPER, 28)
+	back.position = Vector2(1070, 554)
+	back.pressed.connect(_show_modes)
+	_tiles.add_child(back)
 
 
 func _show_cups() -> void:
