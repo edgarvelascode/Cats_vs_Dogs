@@ -109,6 +109,8 @@ jobs:
               [ -e $out/$shot.png ] || xcrun simctl io $phone screenshot $out/$shot.png
             done
             grep -q 'TOUR DONE' $out/tour.log && break
+            # Stops when the app has closed.
+            kill -0 $! 2> /dev/null || break
             sleep 1
           done
           cat $out/tour.log
@@ -152,17 +154,27 @@ jobs:
             sleep 10
             xcrun simctl io $phone screenshot $out/safari$i.png
           done
-          for report in ~/Library/Logs/DiagnosticReports/*.ips; do
-            [ -e "$report" ] || continue
-            echo "CRASH $(basename "$report")"
-            grep -E '"(procName|termination|exception|asi)"' "$report" | cut -c1-300 | head -6
-          done
           for picture in $out/*.png; do
             sips -s format jpeg -s formatOptions 60 -Z 1100 $picture --out small.jpg > /dev/null
             echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
           done
           tail -20 $out/server.log
           grep -q 'GET /play/.*/pack1.bin 200' $out/server.log
+      - name: Show what crashed
+        if: always() && matrix.kind != 'phone'
+        run: |
+          sleep 15
+          python3 - <<'END'
+          import glob, json, os
+          for path in glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/*.ips")):
+              report = json.loads(open(path).read().split("\n", 1)[1])
+              print("CRASH", report.get("procName"), report.get("captureTime"), report.get("exception"), report.get("termination"), report.get("asi"))
+              images = report.get("usedImages", [])
+              for thread in report.get("threads", []):
+                  if thread.get("triggered"):
+                      for frame in thread["frames"][:25]:
+                          print("   ", images[frame["imageIndex"]].get("name"), frame.get("symbol"), frame.get("imageOffset"))
+          END
       - uses: actions/upload-artifact@v4
         if: always()
         with:
