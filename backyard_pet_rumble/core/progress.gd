@@ -5,7 +5,7 @@ extends RefCounted
 ## What belongs in the copy. Settings and buttons stay with their phone.
 const PARTS: Array[String] = [
 	"tournament.cfg", "grand_rumble.cfg", "rush.cfg", "daily.cfg", "wardrobe.cfg", "training.cfg", "online.cfg",
-	"holiday_cup.cfg", "seasons.cfg",
+	"holiday_cup.cfg", "seasons.cfg", "friends_cup.cfg",
 ]
 
 

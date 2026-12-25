@@ -16,9 +16,6 @@ const MIDDLE_OF_RIG := 145.0
 ## Props from this width on are drawn at twice the size.
 const LARGE := 400
 
-## What each pet did last, so that it does something else the next time.
-static var last_ones := {}
-
 var move: FinisherData
 var winner: PetRig
 var loser: PetRig

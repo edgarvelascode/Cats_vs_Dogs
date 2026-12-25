@@ -352,6 +352,9 @@ func _show_cups() -> void:
 		cups = [2, 0, 1]
 		wide = 246.0
 	for i in cups:
+		var climb := Ladder.open_climb(i, pets)
+		if climb:
+			notes[i] = tr("Go on with %s: fight %d of %d") % [climb.pet.name, climb.step + 1, climb.fights]
 		var x := 56.0 + cups.find(i) * (wide + 16.0)
 		_add_tile(CUP_PICTURES[i], Ladder.NAMES[i] if i == Ladder.Cup.HOLIDAY else tr("%s: %d fights") % [tr(Ladder.NAMES[i]), Ladder.FIGHTS[i]], notes[i],
 			[Color("ffb84a"), Color("ffe07a"), Color("ff9a9a")][i], Rect2(x, 490, wide, TILE.y), cups.find(i), tournament_chosen.emit.bind(i))
@@ -360,8 +363,12 @@ func _show_cups() -> void:
 		story.pressed.connect(cup_story_chosen.emit.bind(i))
 		_tiles.add_child(story)
 	var is_open := Rush.is_open()
+	var rush_note := "Five tough ones in a row, on one life bar." if is_open else "Win the Backyard Cup with any pet to open Boss Rush."
+	var run := Rush.open_run(pets) if is_open else null
+	if run:
+		rush_note = tr("Go on with %s: fight %d of %d") % [run.pet.name, run.step + 1, Rush.FIGHTS]
 	_add_tile(RUSH_PICTURE, tr("Boss Rush: %d fights") % Rush.FIGHTS,
-		"Five tough ones in a row, on one life bar." if is_open else "Win the Backyard Cup with any pet to open Boss Rush.",
+		rush_note,
 		Color("ff9a8a"), Rect2(56.0 + cups.size() * (wide + 16.0), 490, wide, TILE.y), cups.size(), func() -> void:
 			if is_open:
 				rush_chosen.emit())

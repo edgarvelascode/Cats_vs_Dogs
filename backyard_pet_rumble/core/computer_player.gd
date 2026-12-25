@@ -97,7 +97,8 @@ func _finish_off(input: FightInput) -> void:
 		input.move = _me.facing
 	else:
 		_dizzy_wait += 1
-		input.heavy = _dizzy_wait > 25
+		if _dizzy_wait > 25:
+			input.set(Fight.FINISHER_BUTTONS[_random.randi() % 3], true)
 
 
 ## From the third Quick in a row on, it may keep its guard up, and then hit back

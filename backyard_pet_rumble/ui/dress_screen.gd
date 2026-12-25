@@ -1,10 +1,11 @@
 class_name DressScreen
 extends CanvasLayer
-## The wardrobe: a color, a suit and a hat for one pet, and the player's frames.
+## The wardrobe: a color, a hat, a collar and a suit for one pet, and the
+## player's frames.
 
 signal back_wanted
 
-const TILE := Vector2(98, 90)
+const TILE := Vector2(86, 90)
 
 var pet: PetData
 
@@ -54,10 +55,10 @@ func _ready() -> void:
 	column.add_child(_make_heading("To wear"))
 	var items := _make_row(column)
 	for i in Wardrobe.ITEMS.size():
-		var tile := _add_thing(items, Wardrobe.ITEMS[i], func() -> void: _look.y = i, func() -> bool: return _look.y == i)
+		var tile := _add_thing(items, Wardrobe.ITEMS[i], func() -> void: _look = Wardrobe.with_item(_look, i), func() -> bool: return Wardrobe.item_of(_look) == i)
 		if i and tile:
 			(tile.get_node("Picture") as TextureRect).texture = load("res://art/wear/%s.png" % Wardrobe.ITEMS[i][1])
-	_add_season_row(column)
+	_add_last_row(column)
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
@@ -77,16 +78,19 @@ func _ready() -> void:
 	done.grab_focus.call_deferred()
 
 
-## Suits, and frames for the name and the life bar. The row only appears for
-## players who have some of them, or can still get them.
-func _add_season_row(column: VBoxContainer) -> void:
+## Collars, then suits and frames for the name and the life bar. Those only show
+## up for players who have some of them, or can still get them.
+func _add_last_row(column: VBoxContainer) -> void:
 	var shown := func(list: Array[Array]) -> Array:
 		return range(1, list.size()).filter(func(i: int) -> bool: return Wardrobe.is_on_offer(list[i]))
 	var lists: Array[Array] = [Wardrobe.SUITS, Wardrobe.NAME_FRAMES, Wardrobe.BAR_FRAMES]
-	if lists.all(func(list: Array) -> bool: return shown.call(list).is_empty()):
-		return
-	column.add_child(_make_heading("Suits and frames"))
+	var has_more := lists.any(func(list: Array) -> bool: return not shown.call(list).is_empty())
+	column.add_child(_make_heading("Collars, suits and frames" if has_more else "Collars"))
 	var row := _make_row(column)
+	for cup: Ladder.Cup in Ladder.Cup.values():
+		_add_collar(row, cup)
+	if not has_more:
+		return
 	for i in Wardrobe.SUITS.size():
 		var tile := _add_thing(row, Wardrobe.SUITS[i], func() -> void: _look.x = Wardrobe.outfit(Wardrobe.color_of(_look), i),
 			func() -> bool: return Wardrobe.suit_of(_look) == i)
@@ -105,6 +109,24 @@ func _add_season_row(column: VBoxContainer) -> void:
 			Frames.draw_bar_lights(on, well, i, 0.0, true))
 
 
+## The best collar this pet has won in one tournament. Tapping it again takes
+## it off.
+func _add_collar(row: Control, cup: Ladder.Cup) -> void:
+	var best := PetCollar.best(pet.name, cup)
+	if cup == Ladder.Cup.HOLIDAY and not best and not Season.is_on():
+		return
+	var tile := _make_tile(PetCollar.TITLES[cup], best > 0, tr(PetCollar.GOALS[cup]) % pet.name)
+	if best:
+		tile.set_meta("about", PetCollar.title(best) if PetCollar.is_gold(best) else
+			tr("%s. Win without a loss for the gold one.") % PetCollar.title(best))
+	tile.pressed.connect(_choose.bind(tile, func() -> void:
+		_look = Wardrobe.with_collar(_look, 0 if Wardrobe.collar_of(_look) == best else best)))
+	row.add_child(tile)
+	_tiles[tile] = func() -> bool: return best > 0 and Wardrobe.collar_of(_look) == best
+	_draw_on(tile, func(on: Control) -> void:
+		PetCollar.paint(on, Vector2(on.size.x / 2.0, on.size.y / 2.0 - 16), 28, best if best else PetCollar.number_of(cup, Ladder.Collar.SILVER)))
+
+
 func _draw_on(tile: Button, how: Callable) -> void:
 	var picture := tile.get_node("Picture") as TextureRect
 	picture.draw.connect(how.bind(picture))
@@ -112,7 +134,7 @@ func _draw_on(tile: Button, how: Callable) -> void:
 
 func _make_row(column: VBoxContainer) -> GridContainer:
 	var row := GridContainer.new()
-	row.columns = 7
+	row.columns = 8
 	row.add_theme_constant_override("h_separation", 8)
 	row.add_theme_constant_override("v_separation", 8)
 	column.add_child(row)
@@ -162,7 +184,7 @@ func _make_tile(title: String, is_open: bool, goal: String) -> Button:
 	tile.set_meta("goal", "" if is_open else goal)
 	if not is_open:
 		(tile.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.55)
-	var tell := func() -> void: _hint.text = "%s: %s" % [tr(title), goal] if not is_open else title
+	var tell := func() -> void: _hint.text = "%s: %s" % [tr(title), goal] if not is_open else tile.get_meta("about", title)
 	tile.focus_entered.connect(tell)
 	tile.mouse_entered.connect(tell)
 	return tile

@@ -9,12 +9,15 @@ const PAGE = 1000;
 const MOST = 400;
 // No fight is longer than this many frames.
 const LIMIT = 60 * 60 * 15;
+// Messages with buttons that may come before the note on who fights whom.
+const EARLY = 60;
 
 export class Tape {
 	constructor(storage) {
 		this.storage = storage;
 		this.show = "";
 		this.inputs = [[], []];
+		this.early = [];
 	}
 
 	static async load(storage) {
@@ -47,6 +50,11 @@ export class Tape {
 		this.show = show;
 		this.wait();
 		await this.storage.put("show", show);
+	}
+
+	// The guest's game may start before the host has told who fights whom.
+	keep(message) {
+		if (this.early.length < EARLY) this.early.push(message);
 	}
 
 	// Takes a message with buttons, starting with the side. Says whether there

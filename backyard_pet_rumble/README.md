@@ -24,7 +24,11 @@ shows who is there. `core/crypt.gd` says who they are and which card leads to th
 
 Whoever wins a Backyard Cup may try the Boss Rush: five tough rivals, one round each, on
 one life bar. The daily challenge is two pets and one odd rule, the same for everybody on
-that date. Wins open colors and things to wear. They change nothing but looks.
+that date. Wins open colors and things to wear, and the collar from a tournament can be worn by
+the pet that won it. They change nothing but looks.
+
+Every tournament, the Boss Rush and the friends cup on one device are saved after each fight. Coming
+back to one asks whether to go on (`ui/continue_screen.gd`).
 
 Open this folder in Godot 4.8 or newer and press F5.
 
@@ -49,6 +53,7 @@ something. On a gamepad, press the right stick, push it left or right, and press
 
 Quick beats Heavy, Heavy beats Guard, and Guard beats Quick.
 Four Quicks in a row leave a pet out of breath for a moment.
+After the last round, Quick, Heavy and Special each play a finisher of their own.
 Quick and Toss also work during a hop. Tosses that meet knock each other down.
 
 ## Where things are
@@ -65,7 +70,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 - `core/season.gd` knows the dates and counts what the player did in each season. `KEEP_PETS_AFTERWARDS` lets the visitors stay. For a new year, add rows with that year to the lists in `ui/wardrobe.gd`. `ui/festive.gd` draws the decorations and `ui/frames.gd` the frames. Start the game with `-- date=2026-12-31` to try out a day.
 - `ui/` has the start screen, picking pets (`pet_select.gd`) and maps (`place_select.gd`), the tournament ladder, the friends cup, settings, life bars and touch buttons.
   `sound.gd` plays all music and sounds, shakes the phone and remembers the settings.
-  `wardrobe.gd` lists the colors and things to wear (`art/wear/`), what opens them and where they go on each head. `dress_screen.gd` is where they are picked.
+  `wardrobe.gd` lists the colors and things to wear (`art/wear/`), what opens them and where they go on each head. `dress_screen.gd` is where they are picked. `pet_collar.gd` draws the collars.
   `story_screen.gd` tells the short stories from the pets' `.tres` files.
   `cup_story.gd` plays the opening of each tournament, the first time it is chosen or from the Story buttons.
 - `online/online_link.gd` is the line to a player on another device, and `core/lockstep.gd` keeps the two fights the same: only button presses travel. A room with a code stays open for an hour: whoever opened it comes back to the same one, even after the phone closed the game (`user://room.cfg`).

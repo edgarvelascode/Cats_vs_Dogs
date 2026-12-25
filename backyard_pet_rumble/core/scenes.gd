@@ -15,7 +15,7 @@ const HINTS: Array[String] = [
 	"Win a tournament with %s.",
 	"Meet %s in a tournament.",
 	"Get %s to join the rumble.",
-	"Finish off a dizzy rival with %s. Each time it goes differently.",
+	"Finish off a dizzy rival with %s. Quick, Heavy and Special each do another one.",
 ]
 ## Where Ladder remembers that a part was seen.
 const MARKS := { Part.START: "story_start", Part.MIDDLE: "story_middle", Part.REVEAL: "revealed", Part.JOIN: "met" }

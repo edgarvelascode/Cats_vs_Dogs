@@ -10,8 +10,8 @@
 //   /host/12345?v=1.4.0&me=...          opens room 12345 and waits
 //   /join/12345?v=1.4.0&me=...          joins it
 //   /back/12345?v=1.4.0&side=0&key=...  comes back after a broken connection
-//   /show/m...?v=1.13.0&me=...          shows a fight against the computer in a cup
-//   /watch/m...?v=1.13.0&from=0         watches a fight in a cup, see tape.js
+//   /show/m...?v=1.14.0&me=...          shows a fight against the computer in a cup
+//   /watch/m...?v=1.14.0&from=0         watches a fight in a cup, see tape.js
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
 //   /cup/12345                          a Friends cup, see cup.js
 //   /i/12345, /i/c12345                 an invitation, as a page for people
@@ -212,15 +212,21 @@ export class Room extends DurableObject {
 			if (tape.show || !message.includes(SHOW) || message.includes('"s"')) return;
 			await tape.begin(message);
 		} else {
-			if (!tape.show) return;
 			if (side !== undefined) {
 				const marked = new Uint8Array(message.byteLength + 1);
 				marked[0] = side;
 				marked.set(new Uint8Array(message), 1);
 				message = marked.buffer;
 			}
+			if (!tape.show) return tape.keep(message);
 			if (!(await tape.add(message))) return;
 		}
+		this.showAll(message);
+		if (typeof message !== "string") return;
+		for (const early of tape.early.splice(0)) if (await tape.add(early)) this.showAll(early);
+	}
+
+	showAll(message) {
 		for (const watcher of this.watchers()) {
 			try {
 				watcher.send(message);

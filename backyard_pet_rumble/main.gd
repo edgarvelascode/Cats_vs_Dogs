@@ -143,7 +143,7 @@ func show_start(opens_cups := false) -> void:
 	screen.training_chosen.connect(_pick_pets.bind(PetSelect.Mode.TRAINING))
 	screen.friends_chosen.connect(_welcome.bind(_choose_cup))
 	screen.online_chosen.connect(_pick_pets.bind(PetSelect.Mode.ONLINE))
-	screen.rush_chosen.connect(_pick_pets.bind(PetSelect.Mode.RUSH))
+	screen.rush_chosen.connect(_enter_rush)
 	screen.daily_chosen.connect(_show_daily)
 	screen.scenes_chosen.connect(_show_scenes)
 	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
@@ -233,6 +233,15 @@ func _teach() -> void:
 
 ## The first time, a cup opens with its story.
 func _enter_cup(cup: Ladder.Cup) -> void:
+	var climb := Ladder.open_climb(cup, _playable())
+	if climb:
+		var go_on := func() -> void:
+			if climb.difficulty >= 0:
+				PetSelect.chosen_level = climb.difficulty
+			_climb(climb.pet, cup, PetSelect.chosen_level)
+		_offer_to_go_on(Ladder.NAMES[cup], [climb.pet] as Array[PetData], tr("%s is waiting before fight %d of %d.") % [climb.pet.name, climb.step + 1, climb.fights],
+			"Another pet", go_on, _pick_level.bind(PetSelect.Mode.TOURNAMENT, cup), show_start.bind(true))
+		return
 	var pick := _pick_level.bind(PetSelect.Mode.TOURNAMENT, cup)
 	if Ladder.has_been("cup_story", Ladder.NAMES[cup]):
 		pick.call()
@@ -240,6 +249,40 @@ func _enter_cup(cup: Ladder.Cup) -> void:
 	_show_cup_story(cup, func() -> void:
 		Ladder.remember("cup_story", Ladder.NAMES[cup])
 		pick.call())
+
+
+## Asks whether to go on with something that was left in the middle.
+func _offer_to_go_on(title: String, pets: Array[PetData], about: String, other: String, go_on: Callable, start_new: Callable, back: Callable) -> void:
+	var screen := ContinueScreen.new()
+	screen.title = title
+	screen.pets = pets
+	screen.about = about
+	screen.other = other
+	screen.go_on_wanted.connect(go_on)
+	screen.new_one_wanted.connect(start_new)
+	screen.back_wanted.connect(back)
+	_show(screen)
+	Sound.play_music("ladder")
+
+
+func _enter_rush() -> void:
+	var rush := Rush.open_run(_playable())
+	if rush == null:
+		_pick_pets(PetSelect.Mode.RUSH)
+		return
+	_offer_to_go_on("Boss Rush", [rush.pet] as Array[PetData], tr("%s is waiting before fight %d of %d.") % [rush.pet.name, rush.step + 1, Rush.FIGHTS],
+		"New rush", _start_rush.bind(rush), _pick_pets.bind(PetSelect.Mode.RUSH), show_start.bind(true))
+
+
+## The Friends cup on this device.
+func _enter_bracket() -> void:
+	var bracket := Bracket.open_cup(_playable())
+	if bracket == null:
+		_show_bracket()
+		return
+	var next := bracket.next_pair()
+	_offer_to_go_on("Friends cup", [next[0].pet, next[1].pet] as Array[PetData], tr("Next: %s against %s") % [next[0].title(), next[1].title()],
+		"New cup", _show_bracket.bind(bracket), _show_bracket, _choose_cup if OnlineLink.is_possible() else show_start as Callable)
 
 
 func _show_cup_story(cup: Ladder.Cup, then: Callable) -> void:
@@ -518,12 +561,12 @@ func _pick_on_top(screen: Node, current: String, go_text: String, then: Callable
 ## A Friends cup takes place on one device or on many.
 func _choose_cup() -> void:
 	if not OnlineLink.is_possible():
-		_show_bracket()
+		_enter_bracket()
 		return
 	var screen := OnlineScreen.new()
 	screen.is_for_cup = true
 	screen.back_wanted.connect(show_start)
-	screen.one_device_wanted.connect(_show_bracket)
+	screen.one_device_wanted.connect(_enter_bracket)
 	screen.cup_wanted.connect(func(code: String) -> void: _enter_online_cup(code, true))
 	_show(screen)
 
@@ -898,6 +941,9 @@ func _start_rush(rush: Rush) -> void:
 		tr("%s ends the rush. You beat %d.") % [rival.name, rush.step],
 	]
 	_reward(screen, 0, func() -> void: rush.win(screen.fight.pets[0].life / screen.left.life))
+	screen.match_won.connect(func(winner: int) -> void:
+		if winner != 0:
+			rush.lose())
 	screen.climb_wanted.connect(func() -> void:
 		if rush.is_finished():
 			_pick_pets(PetSelect.Mode.RUSH)
@@ -976,7 +1022,8 @@ func _start_bracket_fight(bracket: Bracket) -> void:
 		screen.music = "boss"
 	screen.watchers.assign(bracket.beaten().map(func(entrant: Bracket.Entrant) -> PetData: return entrant.pet))
 	screen.match_won.connect(func(winner: int) -> void:
-		bracket.record(1 - winner if is_swapped else winner))
+		bracket.record(1 - winner if is_swapped else winner)
+		bracket.save())
 	screen.climb_wanted.connect(_show_bracket.bind(bracket))
 	screen.menu_wanted.connect(show_start)
 	_show(screen)
