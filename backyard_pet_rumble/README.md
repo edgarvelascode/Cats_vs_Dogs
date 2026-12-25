@@ -97,7 +97,9 @@ The second one also plays 600 computer matches at each difficulty and prints who
 
 Project > Export has presets for the web, Windows, Android and iPhone. Android
 needs a keystore of your own for the store. iPhone needs a Mac with Xcode and
-an Apple developer team ID in the preset.
+an Apple developer team ID in the preset. `.github/workflows/iphone.yml` builds the
+iPhone version on one of GitHub's Macs, without a signature, and takes pictures of it in a simulator
+(`tests/phone_tour.gd`). `ui/safe_area.gd` keeps buttons away from the camera cutout.
 
 ## Art and sound
 

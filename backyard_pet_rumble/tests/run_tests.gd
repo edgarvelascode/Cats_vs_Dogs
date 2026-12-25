@@ -45,6 +45,7 @@ func _init() -> void:
 	_test_out_of_breath()
 	_test_heavy_breath()
 	_test_diagonal_hops()
+	_test_safe_area()
 	_test_thumb_hops()
 	_test_lockstep()
 	_test_reborn()
@@ -642,6 +643,26 @@ func _test_diagonal_hops() -> void:
 	_check("Letting go just before still counts", absf(land.call(Vector2i(6, 8), 10) - usual) < 1.0)
 	_check("Letting go long before is a hop on the spot", absf(land.call(Vector2i(0, 5), 30)) < 1.0)
 	_check("Without a push, it goes straight up", land.call(Vector2i(0, 0), 0) == 0.0)
+
+
+func _test_safe_area() -> void:
+	# An iPhone with a cutout on the left, one that is turned around, and one without.
+	_check("Room for the cutout", absf(SafeArea.units(Vector2i(2622, 1206), Rect2i(186, 0, 2250, 1143), 1565.0) - 111.0) < 0.5)
+	_check("The same when turned around", SafeArea.units(Vector2i(2000, 900), Rect2i(0, 0, 1900, 900), 1600.0) == 80.0)
+	_check("No cutout, no room", SafeArea.units(Vector2i(1334, 750), Rect2i(0, 0, 1334, 750), 1280.0) == 0.0)
+	var touch := TouchControls.new()
+	touch.size = Vector2(1560, 720)
+	for lefty: bool in [false, true]:
+		TouchLayout.is_left_handed = lefty
+		SafeArea.pretend = 0.0
+		var usual := touch.spot("guard")
+		SafeArea.pretend = 110.0
+		_check("Buttons move in from the cutout", absf(touch.spot("guard").x - usual.x) == 90.0)
+		touch.move_to("guard", Vector2(700, 400))
+		_check("A dragged button stays where it is dropped", touch.spot("guard").is_equal_approx(Vector2(700, 400)))
+		TouchLayout.reset()
+	SafeArea.pretend = -1.0
+	touch.free()
 
 
 func _test_thumb_hops() -> void:

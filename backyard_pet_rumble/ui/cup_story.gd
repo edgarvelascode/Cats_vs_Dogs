@@ -113,7 +113,7 @@ func _ready() -> void:
 	skip.focus_mode = Control.FOCUS_NONE
 	skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	skip.offset_right = -24
+	skip.offset_right = -24 - SafeArea.side(self)
 	skip.offset_top = 12
 	skip.pressed.connect(_leave)
 	overlay.add_child(skip)

@@ -2,7 +2,6 @@ class_name Hud
 extends Control
 ## Life, meter, specials, round wins and the clock.
 
-const EDGE := 40.0
 const BAR := Vector2(470, 34)
 const METER := Vector2(270, 16)
 ## Blue and orange look different to everybody, and stripes help on top of that.
@@ -22,6 +21,8 @@ var frames: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 ## The pale part of a life bar, which trails behind the real one.
 var _trail := [1.0, 1.0]
 var _clock := 0.0
+## How far the bars stay from the sides of the screen.
+var _edge := 40.0
 
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_edge = maxf(40.0, SafeArea.side(self) + 10.0)
 	for side in 2:
 		_draw_side(side)
 	var middle := Vector2(size.x / 2.0, 58)
@@ -50,7 +52,7 @@ func _draw() -> void:
 func _draw_side(side: int) -> void:
 	var fighter := fight.pets[side]
 	var share := fighter.life / fighter.pet.life
-	var well := Rect2(Vector2(EDGE if side == 0 else size.x - EDGE - BAR.x, 32), BAR)
+	var well := Rect2(Vector2(_edge if side == 0 else size.x - _edge - BAR.x, 32), BAR)
 	Frames.draw_bar(self, well, frames[side].y, side == 0)
 	_bar(side, 32, BAR, _trail[side], Color("ffd9a8"), frames[side].y == 0)
 	_bar(side, 32, BAR, share, WELL if share > DANGER else LOW, false)
@@ -100,7 +102,7 @@ func _draw_side(side: int) -> void:
 
 ## Notches at every quarter, and moving stripes when it gets dangerous.
 func _mark_life(side: int, share: float) -> void:
-	var left := EDGE if side == 0 else size.x - EDGE - BAR.x
+	var left := _edge if side == 0 else size.x - _edge - BAR.x
 	for quarter in [0.25, 0.5, 0.75]:
 		var x: float = left + BAR.x * quarter
 		draw_line(Vector2(x, 32), Vector2(x, 32 + BAR.y), Color(Style.INK, 0.45), 3.0)
@@ -148,11 +150,11 @@ func _status(fighter: Fighter) -> String:
 
 ## Distance in from this side's edge of the screen.
 func _at(side: int, inset: float) -> float:
-	return EDGE + inset if side == 0 else size.x - EDGE - inset
+	return _edge + inset if side == 0 else size.x - _edge - inset
 
 
 func _bar(side: int, y: float, bar: Vector2, share: float, color: Color, frame: bool) -> void:
-	var left := EDGE if side == 0 else size.x - EDGE - bar.x
+	var left := _edge if side == 0 else size.x - _edge - bar.x
 	if frame:
 		draw_rect(Rect2(left - 5, y - 5, bar.x + 10, bar.y + 10), Style.INK)
 		draw_rect(Rect2(left, y, bar.x, bar.y), Color("5d5366"))

@@ -55,6 +55,12 @@ var _hop_way := 0.0
 var _area: Rect2:
 	get:
 		return Rect2(Vector2.ZERO, size) if half == WHOLE else Rect2(size.x / 2.0 * half, 0, size.x / 2.0, size.y)
+## The part of it that has room for buttons.
+var _room: Rect2:
+	get:
+		# The buttons at home are some way from the edge already.
+		var cut := maxf(0.0, SafeArea.side(self) - 20.0)
+		return _area.grow_individual(-cut if half != 1 else 0.0, 0.0, -cut if half != 0 else 0.0, 0.0)
 var _scale: float:
 	get:
 		# Half a screen has no room for larger ones.
@@ -160,8 +166,8 @@ func spot(what: String) -> Vector2:
 	# Nobody can drag anything on half a screen, so everything is at home there.
 	var from: Vector2 = TouchLayout.spots[what] if half == WHOLE else TouchLayout.HOME[what] * HALF_SCALE
 	if (what == "stick") == TouchLayout.is_left_handed:
-		return _area.end - from
-	return Vector2(_area.position.x + from.x, _area.end.y - from.y)
+		return _room.end - from
+	return Vector2(_room.position.x + from.x, _room.end.y - from.y)
 
 
 func what_is_at(at: Vector2) -> String:
@@ -173,9 +179,9 @@ func what_is_at(at: Vector2) -> String:
 
 func move_to(what: String, at: Vector2) -> void:
 	var edge := 50.0
-	at = at.clamp(Vector2(edge, 200.0), size - Vector2(edge, edge))
+	at = at.clamp(Vector2(_room.position.x + edge, 200.0), _room.end - Vector2(edge, edge))
 	var is_right := (what == "stick") == TouchLayout.is_left_handed
-	TouchLayout.spots[what] = Vector2(size.x - at.x if is_right else at.x, size.y - at.y)
+	TouchLayout.spots[what] = Vector2(_room.end.x - at.x if is_right else at.x - _room.position.x, size.y - at.y)
 
 
 func _process(_delta: float) -> void:
