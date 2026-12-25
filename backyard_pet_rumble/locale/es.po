@@ -3538,8 +3538,8 @@ msgstr "Pata helada"
 msgid "Table Flip"
 msgstr "Mesa volteada"
 
-msgid "Cold Cup of Tea"
-msgstr "Taza de té frío"
+msgid "Past Life"
+msgstr "Vida pasada"
 
 msgid "Boo"
 msgstr "Bu"
@@ -3565,8 +3565,8 @@ msgstr "Bu. Listo. ¿Ya puedo volver a no dormir?"
 msgid "I remember you. I have nothing else to do."
 msgstr "Me acuerdo de ti. No tengo nada más que hacer."
 
-msgid "Now you know how it feels. Tea?"
-msgstr "Ahora ya sabes lo que se siente. ¿Té?"
+msgid "That was one life. Trust me, you miss it."
+msgstr "Esa era una vida. Créeme, se echan de menos."
 
 msgid "It got cold in here. Did somebody leave the window open?"
 msgstr "Aquí hace frío. ¿Alguien dejó la ventana abierta?"
@@ -3586,8 +3586,8 @@ msgstr "La primera vida fue un auto. La segunda fue el mismo auto. Nine no quier
 msgid "After the last one, she was promised eternal rest. Then a yard full of pets started a tournament under her window."
 msgstr "Después de la última, le prometieron descanso eterno. Entonces un patio lleno de mascotas empezó un torneo bajo su ventana."
 
-msgid "She put down her tea. She floated down the stairs. Nobody had seen her this angry since the vacuum cleaner."
-msgstr "Dejó su té. Bajó flotando las escaleras. Nadie la había visto tan enojada desde lo de la aspiradora."
+msgid "She woke up the other eight. They floated down the stairs together. Nobody had seen her this angry since the vacuum cleaner."
+msgstr "Despertó a las otras ocho. Bajaron flotando juntas las escaleras. Nadie la había visto tan enojada desde lo de la aspiradora."
 
 msgid "She has asked everybody for silence. Politely, the first time."
 msgstr "Les ha pedido silencio a todos. Con educación, la primera vez."
@@ -3595,8 +3595,8 @@ msgstr "Les ha pedido silencio a todos. Con educación, la primera vez."
 msgid "One more fight, and then she is going to lie down. For ever, if possible."
 msgstr "Una pelea más y se va a acostar. Para siempre, si se puede."
 
-msgid "Nine took the cup upstairs and drank her tea from it. It goes straight through her and onto the carpet. The carpet is fine with it. The carpet has seen things."
-msgstr "Nine subió la copa a su cuarto y se tomó el té en ella. El té la atraviesa y cae en la alfombra. A la alfombra no le importa. La alfombra ha visto cosas."
+msgid "Nine put the cup upstairs, under the portraits. All eight of them say they won it. Life six will not say how."
+msgstr "Nine puso la copa arriba, debajo de los retratos. Las ocho dicen que la ganaron ellas. La vida seis no quiere contar cómo."
 
 msgid "One of Us"
 msgstr "Una de nosotros"
@@ -3604,8 +3604,8 @@ msgstr "Una de nosotros"
 msgid "Ashes to Ashes"
 msgstr "Cenizas a las cenizas"
 
-msgid "Tea Time"
-msgstr "La hora del té"
+msgid "The Other Eight"
+msgstr "Las otras ocho"
 
 msgid "Zombie Goldfish"
 msgstr "Pez dorado zombi"

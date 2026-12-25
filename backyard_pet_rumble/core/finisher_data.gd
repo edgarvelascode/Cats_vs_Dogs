@@ -57,3 +57,5 @@ enum Kind {
 @export var kind := Kind.DROP
 ## Drawn very large. Some moves can do without.
 @export var prop: Texture2D
+## Other props that fall along with it, for a finisher with many pieces.
+@export var more_props: Array[Texture2D] = []

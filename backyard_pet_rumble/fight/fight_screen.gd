@@ -551,6 +551,10 @@ func _show_tosses(delta: float, blend: float) -> void:
 		if toss.move.has_wings:
 			_toss_sprites[toss].frame = (toss.age / 6 + toss.number) % 2
 			_toss_sprites[toss].flip_h = toss.direction < 0
+		elif toss.move.floats:
+			_toss_sprites[toss].flip_h = toss.direction < 0
+			_toss_sprites[toss].rotation = 0.16 * sin((toss.age + blend) * 0.3)
+			_toss_sprites[toss].modulate.a = 0.88
 		else:
 			_toss_sprites[toss].rotation += delta * TAU * toss.move.spin * toss.direction
 	for toss in _toss_sprites.keys():

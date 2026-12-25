@@ -79,6 +79,8 @@ func start(which: FinisherData, winning: PetRig, losing: PetRig, champion: PetDa
 		_pieces.append(_prop)
 		for i in 8:
 			_pieces.append(_make_sprite())
+			if move.more_props:
+				_pieces[-1].texture = move.more_props[i % move.more_props.size()]
 			add_child(_pieces[-1])
 
 

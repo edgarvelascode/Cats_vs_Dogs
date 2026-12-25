@@ -11,7 +11,14 @@
 [ext_resource type="AudioStream" path="res://sounds/nine_hurt.wav" id="hurt"]
 [ext_resource type="AudioStream" path="res://sounds/nine_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/nine_hurt_3.wav" id="hurt_3"]
-[ext_resource type="Texture2D" path="res://pets/nine/tea.png" id="tea_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_1.png" id="life_1_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_2.png" id="life_2_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_3.png" id="life_3_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_4.png" id="life_4_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_5.png" id="life_5_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_6.png" id="life_6_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_7.png" id="life_7_picture"]
+[ext_resource type="Texture2D" path="res://pets/nine/life_8.png" id="life_8_picture"]
 [ext_resource type="Texture2D" path="res://art/finishers/bed_sheet.png" id="bed_sheet_prop"]
 [ext_resource type="Texture2D" path="res://art/finishers/urn.png" id="urn_prop"]
 
@@ -44,7 +51,7 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="toss"]
 script = ExtResource("move")
-title = "Cold Cup of Tea"
+title = "Past Life"
 motion = 5
 kind = 1
 damage = 3.2
@@ -53,9 +60,12 @@ recovery = 9
 reach = 60.0
 stun = 10
 push = 1.5
-texture = ExtResource("tea_picture")
+texture = ExtResource("life_1_picture")
+more_textures = Array[Texture2D]([ExtResource("life_2_picture"), ExtResource("life_3_picture"), ExtResource("life_4_picture"), ExtResource("life_5_picture"), ExtResource("life_6_picture"), ExtResource("life_7_picture"), ExtResource("life_8_picture")])
+floats = true
 flight_speed = 1.5
-spin = 0.9
+size = 1.75
+spin = 0.0
 
 [sub_resource type="Resource" id="special_1"]
 script = ExtResource("move")
@@ -110,9 +120,10 @@ prop = ExtResource("urn_prop")
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Tea Time"
+title = "The Other Eight"
 kind = 15
-prop = ExtResource("tea_picture")
+prop = ExtResource("life_8_picture")
+more_props = Array[Texture2D]([ExtResource("life_1_picture"), ExtResource("life_2_picture"), ExtResource("life_3_picture"), ExtResource("life_4_picture"), ExtResource("life_5_picture"), ExtResource("life_6_picture"), ExtResource("life_7_picture"), ExtResource("life_8_picture")])
 
 [resource]
 script = ExtResource("pet")
@@ -141,10 +152,10 @@ more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_
 nickname = "The Last Life"
 intro_lines = Array[String](["Eight times I came back. The ninth time I was too tired.", "I'm not haunting you. I live here. You're the one who's in the way.", "Boo. There. Can I go back to not sleeping now?"])
 rival_line = "I remember you. I have nothing else to do."
-win_line = "Now you know how it feels. Tea?"
+win_line = "That was one life. Trust me, you miss it."
 join_lines = Array[String](["It got cold in here. Did somebody leave the window open?", "That's me. I'm the draft.", "You could haunt our house! We have a very nice attic.", "I've been in your attic since spring. Your boxes are a disgrace. Fine. I'll stay."])
-story_start = Array[String](["Life one was a car. Life two was the same car. Nine does not want to talk about life six.", "After the last one, she was promised eternal rest. Then a yard full of pets started a tournament under her window.", "She put down her tea. She floated down the stairs. Nobody had seen her this angry since the vacuum cleaner."])
+story_start = Array[String](["Life one was a car. Life two was the same car. Nine does not want to talk about life six.", "After the last one, she was promised eternal rest. Then a yard full of pets started a tournament under her window.", "She woke up the other eight. They floated down the stairs together. Nobody had seen her this angry since the vacuum cleaner."])
 story_middle = Array[String](["She has asked everybody for silence. Politely, the first time.", "One more fight, and then she is going to lie down. For ever, if possible."])
-ending = "Nine took the cup upstairs and drank her tea from it. It goes straight through her and onto the carpet. The carpet is fine with it. The carpet has seen things."
+ending = "Nine put the cup upstairs, under the portraits. All eight of them say they won it. Life six will not say how."
 entrance = 4
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

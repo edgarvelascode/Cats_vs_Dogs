@@ -60,6 +60,8 @@ enum Motion { BITE, HEADBUTT, SWAT, SWIPE, ROAR, THROW, CHARGE, POUNCE, FLURRY, 
 ## The pictures show it twice, side by side, with the wings up and down. It flies
 ## head first, in place of turning.
 @export var has_wings := false
+## Somebody is flying: head first and swaying, in place of turning.
+@export var floats := false
 ## Steps flown each frame.
 @export var flight_speed := 1.5
 @export var size := 1.0
