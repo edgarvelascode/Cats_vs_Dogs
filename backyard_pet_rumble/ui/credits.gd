@@ -14,11 +14,11 @@ const HIDDEN_VOICES := {
 	"Crumbs": "myswat (Crumbs), jbierfeldt (Crumbs)",
 	"Saint Nip": "noisymichael, marissaeschappy (Saint Nip)",
 	"Fizz": "fthgurdy (Fizz)",
-	"Rattles": "kyles (Rattles), spookymodem (Rattles)",
-	"Nine": "freemaster2, Wrenasmir, FreqWincy (Nine)",
-	"Bubbles": "OwNathan, scorpion67890, tonsil5, KevinHilt (Bubbles)",
-	"Count Nibbles": "LilMati, Breviceps (Count Nibbles)",
-	"Patches": "qubodup (Patches), kessir (Patches)",
+	"Rattles": "strongbot (Rattles), spookymodem (Rattles)",
+	"Nine": "taure (Nine), tcurless (Nine)",
+	"Bubbles": "Diim_1, nifvimp, RavenWolfProds (Bubbles)",
+	"Count Nibbles": "polymorpheva (Count Nibbles)",
+	"Patches": "kessir (Patches)",
 }
 const TEXT := """BACKYARD PET RUMBLE
 A game by Edgar

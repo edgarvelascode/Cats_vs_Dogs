@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2jjqrnufwqpu"
-path="res://.godot/imported/hand_near.png-a32164eafb55f66cb4b9a6302891d56e.ctex"
+uid="uid://bhjqnjw6mwwml"
+path="res://.godot/imported/bat_nap.png-21ed942e047f5b2ff7b512b6820a68f3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/nibbles/hand_near.png"
-dest_files=["res://.godot/imported/hand_near.png-a32164eafb55f66cb4b9a6302891d56e.ctex"]
+source_file="res://art/finishers/bat_nap.png"
+dest_files=["res://.godot/imported/bat_nap.png-21ed942e047f5b2ff7b512b6820a68f3.ctex"]
 
 [params]
 

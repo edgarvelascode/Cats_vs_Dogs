@@ -46,23 +46,17 @@ cut short, cleaned up and, for some, shifted in pitch.
 | nip_attack, nip_hurt | [Dog male bulldog noises](https://freesound.org/s/877629/) | marissaeschappy |
 | fizz_attack, fizz_hurt | [Angry hedgehog sniffing](https://freesound.org/s/528183/) | fthgurdy |
 | fizz_attack, fizz_hurt | [Various hedgehog sounds](https://freesound.org/s/528187/) | fthgurdy |
-| rattles_attack | [dog small growling playing with rope](https://freesound.org/s/453958/) | kyles |
-| rattles_attack | [dog small growls snorts](https://freesound.org/s/51804/) | kyles |
+| rattles_attack | [Dog snarl](https://freesound.org/s/341090/) | strongbot |
 | rattles_attack, rattles_hurt | [Rattling Bones](https://freesound.org/s/202102/) | spookymodem |
-| nine_attack | [meow9](https://freesound.org/s/66518/) | freemaster2 |
-| nine_attack | [Cat Growl into Hiss](https://freesound.org/s/455495/) | Wrenasmir |
-| nine_hurt | [Coco meow 17 year old cat](https://freesound.org/s/724090/) | FreqWincy |
-| bubbles_attack | [Zombie Groan 0](https://freesound.org/s/754438/) | OwNathan |
-| bubbles_attack | [Zombie Groan 3](https://freesound.org/s/754441/) | OwNathan |
-| bubbles_hurt | [Decayed Zombie Hurt 2](https://freesound.org/s/851777/) | scorpion67890 |
-| bubbles_hurt | [Zombie Pain 5](https://freesound.org/s/555426/) | tonsil5 |
-| bubbles_hurt | [Zombie Hit 1](https://freesound.org/s/555420/) | tonsil5 |
-| bubbles_attack, bubbles_hurt | [water_bubbles](https://freesound.org/s/496242/) | KevinHilt |
-| nibbles_attack | [Laughing Vampire Boss, Remastered](https://freesound.org/s/659757/) | LilMati |
-| nibbles_hurt | [Cartoon - Bat / Mouse Squeak](https://freesound.org/s/445958/) | Breviceps |
-| patches_attack | [Small Evil Creature Attack Shout 1](https://freesound.org/s/744792/) | qubodup |
-| patches_attack | [Small Evil Creature Attack Shout 2](https://freesound.org/s/744793/) | qubodup |
-| patches_attack | [Small Evil Creature Attack Shout 3](https://freesound.org/s/744794/) | qubodup |
+| nine_attack | [cat hiss yowl](https://freesound.org/s/346310/) | taure |
+| nine_hurt | [Siamese Cat Yowls](https://freesound.org/s/826683/) | tcurless |
+| bubbles_attack | [Lobo Marino Grunendo - Growling Sea Lion](https://freesound.org/s/849186/) | Diim_1 |
+| bubbles_attack | [Sea Lion 1](https://freesound.org/s/680733/) | nifvimp |
+| bubbles_hurt | [Quick sea lion bark](https://freesound.org/s/503658/) | RavenWolfProds |
+| bubbles_hurt | [Sea Lion 2](https://freesound.org/s/680734/) | nifvimp |
+| bubbles_hurt | [Sea Lion 3](https://freesound.org/s/680735/) | nifvimp |
+| nibbles_attack, nibbles_hurt | [fruit_bats3](https://freesound.org/s/104205/) | polymorpheva |
+| patches_attack | [Rabbit snarls and growls](https://freesound.org/s/372076/) | kessir |
 | patches_hurt | [Rabbit oinks and squeaks](https://freesound.org/s/372075/) | kessir |
 
 The files ending in `_2` and `_3` are other takes from the same recordings, and where

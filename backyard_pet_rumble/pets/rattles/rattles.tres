@@ -143,6 +143,7 @@ attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
 more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
 more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+plain_voice = true
 nickname = "The Bad Boy"
 intro_lines = Array[String](["I was a good boy. Look where that got me.", "Has anybody seen my other leg? No? Then I'll take yours.", "I've been down there for years. The worms are terrible company."])
 rival_line = "You dug in my garden. I was IN that garden."

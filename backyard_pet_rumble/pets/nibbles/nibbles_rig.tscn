@@ -12,7 +12,6 @@
 [ext_resource type="Texture2D" path="res://pets/nibbles/hand.png" id="hand"]
 [ext_resource type="Texture2D" path="res://pets/nibbles/hand_open.png" id="hand_open"]
 [ext_resource type="Texture2D" path="res://pets/nibbles/foot.png" id="foot"]
-[ext_resource type="Texture2D" path="res://pets/nibbles/hand_near.png" id="hand_near"]
 [ext_resource type="Texture2D" path="res://pets/nibbles/tail_attack.png" id="tail_attack"]
 
 [node name="NibblesRig" type="Node2D"]
@@ -100,7 +99,7 @@ bend = -1.0
 limb = ExtResource("arm")
 limb_joint = Vector2(37, 27)
 limb_end = 125.5
-hand = ExtResource("hand_near")
-hand_middle = Vector2(53, 142)
+hand = ExtResource("hand")
+hand_middle = Vector2(50, 45)
 open_hand = ExtResource("hand_open")
 open_hand_middle = Vector2(50, 47)

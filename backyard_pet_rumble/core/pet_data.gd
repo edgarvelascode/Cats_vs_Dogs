@@ -79,6 +79,8 @@ enum Entrance { WALK, DASH, ROLL, HOP, FLY, DROP }
 ## Other takes, so a pet doesn't repeat itself.
 @export var more_attack_sounds: Array[AudioStream] = []
 @export var more_hurt_sounds: Array[AudioStream] = []
+## Plays the recordings nearly as they are. These sound artificial when bent.
+@export var plain_voice := false
 
 @export_group("Character")
 @export var nickname := ""

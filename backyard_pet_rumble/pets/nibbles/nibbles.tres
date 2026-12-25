@@ -16,7 +16,7 @@
 [ext_resource type="Texture2D" path="res://pets/nibbles/garlic.png" id="garlic_picture"]
 [ext_resource type="Texture2D" path="res://pets/nibbles/chihuahua_bat.png" id="chihuahua_bat_picture"]
 [ext_resource type="Texture2D" path="res://art/finishers/coffin.png" id="coffin_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/juice_box.png" id="juice_box_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/bat_nap.png" id="bat_nap_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -116,9 +116,9 @@ prop = ExtResource("coffin_prop")
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Juiced"
+title = "Bat Nap"
 kind = 3
-prop = ExtResource("juice_box_prop")
+prop = ExtResource("bat_nap_prop")
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
@@ -150,7 +150,8 @@ attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
 more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
 more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
-nickname = "The Juice Box"
+plain_voice = true
+nickname = "The Midnight Snack"
 intro_lines = Array[String](["I have come to suck... do you have any oranges?", "I am six hundred years old. In fruit years. Show respect.", "Do not open the curtains. DO NOT OPEN THE CURTAINS!"])
 rival_line = "Your neck is safe. Your lunch box is not."
 win_line = "A light snack. With pulp."

@@ -149,6 +149,7 @@ attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
 more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
 more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+plain_voice = true
 nickname = "The Last Life"
 intro_lines = Array[String](["Eight times I came back. The ninth time I was too tired.", "I'm not haunting you. I live here. You're the one who's in the way.", "Boo. There. Can I go back to not sleeping now?"])
 rival_line = "I remember you. I have nothing else to do."

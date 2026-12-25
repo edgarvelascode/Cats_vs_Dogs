@@ -146,6 +146,7 @@ attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
 more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
 more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+plain_voice = true
 nickname = "The Second Flush"
 intro_lines = Array[String](["You flushed me. I found the way back.", "I forget why I'm angry every three seconds. Then I see you.", "Blub. That's zombie for blub."])
 rival_line = "It was you who held the handle."

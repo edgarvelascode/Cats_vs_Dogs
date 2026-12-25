@@ -3712,8 +3712,8 @@ msgstr "Vuelo de la despensa"
 msgid "All You Can Drink"
 msgstr "Barra libre"
 
-msgid "The Juice Box"
-msgstr "El Juguito"
+msgid "The Midnight Snack"
+msgstr "El Bocadillo de Medianoche"
 
 msgid "I have come to suck... do you have any oranges?"
 msgstr "He venido a chupar... ¿tienes naranjas?"
@@ -3763,8 +3763,8 @@ msgstr "Ahora el conde bebe de la copa dorada, con un popote diminuto. Les pidi�
 msgid "Good Evening"
 msgstr "Buenas noches"
 
-msgid "Juiced"
-msgstr "Hecho jugo"
+msgid "Bat Nap"
+msgstr "Siesta de murciélago"
 
 msgid "Garlic Breath"
 msgstr "Aliento a ajo"

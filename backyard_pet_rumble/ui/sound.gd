@@ -124,11 +124,13 @@ func cry(pet: PetData, is_hurt: bool, strength: float, volume := 0.0) -> void:
 	_last_cry_of[[pet.name, is_hurt]] = take
 	_last_cries.append(take)
 	var pitch := lerpf(1.2, 0.88, strength) * randf_range(0.95, 1.05)
+	if pet.plain_voice:
+		pitch = lerpf(1.05, 0.97, strength) * randf_range(0.98, 1.02)
 	var player := play(take, pitch, volume + lerpf(-7.0, 1.0, strength))
 	if strength < 0.35:
 		# Cut short.
 		player.create_tween().tween_property(player, "volume_db", -50.0, 0.12).set_delay(0.13 + strength * 0.5)
-	elif strength > 0.9:
+	elif strength > 0.9 and not pet.plain_voice:
 		# Sinks at the end.
 		player.create_tween().tween_property(player, "pitch_scale", pitch * 0.72, 0.9).set_delay(0.15)
 

@@ -189,6 +189,7 @@ attack_sound = ExtResource("attack")
 hurt_sound = ExtResource("hurt")
 more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
 more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+plain_voice = true
 nickname = "The Spare Parts"
 intro_lines = Array[String](["This leg is new. So is this one. Don't ask whose they are.", "I had a heart once. It's in a jar somewhere.", "Stop staring at my ear. It was on sale."])
 rival_line = "You have such a nice left arm. Are you using it?"
