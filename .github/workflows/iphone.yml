@@ -121,7 +121,12 @@ jobs:
           phone=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $phone
           xcrun simctl bootstatus $phone -b > /dev/null
-          xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345'
+          # A simulator that has just started can be too busy to answer.
+          for i in 1 2 3 4 5; do
+            sleep 20
+            xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345' && break
+            [ $i != 5 ]
+          done
           for i in 1 2 3 4 5; do
             sleep 20
             xcrun simctl io $phone screenshot $out/safari$i.png
