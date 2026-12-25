@@ -90,6 +90,11 @@ jobs:
           done
           cat $out/tour.log
           xcrun simctl io $phone screenshot $out/last.png || true
+          # Small copies in the log, for whoever can read only that.
+          for picture in $out/*.png; do
+            sips -s format jpeg -s formatOptions 60 -Z 1100 $picture --out small.jpg > /dev/null
+            echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
+          done
           grep -q 'TOUR DONE' $out/tour.log
       - uses: actions/upload-artifact@v4
         if: always()
