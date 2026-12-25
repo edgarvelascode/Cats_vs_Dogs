@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccxt44scxlgt5"
-path="res://.godot/imported/cherry.png-79532161f04efbd984faf5d6c5113dc8.ctex"
+uid="uid://bb3um3ye60fhf"
+path="res://.godot/imported/snail_shell.png-15b172497f6bc76f188b1052e2c13309.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/nibbles/cherry.png"
-dest_files=["res://.godot/imported/cherry.png-79532161f04efbd984faf5d6c5113dc8.ctex"]
+source_file="res://art/finishers/snail_shell.png"
+dest_files=["res://.godot/imported/snail_shell.png-15b172497f6bc76f188b1052e2c13309.ctex"]
 
 [params]
 

@@ -543,11 +543,16 @@ func _show_tosses(delta: float, blend: float) -> void:
 			sprite.texture = toss.move.picture(toss.number)
 			sprite.scale = Vector2.ONE * 0.34 * toss.move.size
 			sprite.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			sprite.hframes = 2 if toss.move.has_wings else 1
 			add_child(sprite)
 			_toss_sprites[toss] = sprite
 		var behind := toss.direction * toss.move.flight_speed * (1.0 - blend)
 		_toss_sprites[toss].position = to_screen(toss.x - behind, toss.y)
-		_toss_sprites[toss].rotation += delta * TAU * toss.move.spin * toss.direction
+		if toss.move.has_wings:
+			_toss_sprites[toss].frame = (toss.age / 6 + toss.number) % 2
+			_toss_sprites[toss].flip_h = toss.direction < 0
+		else:
+			_toss_sprites[toss].rotation += delta * TAU * toss.move.spin * toss.direction
 	for toss in _toss_sprites.keys():
 		if toss not in fight.tosses:
 			_toss_sprites[toss].queue_free()

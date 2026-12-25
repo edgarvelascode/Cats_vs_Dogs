@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b62loco0ecylf"
-path="res://.godot/imported/kiwi.png-fd3ca529af6e59fa89841c98f71f14c8.ctex"
+uid="uid://c3oaa6dwpi3pe"
+path="res://.godot/imported/chihuahua_bat.png-1ae809adc8f8b70ef785302b1017a036.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/nibbles/kiwi.png"
-dest_files=["res://.godot/imported/kiwi.png-fd3ca529af6e59fa89841c98f71f14c8.ctex"]
+source_file="res://pets/nibbles/chihuahua_bat.png"
+dest_files=["res://.godot/imported/chihuahua_bat.png-1ae809adc8f8b70ef785302b1017a036.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b677et3la4tou"
-path="res://.godot/imported/plum.png-dba39cfb72e8192f15ce35b3e1054c56.ctex"
+uid="uid://cxn7dd8ila81k"
+path="res://.godot/imported/garlic.png-8620232b031af775c5af984fcdb2e36e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/nibbles/plum.png"
-dest_files=["res://.godot/imported/plum.png-dba39cfb72e8192f15ce35b3e1054c56.ctex"]
+source_file="res://pets/nibbles/garlic.png"
+dest_files=["res://.godot/imported/garlic.png-8620232b031af775c5af984fcdb2e36e.ctex"]
 
 [params]
 

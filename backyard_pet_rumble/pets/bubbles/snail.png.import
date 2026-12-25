@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nnucq8jko1ya"
-path="res://.godot/imported/orange.png-532e79c834d3d75b83604eafd467a837.ctex"
+uid="uid://depa1fex7h3gk"
+path="res://.godot/imported/snail.png-1e6fbd4d2196f7d887e1f7207db176a0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/nibbles/orange.png"
-dest_files=["res://.godot/imported/orange.png-532e79c834d3d75b83604eafd467a837.ctex"]
+source_file="res://pets/bubbles/snail.png"
+dest_files=["res://.godot/imported/snail.png-1e6fbd4d2196f7d887e1f7207db176a0.ctex"]
 
 [params]
 

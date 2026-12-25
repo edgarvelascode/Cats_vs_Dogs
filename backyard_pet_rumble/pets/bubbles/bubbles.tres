@@ -12,9 +12,9 @@
 [ext_resource type="AudioStream" path="res://sounds/bubbles_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/bubbles_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/bubbles/glob.png" id="glob_picture"]
-[ext_resource type="Texture2D" path="res://pets/bubbles/roll.png" id="roll_picture"]
+[ext_resource type="Texture2D" path="res://pets/bubbles/snail.png" id="snail_picture"]
 [ext_resource type="Texture2D" path="res://art/finishers/toilet.png" id="toilet_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/toilet_roll.png" id="toilet_roll_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/snail_shell.png" id="snail_shell_prop"]
 [ext_resource type="Texture2D" path="res://art/finishers/fish_bowl.png" id="fish_bowl_prop"]
 
 [sub_resource type="Resource" id="quick"]
@@ -46,7 +46,7 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="toss"]
 script = ExtResource("move")
-title = "Soggy Toilet Roll"
+title = "Dead Snail"
 motion = 5
 kind = 1
 damage = 3.0
@@ -55,7 +55,7 @@ recovery = 9
 reach = 60.0
 stun = 10
 push = 1.5
-texture = ExtResource("roll_picture")
+texture = ExtResource("snail_picture")
 flight_speed = 1.35
 path = 2
 spin = 1.4
@@ -112,9 +112,9 @@ prop = ExtResource("toilet_prop")
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "On a Roll"
+title = "Escar-Go"
 kind = 4
-prop = ExtResource("toilet_roll_prop")
+prop = ExtResource("snail_shell_prop")
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")

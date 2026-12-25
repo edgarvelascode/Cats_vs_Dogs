@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://badbxlfh2vuvv"
-path="res://.godot/imported/roll.png-e65453fee8f6cca3733b53f549d4a1d1.ctex"
+uid="uid://7wspqax2txjn"
+path="res://.godot/imported/beagle_bat.png-6246f0dc80e76f03e5d0c4a7492e63ad.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pets/bubbles/roll.png"
-dest_files=["res://.godot/imported/roll.png-e65453fee8f6cca3733b53f549d4a1d1.ctex"]
+source_file="res://pets/nibbles/beagle_bat.png"
+dest_files=["res://.godot/imported/beagle_bat.png-6246f0dc80e76f03e5d0c4a7492e63ad.ctex"]
 
 [params]
 

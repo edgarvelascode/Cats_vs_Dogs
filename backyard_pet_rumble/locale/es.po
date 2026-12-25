@@ -3619,8 +3619,8 @@ msgstr "Aletazo húmedo"
 msgid "Fishbowl Bonk"
 msgstr "Peceracazo"
 
-msgid "Soggy Toilet Roll"
-msgstr "Papel higiénico mojado"
+msgid "Dead Snail"
+msgstr "Caracol muerto"
 
 msgid "Bowl Water"
 msgstr "Agua de pecera"
@@ -3682,8 +3682,8 @@ msgstr "Bubbles ganó una copa, y hasta guarda el agua. Ahora vive en ella, al b
 msgid "One More Flush"
 msgstr "Otra descarga"
 
-msgid "On a Roll"
-msgstr "Rueda el rollo"
+msgid "Escar-Go"
+msgstr "Caracol rodante"
 
 msgid "Fishbowl Friend"
 msgstr "Amigo de pecera"
@@ -3700,11 +3700,11 @@ msgstr "Mordisquito"
 msgid "Cape Slap"
 msgstr "Capazo"
 
-msgid "Blood Orange"
-msgstr "Naranja sanguina"
+msgid "Garlic Head"
+msgstr "Cabeza de ajo"
 
-msgid "Fruit Salad"
-msgstr "Ensalada de frutas"
+msgid "Dog-Faced Bats"
+msgstr "Murciélagos con cara de perro"
 
 msgid "Bat Out of the Pantry"
 msgstr "Vuelo de la despensa"
@@ -3766,8 +3766,8 @@ msgstr "Buenas noches"
 msgid "Juiced"
 msgstr "Hecho jugo"
 
-msgid "Five a Day"
-msgstr "Cinco al día"
+msgid "Garlic Breath"
+msgstr "Aliento a ajo"
 
 msgid "Stitched-up Rabbit"
 msgstr "Coneja remendada"

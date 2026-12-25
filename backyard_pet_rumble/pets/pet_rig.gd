@@ -286,6 +286,7 @@ func _show_held(fighter: Fighter) -> void:
 	_held.visible = move != null and move.kind == MoveData.Kind.TOSS
 	if _held.visible:
 		_held.texture = move.picture(fighter.throws)
+		_held.hframes = 2 if move.has_wings else 1
 		_held.scale = Vector2.ONE * 0.5 * move.size
 		_held.position = _hold_at() + Vector2(-4, -20.0 * move.size)
 		_held.rotation = -0.5

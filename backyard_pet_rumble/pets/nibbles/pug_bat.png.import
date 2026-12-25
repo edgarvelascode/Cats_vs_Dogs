@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3tjstke1seji"
-path="res://.godot/imported/toilet_roll.png-69d4fa848363f759c19b38fd94e23552.ctex"
+uid="uid://1owl8olgf1ta"
+path="res://.godot/imported/pug_bat.png-52e03089ffc935ac81a88109733fa004.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/finishers/toilet_roll.png"
-dest_files=["res://.godot/imported/toilet_roll.png-69d4fa848363f759c19b38fd94e23552.ctex"]
+source_file="res://pets/nibbles/pug_bat.png"
+dest_files=["res://.godot/imported/pug_bat.png-52e03089ffc935ac81a88109733fa004.ctex"]
 
 [params]
 

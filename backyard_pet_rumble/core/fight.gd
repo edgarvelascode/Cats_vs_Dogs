@@ -297,7 +297,7 @@ func throw(owner: Fighter, move: MoveData) -> void:
 		toss.slices_left = 1 if move.slices else 0
 		toss.number = owner.throws
 		owner.throws += 1
-		var trail := 0.0 if move.spread > 0.0 else i * 7.0
+		var trail := 0.0 if move.spread > 0.0 and not move.has_wings else i * 7.0
 		toss.x = owner.x + owner.facing * (Fighter.BODY / 2.0 - trail)
 		toss.y = owner.y + TOSS_HEIGHT
 		toss.from_y = toss.y

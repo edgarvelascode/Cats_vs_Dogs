@@ -57,6 +57,9 @@ enum Motion { BITE, HEADBUTT, SWAT, SWIPE, ROAR, THROW, CHARGE, POUNCE, FLURRY, 
 @export var texture: Texture2D
 ## Thrown in turn with the first picture.
 @export var more_textures: Array[Texture2D] = []
+## The pictures show it twice, side by side, with the wings up and down. It flies
+## head first, in place of turning.
+@export var has_wings := false
 ## Steps flown each frame.
 @export var flight_speed := 1.5
 @export var size := 1.0
