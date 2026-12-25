@@ -962,7 +962,8 @@ func _on_match_ended(winner: int) -> void:
 	if sender:
 		sender.send_rest()
 	if watched:
-		_show_panel(tr("%s wins!") % players[winner], "Back to the cup", climb_wanted.emit, words, false)
+		var is_person: bool = int(watched.show.people[winner]) >= 0
+		_show_panel(tr("%s wins!") % (players[winner] if is_person else pet.name), "Back to the cup", climb_wanted.emit, words, false)
 	elif is_cup_fight and lockstep:
 		_show_panel(tr("You win!") if winner == lockstep.side else tr("%s wins!") % link.their_name, "Back to the cup", climb_wanted.emit, words, false)
 	elif lockstep:
