@@ -24,8 +24,6 @@ const CARD := Vector2(112, 112)
 const SMALL_CARD := Vector2(98, 98)
 ## The cards scroll when they need more height than this.
 const MOST_HEIGHT := 446.0
-## Free space under the last row.
-const FOOT := 110.0
 
 ## Remembered between visits. The first is player 1's pet.
 static var chosen := [0, SURPRISE]
@@ -52,6 +50,8 @@ var _title: Label
 var _scroll: ScrollContainer
 var _slots: Array[Button] = []
 var _cards: Array[Button] = []
+var _grid: GridContainer
+var _crypt: CryptRow
 var _about: Label
 var _go: Button
 ## Tells how far along a tournament is.
@@ -165,11 +165,7 @@ func _make_scroll() -> ScrollContainer:
 	margin.mouse_filter = Control.MOUSE_FILTER_PASS
 	margin.add_child(_make_grid())
 	rows.add_child(margin)
-	var foot := Control.new()
-	foot.name = "Foot"
-	foot.mouse_filter = Control.MOUSE_FILTER_PASS
-	foot.custom_minimum_size.y = FOOT
-	rows.add_child(foot)
+	rows.add_child(_make_crypt())
 	var fit := func() -> void:
 		var needed := rows.get_combined_minimum_size()
 		_scroll.custom_minimum_size = Vector2(needed.x, minf(needed.y, MOST_HEIGHT))
@@ -188,6 +184,7 @@ func card_of(pet_name: String) -> Button:
 
 func _make_grid() -> GridContainer:
 	var grid := GridContainer.new()
+	_grid = grid
 	var is_full := Season.has_visitors()
 	var size := SMALL_CARD if is_full else CARD
 	grid.columns = 7 if is_full else 6
@@ -217,6 +214,8 @@ func _make_grid() -> GridContainer:
 	# Visitors come before the legends, so there is never anybody below Midas.
 	for is_visitor: bool in [true, false]:
 		for i in _cards.size():
+			if Crypt.is_undead(_fighters[i].name):
+				continue
 			if i >= pets.size() and Season.is_visitor(_fighters[i].name) == is_visitor or i < pets.size() and is_visitor:
 				grid.add_child(_cards[i])
 	surprise.pressed.connect(_choose_surprise)
@@ -224,6 +223,29 @@ func _make_grid() -> GridContainer:
 	Style.mark(surprise, false, Style.PAPER)
 	grid.add_child(surprise)
 	return grid
+
+
+## The undead pets, who have no place up there and give nothing away.
+func _make_crypt() -> CryptRow:
+	var cells: Array[Button] = []
+	for i in _cards.size():
+		if Crypt.is_undead(_fighters[i].name):
+			cells.append(_cards[i])
+	var door := card_of(Crypt.DOOR)
+	var seen := _grid.get_children().filter(func(card: Control) -> bool: return card.visible)
+	var at := 0
+	if door and door.visible:
+		if seen.find(door) % _grid.columns == _grid.columns - 1:
+			# Or the surprise would sit below, in the way.
+			_grid.move_child(seen[-1], door.get_index())
+			at = 0
+		else:
+			at = seen.find(door) % _grid.columns
+	else:
+		door = null
+	_crypt = CryptRow.new()
+	_crypt.fill(cells, door, at, _grid.columns)
+	return _crypt
 
 
 ## What this tournament is about, and what it unlocks.
@@ -293,6 +315,7 @@ func _press_go() -> void:
 		return
 	_is_selected[_side] = true
 	if _pet_on(_side):
+		Crypt.find(_pet_on(_side).name)
 		Sound.cry(_pet_on(_side), false, 0.7)
 	Sound.play(preload("res://sounds/smack.wav"), 1.2, -4.0)
 	if not _is_done():
@@ -342,6 +365,8 @@ func _choose_surprise() -> void:
 func choose(index: int) -> void:
 	_is_selected[_side] = false
 	chosen[_side] = index
+	if not Crypt.is_undead(_fighters[index].name):
+		_crypt.close()
 	refresh()
 
 

@@ -5,6 +5,19 @@ extends PetRig
 ## follow, and the hands hold a boxing stance or go out towards the rival in an
 ## attack. Arms and legs then bend to join everything up.
 
+## Hovers over the ground, for pets without feet.
+@export var floats := false
+## Another tail for attacks, and where its joint is.
+@export var tail_attack: Texture2D
+@export var tail_attack_offset := Vector2.ZERO
+
+## Where each piece of a pet that falls apart ends up, and how far it turns.
+const PIECES := {
+	"Head": [Vector2(52, 96), 1.9], "Body": [Vector2(-6, 44), 1.35], "Tail": [Vector2(-74, 34), -1.2],
+	"ArmNear": [Vector2(64, 58), 0.9], "ArmFar": [Vector2(-92, 62), -1.0],
+	"LegNear": [Vector2(-48, -2), -0.5], "LegFar": [Vector2(84, -4), 0.6],
+}
+
 @onready var _body: Sprite2D = $Parts/Body
 @onready var _head: Sprite2D = $Parts/Head
 @onready var _tail: Sprite2D = $Parts/Tail
@@ -14,6 +27,8 @@ extends PetRig
 @onready var _body_home := _body.position
 @onready var _head_home := _head.position
 @onready var _tail_home := _tail.position
+@onready var _tail_calm := _tail.texture
+@onready var _tail_calm_offset := _tail.offset
 
 
 func _hop_pose(fighter: Fighter, pose: Pose) -> float:
@@ -297,6 +312,10 @@ func _lunge_pose(fighter: Fighter, pose: Pose) -> void:
 
 func _show_face(face: Texture2D) -> void:
 	_head.texture = face
+	if tail_attack:
+		var is_out := face == head_attack
+		_tail.texture = tail_attack if is_out else _tail_calm
+		_tail.offset = tail_attack_offset if is_out else _tail_calm_offset
 
 
 func _hold_at() -> Vector2:
@@ -310,6 +329,8 @@ func _place(fighter: Fighter) -> void:
 	# The body rises between footfalls and rolls from side to side.
 	var bob := absf(cos(_phase * TAU)) * -7.0 * pace
 	var sway := sin(_phase * TAU) * 0.05 * pace
+	if floats and fighter.state not in [Fighter.State.KNOCKED_OUT, Fighter.State.DIZZY]:
+		bob = -13.0 + sin(_clock * 2.6) * 6.0
 
 	# Lean from the hips, and squash towards the ground.
 	var hips := Vector2(0, -46)
@@ -350,6 +371,7 @@ func _place(fighter: Fighter) -> void:
 	_limbs[HAND_FAR].z_index = 1 if fighter.state == Fighter.State.GUARD else 0
 	_limbs[HAND_NEAR].z_index = _limbs[HAND_FAR].z_index
 
+	_scatter(fighter)
 	# Falling over turns everything around the middle of the body.
 	var fallen := clampf(pose.roll / FALLEN, 0.0, 1.0)
 	var middle := Vector2(0, -64)
@@ -361,6 +383,25 @@ func _place(fighter: Fighter) -> void:
 		* Transform2D(0.0, -middle)
 	)
 	_show_held(fighter)
+
+
+## Lets the pieces drop to the ground, and pulls them together again.
+func _scatter(fighter: Fighter) -> void:
+	if fighter.pet.specialty != PetData.Specialty.FALLS_APART:
+		return
+	var t := 1.0 - fighter.pieces_frames / float(Fighter.PIECES_FRAMES)
+	var out := ease(clampf(t / 0.2, 0.0, 1.0), 0.6) * (1.0 - smoothstep(0.74, 1.0, t))
+	var hop := sin(clampf(t / 0.2, 0.0, 1.0) * PI) * 46.0
+	for id: String in PIECES:
+		var piece: Node2D = _parts.get_node(id)
+		var place: Vector2 = PIECES[id][0] * out - Vector2(0, hop)
+		var turn: float = PIECES[id][1] * out
+		if piece is PetLimb:
+			# These are drawn from the ground up, so they turn around their middle.
+			var middle := Vector2(0, -50)
+			piece.transform = Transform2D(0.0, middle + place) * Transform2D(turn, Vector2.ZERO) * Transform2D(0.0, -middle)
+		else:
+			piece.transform = Transform2D(turn, place + piece.position) * Transform2D(0.0, -piece.position) * piece.transform
 
 
 ## Where a foot is during a run. On the ground it slides back exactly as fast

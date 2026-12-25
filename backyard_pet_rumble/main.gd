@@ -33,6 +33,15 @@ const VISITORS: Array[PetData] = [
 	preload("res://pets/nip/nip.tres"),
 	preload("res://pets/fizz/fizz.tres"),
 ]
+## Never announced. They sit in an unseen row under Midas on the character screen,
+## and join whoever picks them there. See Crypt.
+const UNDEAD: Array[PetData] = [
+	preload("res://pets/rattles/rattles.tres"),
+	preload("res://pets/nine/nine.tres"),
+	preload("res://pets/bubbles/bubbles.tres"),
+	preload("res://pets/nibbles/nibbles.tres"),
+	preload("res://pets/patches/patches.tres"),
+]
 
 var _screen: Node
 ## Only while playing against somebody on another device.
@@ -139,7 +148,7 @@ func show_start(opens_cups := false) -> void:
 func _show_scenes() -> void:
 	var screen := ScenesScreen.new()
 	# Nobody hears of the ones that are still a secret.
-	screen.pets.assign((PETS + HIDDEN + (VISITORS if Season.has_visitors() else [])).filter(func(pet: PetData) -> bool: return not Ladder.is_secret(pet.name)))
+	screen.pets.assign((PETS + HIDDEN + (VISITORS if Season.has_visitors() else []) + UNDEAD).filter(func(pet: PetData) -> bool: return not Ladder.is_secret(pet.name)))
 	screen.back_wanted.connect(show_start)
 	screen.cup_chosen.connect(func(cup: Ladder.Cup) -> void: _show_cup_story(cup, _show_scenes))
 	screen.part_chosen.connect(_replay)
@@ -258,7 +267,7 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD, is_settled := 
 	screen.mode = mode
 	screen.cup = cup
 	screen.pets = PETS
-	screen.hidden = HIDDEN + VISITORS
+	screen.hidden = HIDDEN + VISITORS + UNDEAD
 	screen.boss = BANDIT
 	if _invited_to:
 		screen.go_text = "Join your friend!"
@@ -336,7 +345,7 @@ func _welcome(then: Callable, visitor: PetData = null) -> void:
 	var screen := UnlockScreen.new()
 	screen.newcomer = pet
 	screen.winner = PETS[0]
-	for other in PETS + HIDDEN + VISITORS:
+	for other in PETS + HIDDEN + VISITORS + UNDEAD:
 		if other.name == champion and other != pet:
 			screen.winner = other
 	if visitor and visitor != pet:
@@ -408,7 +417,7 @@ func _warm_up(pet: PetData) -> void:
 func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 	var pair: Array[PetData] = []
 	for id in names:
-		for pet in PETS + HIDDEN + VISITORS:
+		for pet in PETS + HIDDEN + VISITORS + UNDEAD:
 			if pet.name == id:
 				pair.append(pet)
 	if pair.size() < 2:
@@ -474,10 +483,10 @@ func _pick_on_top(screen: Node, current: String, go_text: String, then: Callable
 	picker.mode = PetSelect.Mode.ONLINE
 	picker.go_text = go_text
 	picker.pets = PETS
-	picker.hidden = HIDDEN + VISITORS
+	picker.hidden = HIDDEN + VISITORS + UNDEAD
 	picker.boss = BANDIT
 	picker.layer = 5
-	var everyone := PETS + HIDDEN + VISITORS
+	var everyone := PETS + HIDDEN + VISITORS + UNDEAD
 	for i in everyone.size():
 		if everyone[i].name == current:
 			PetSelect.chosen[0] = i
@@ -522,7 +531,7 @@ func _enter_online_cup(code := "", is_new := false) -> void:
 	var mine := CupLink.open_cup_of_mine()
 	var pet: PetData = _playable()[0]
 	for other in _playable():
-		if other.name == mine.get("pet") or not mine and PetSelect.chosen[0] >= 0 and other == (PETS + HIDDEN + VISITORS)[PetSelect.chosen[0]]:
+		if other.name == mine.get("pet") or not mine and PetSelect.chosen[0] >= 0 and other == (PETS + HIDDEN + VISITORS + UNDEAD)[PetSelect.chosen[0]]:
 			pet = other
 	_cup.pet = pet.name
 	_cup.look = Wardrobe.look_of(pet.name)
@@ -541,7 +550,7 @@ func _show_online_cup() -> void:
 	var screen := CupScreen.new()
 	screen.link = _cup
 	screen.pets = _playable()
-	screen.all_pets = PETS + HIDDEN + VISITORS
+	screen.all_pets = PETS + HIDDEN + VISITORS + UNDEAD
 	screen.leave_wanted.connect(show_start)
 	screen.my_fight_wanted.connect(_start_cup_fight)
 	screen.pet_wanted.connect(func() -> void:
@@ -569,7 +578,7 @@ func _start_cup_fight(fight: Dictionary) -> void:
 		return
 	var pet: PetData
 	var rival: PetData
-	for other in PETS + HIDDEN + VISITORS:
+	for other in PETS + HIDDEN + VISITORS + UNDEAD:
 		pet = other if other.name == _cup.pet else pet
 		rival = other if other.name == fight.rival.pet else rival
 	if rival == null:
@@ -616,7 +625,7 @@ func _hang_up() -> void:
 
 ## Goes on with this pet's climb, or starts one.
 func _climb(pet: PetData, cup: Ladder.Cup, difficulty: int) -> void:
-	var ladder := Ladder.new(pet, PETS, BANDIT, cup, HIDDEN + VISITORS)
+	var ladder := Ladder.new(pet, PETS, BANDIT, cup, HIDDEN + VISITORS + UNDEAD)
 	ladder.load_progress()
 	ladder.difficulty = difficulty
 	if ladder.step == 0 and _tell_story(ladder, "story_start", tr("%s's story"), "Climb!", _show_ladder.bind(ladder)):
@@ -704,7 +713,7 @@ func _reveal(ladder: Ladder) -> void:
 
 
 func _playable() -> Array[PetData]:
-	return PETS + (HIDDEN + VISITORS).filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
+	return PETS + (HIDDEN + VISITORS + UNDEAD).filter(func(pet: PetData) -> bool: return Ladder.has_joined(pet.name))
 
 
 ## Any pet but this one.

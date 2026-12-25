@@ -277,6 +277,8 @@ static func remember_once(what: String, id: String, from := FILES[Cup.BACKYARD])
 
 ## Whether nothing about this pet may be shown yet.
 static func is_secret(id: String) -> bool:
+	if Crypt.is_undead(id):
+		return not Crypt.is_found(id)
 	return id in LEGENDS and wins_missing(id) > 0 and not has_been("revealed", id)
 
 
@@ -286,6 +288,8 @@ static func is_secret(id: String) -> bool:
 static func has_joined(id: String, files := FILES) -> bool:
 	if Season.is_visitor(id):
 		return Season.has_visitors() and has_been("met", id, files[Cup.BACKYARD])
+	if Crypt.is_undead(id):
+		return has_been("met", id, files[Cup.BACKYARD])
 	return id != GRAND_PRIZE and id not in WINS_NEEDED or wins_missing(id, files) == 0 and has_been("met", id, files[Cup.BACKYARD])
 
 

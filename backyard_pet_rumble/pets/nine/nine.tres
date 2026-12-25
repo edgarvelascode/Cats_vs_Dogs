@@ -1,0 +1,150 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/nine/nine_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/nine/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/nine_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/nine_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/nine_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/nine_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/nine_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/nine_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/nine/tea.png" id="tea_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/bed_sheet.png" id="bed_sheet_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/urn.png" id="urn_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Cold Paw"
+motion = 2
+kind = 0
+damage = 4.6
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Table Flip"
+motion = 3
+kind = 0
+damage = 11.3
+windup = 19
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Cold Cup of Tea"
+motion = 5
+kind = 1
+damage = 3.2
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("tea_picture")
+flight_speed = 1.5
+spin = 0.9
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Boo"
+motion = 4
+kind = 0
+damage = 8.6
+windup = 13
+recovery = 22
+reach = 30.0
+stun = 24
+push = 16.0
+recharge = 3.8
+slow = 1.5
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Cold Shiver"
+motion = 6
+kind = 2
+damage = 9.2
+windup = 11
+recovery = 22
+reach = 34.0
+stun = 26
+push = 10.0
+recharge = 4.4
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Nine Lives of Grudges"
+motion = 8
+kind = 2
+damage = 25.1
+windup = 14
+recovery = 28
+reach = 42.0
+stun = 38
+push = 16.0
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "One of Us"
+kind = 13
+prop = ExtResource("bed_sheet_prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Ashes to Ashes"
+kind = 1
+prop = ExtResource("urn_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Tea Time"
+kind = 15
+prop = ExtResource("tea_picture")
+
+[resource]
+script = ExtResource("pet")
+name = "Nine"
+species = "Ghost Cat"
+about = "Walks Through Walls: her dash goes right through her rival, and through anything thrown at her."
+specialty = 23
+life = 93.0
+speed = 30.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.72, 0.82, 1.0, 1)
+element = 21
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Last Life"
+intro_lines = Array[String](["Eight times I came back. The ninth time I was too tired.", "I'm not haunting you. I live here. You're the one who's in the way.", "Boo. There. Can I go back to not sleeping now?"])
+rival_line = "I remember you. I have nothing else to do."
+win_line = "Now you know how it feels. Tea?"
+join_lines = Array[String](["It got cold in here. Did somebody leave the window open?", "That's me. I'm the draft.", "You could haunt our house! We have a very nice attic.", "I've been in your attic since spring. Your boxes are a disgrace. Fine. I'll stay."])
+story_start = Array[String](["Life one was a car. Life two was the same car. Nine does not want to talk about life six.", "After the last one, she was promised eternal rest. Then a yard full of pets started a tournament under her window.", "She put down her tea. She floated down the stairs. Nobody had seen her this angry since the vacuum cleaner."])
+story_middle = Array[String](["She has asked everybody for silence. Politely, the first time.", "One more fight, and then she is going to lie down. For ever, if possible."])
+ending = "Nine took the cup upstairs and drank her tea from it. It goes straight through her and onto the carpet. The carpet is fine with it. The carpet has seen things."
+entrance = 4
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

@@ -129,6 +129,12 @@ func _status(fighter: Fighter) -> String:
 		return tr("Slowed")
 	if fighter.is_regrowing():
 		return tr("Healing")
+	if fighter.is_undead():
+		return tr("Dead in %d") % ceili(fighter.last_breath / 60.0)
+	if fighter.pieces_frames > 0:
+		return tr("In pieces")
+	if fighter.pet.borrowed:
+		return tr(fighter.heavy.title)
 	if fighter.pet.specialty == PetData.Specialty.CHEEK_STASH:
 		return tr("Seeds %d") % fighter.stash
 	if fighter.is_lit():

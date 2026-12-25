@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pets/upright_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://pets/pet_limb.gd" id="limb"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/tail.png" id="tail"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/body.png" id="body"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/head.png" id="head"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/head_attack.png" id="head_attack"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/head_hurt.png" id="head_hurt"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/arm.png" id="arm"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/leg.png" id="leg"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/hand.png" id="hand"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/hand_open.png" id="hand_open"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/foot.png" id="foot"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/hand_near.png" id="hand_near"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/tail_attack.png" id="tail_attack"]
+
+[node name="NibblesRig" type="Node2D"]
+texture_filter = 4
+script = ExtResource("rig")
+head_calm = ExtResource("head")
+head_attack = ExtResource("head_attack")
+head_hurt = ExtResource("head_hurt")
+tail_attack = ExtResource("tail_attack")
+tail_attack_offset = Vector2(-305, -325)
+
+[node name="Parts" type="Node2D" parent="."]
+
+[node name="Tail" type="Sprite2D" parent="Parts"]
+position = Vector2(-15.4, -50)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-143, -163)
+
+[node name="ArmFar" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(23.1, -84.6)
+rest = Vector2(47, -79)
+length = 49.2
+most_stretch = 3.4
+bend = -1.0
+tint = Color(0.78, 0.7, 0.76, 1)
+limb = ExtResource("arm")
+limb_joint = Vector2(37, 27)
+limb_end = 125.5
+hand = ExtResource("hand")
+hand_middle = Vector2(50, 45)
+open_hand = ExtResource("hand_open")
+open_hand_middle = Vector2(50, 47)
+
+[node name="LegFar" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(18.5, -49.2)
+rest = Vector2(28, -8.5)
+length = 35.4
+most_stretch = 1.7
+bend = 1.0
+tint = Color(0.78, 0.7, 0.76, 1)
+limb = ExtResource("leg")
+limb_joint = Vector2(42, 32)
+limb_end = 102.8
+hand = ExtResource("foot")
+hand_middle = Vector2(48, 42)
+
+[node name="Body" type="Sprite2D" parent="Parts"]
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("body")
+centered = false
+offset = Vector2(-99, -250)
+
+[node name="LegNear" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(-19.2, -49.2)
+rest = Vector2(-26, -8.5)
+length = 35.4
+most_stretch = 1.7
+bend = 1.0
+limb = ExtResource("leg")
+limb_joint = Vector2(42, 32)
+limb_end = 102.8
+hand = ExtResource("foot")
+hand_middle = Vector2(48, 42)
+
+[node name="Head" type="Sprite2D" parent="Parts"]
+position = Vector2(4.6, -104.6)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("head")
+centered = false
+offset = Vector2(-274, -387)
+
+[node name="ArmNear" type="Node2D" parent="Parts"]
+script = ExtResource("limb")
+joint = Vector2(-22.3, -82.3)
+rest = Vector2(9, -68)
+length = 49.2
+most_stretch = 3.4
+bend = -1.0
+limb = ExtResource("arm")
+limb_joint = Vector2(37, 27)
+limb_end = 125.5
+hand = ExtResource("hand_near")
+hand_middle = Vector2(53, 142)
+open_hand = ExtResource("hand_open")
+open_hand_middle = Vector2(50, 47)

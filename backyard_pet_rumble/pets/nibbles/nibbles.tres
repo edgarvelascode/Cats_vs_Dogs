@@ -1,0 +1,160 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/nibbles/nibbles_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/nibbles_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/nibbles_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/nibbles_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/nibbles_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/nibbles_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/nibbles_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/cherry.png" id="cherry_picture"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/kiwi.png" id="kiwi_picture"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/orange.png" id="orange_picture"]
+[ext_resource type="Texture2D" path="res://pets/nibbles/plum.png" id="plum_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/coffin.png" id="coffin_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/juice_box.png" id="juice_box_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Tiny Bite"
+motion = 0
+kind = 0
+damage = 4.4
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Cape Slap"
+motion = 3
+kind = 0
+damage = 10.6
+windup = 19
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Blood Orange"
+motion = 5
+kind = 1
+damage = 3.1
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("orange_picture")
+flight_speed = 1.6
+spin = 1.3
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Fruit Salad"
+motion = 2
+kind = 1
+damage = 3.8
+windup = 15
+recovery = 21
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("plum_picture")
+flight_speed = 1.75
+recharge = 3.5
+shots = 3
+spread = 0.32
+size = 0.85
+spin = 1.2
+more_textures = Array[Texture2D]([ExtResource("cherry_picture"), ExtResource("kiwi_picture")])
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Bat Out of the Pantry"
+motion = 7
+kind = 2
+damage = 8.6
+windup = 12
+recovery = 24
+reach = 38.0
+stun = 26
+push = 12.0
+recharge = 4.6
+leap = 14.0
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "All You Can Drink"
+motion = 8
+kind = 2
+damage = 23.5
+windup = 14
+recovery = 28
+reach = 42.0
+stun = 38
+push = 16.0
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "Good Evening"
+kind = 9
+prop = ExtResource("coffin_prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Juiced"
+kind = 3
+prop = ExtResource("juice_box_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Five a Day"
+kind = 15
+prop = ExtResource("orange_picture")
+
+[resource]
+script = ExtResource("pet")
+name = "Count Nibbles"
+species = "Vampire Fruit Bat"
+about = "Thirsty: his specials drink back some life, and take some of the rival's Big Move with it."
+specialty = 25
+life = 92.0
+speed = 28.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.8, 0.42, 0.62, 1)
+element = 23
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Juice Box"
+intro_lines = Array[String](["I have come to suck... do you have any oranges?", "I am six hundred years old. In fruit years. Show respect.", "Do not open the curtains. DO NOT OPEN THE CURTAINS!"])
+rival_line = "Your neck is safe. Your lunch box is not."
+win_line = "A light snack. With pulp."
+join_lines = Array[String](["Please don't bite us!", "Bite you? You're made of meat. It's disgusting. I want your fruit bowl.", "There's a banana. It's a bit brown.", "Brown? I am a count! ... Is it sweet? I shall move into the closet at once."])
+story_start = Array[String](["Count Nibbles comes from a long line of terrible vampires. He faints at the sight of blood.", "He lives on juice. Every night he visits the kitchens of the neighborhood, and every morning the oranges are flat.", "Then somebody in the yard put a lock on the fridge. The Count took that personally. He takes everything personally."])
+story_middle = Array[String](["The fruit bowls of the whole street are empty, and the Count is still thirsty. He says it's a curse. It's mostly sugar.", "One more fight, before the sun comes up and he has to be dramatic about it."])
+ending = "The Count drinks from the golden cup now, with a tiny straw. He has asked the others to call him Your Juiciness. They call him Nibbles. He sulks about it in the closet, upside down."
+entrance = 4
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

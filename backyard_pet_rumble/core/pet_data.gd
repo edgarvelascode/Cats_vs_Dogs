@@ -26,12 +26,17 @@ enum Specialty {
 	SWEET_TOOTH, ## Specials that land give some life back.
 	NAUGHTY_LIST, ## Every third special hits half as hard again.
 	COUNTDOWN, ## Every ten seconds, one hit does far more damage.
+	FALLS_APART, ## A hard hit knocks this pet to pieces, which nothing can hit.
+	WALKS_THROUGH, ## Dashes through the rival and through tosses.
+	ALREADY_DEAD, ## Fights on for a moment after a knockout.
+	THIRSTY, ## Specials that land drink life and some of the rival's Big Move.
+	BORROWED_PARTS, ## Another Heavy every round: see `borrowed`.
 }
 
 ## The power that shows in this pet's attacks. It changes looks, not damage.
 enum Element {
 	NONE, LIGHTNING, FIRE, STEEL, WIND, STONE, SOUND, SUNLIGHT, JUNGLE, SHADOW, SAND, WATER, POISON, RAINBOW, AMBER,
-	GOLD, ICE, SUGAR, COAL, SPARKS,
+	GOLD, ICE, SUGAR, COAL, SPARKS, BONES, SPIRIT, BOG, JUICE, BUTTONS,
 }
 
 ## How a pet comes into the yard before the first round.
@@ -61,6 +66,8 @@ enum Entrance { WALK, DASH, ROLL, HOP, FLY, DROP }
 @export var big_move: MoveData
 ## What a Heavy leaves behind, for pets with black ice.
 @export var leftover: MoveData
+## Heavies for the rounds after the first, for pets with borrowed parts.
+@export var borrowed: Array[MoveData] = []
 
 @export_group("Looks and sounds")
 @export var color := Color.WHITE

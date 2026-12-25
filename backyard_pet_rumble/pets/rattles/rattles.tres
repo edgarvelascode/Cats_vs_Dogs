@@ -1,0 +1,155 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/rattles/rattles_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/rattles/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/rattles_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/rattles_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/rattles_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/rattles_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/rattles_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/rattles_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/rattles/boot.png" id="boot_picture"]
+[ext_resource type="Texture2D" path="res://pets/rattles/rib.png" id="rib_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/grave.png" id="grave_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Jaw Clack"
+motion = 0
+kind = 0
+damage = 4.4
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Shin Swing"
+motion = 3
+kind = 0
+damage = 10.8
+windup = 19
+recovery = 24
+reach = 14.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Own Leg"
+motion = 5
+kind = 1
+damage = 3.0
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("boot_picture")
+flight_speed = 1.7
+path = 4
+spin = 1.8
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Rack of Ribs"
+motion = 4
+kind = 1
+damage = 3.9
+windup = 15
+recovery = 21
+reach = 60.0
+stun = 18
+push = 3.0
+texture = ExtResource("rib_picture")
+flight_speed = 1.7
+recharge = 3.4
+shots = 3
+spread = 0.3
+size = 0.9
+spin = 1.4
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Skull Roll"
+motion = 10
+kind = 2
+damage = 8.8
+windup = 12
+recovery = 22
+reach = 34.0
+stun = 26
+push = 12.0
+recharge = 4.4
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Total Collapse"
+motion = 8
+kind = 2
+damage = 24.0
+windup = 14
+recovery = 28
+reach = 42.0
+stun = 38
+push = 16.0
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "It's Raining Rattles"
+kind = 15
+prop = ExtResource("boot_picture")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "Six Feet Under"
+kind = 1
+prop = ExtResource("grave_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Fetch This"
+kind = 23
+
+[resource]
+script = ExtResource("pet")
+name = "Rattles"
+species = "Skeleton Dachshund"
+about = "Falls Apart: a hard hit knocks him to pieces for a moment, and nothing can hit the pieces."
+specialty = 22
+life = 90.0
+speed = 28.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.9, 0.85, 0.72, 1)
+element = 20
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Bad Boy"
+intro_lines = Array[String](["I was a good boy. Look where that got me.", "Has anybody seen my other leg? No? Then I'll take yours.", "I've been down there for years. The worms are terrible company."])
+rival_line = "You dug in my garden. I was IN that garden."
+win_line = "Rest in pieces. I do."
+join_lines = Array[String](["Is that our bone? It has teeth!", "It's my bone. They're all my bones. Count them, if you dare.", "Do you want to come and bury something with us?", "I've been buried. It's overrated. I'll watch. Somebody pass me my leg."])
+story_start = Array[String](["Rattles was put to rest under the apple tree. He did not find it restful.", "For eleven years, other dogs came and buried their bones on top of him. Without asking!", "Last night, somebody dug in the wrong place. Rattles climbed out, picked a daisy off his head, put it back, and went looking for whoever it was."])
+story_middle = Array[String](["He has lost his left leg twice and found it three times. He isn't asking questions.", "One more fight. Then he would like some peace and quiet, on top of the ground this time."])
+ending = "Rattles buried the cup under the apple tree, exactly where he used to lie. Whoever digs there now gets a trophy and then, very shortly after that, gets Rattles."
+entrance = 5
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

@@ -72,6 +72,17 @@ const NAUGHTY_COUNT := 3
 const NAUGHTY_BONUS := 1.5
 const FUSE_FRAMES := 600
 const FUSE_BONUS := 1.8
+## A hit that stuns for this long knocks a skeleton to pieces. It takes the pieces
+## a while to find each other, and then the glue has to dry.
+const HARD_STUN := 24
+const PIECES_FRAMES := 44
+const GLUE_FRAMES := 480
+## How long a dead pet keeps fighting.
+const LAST_BREATH_FRAMES := 180
+## Share of a special's damage that a thirsty pet drinks, and how much of the
+## rival's meter goes with it.
+const DRINK_SHARE := 0.2
+const DRINK_METER := 6.0
 
 var pet: PetData
 var x := 0.0
@@ -105,6 +116,13 @@ var safe_frames := 0
 var specials := 0
 ## Frames until the next hit goes off with a bang.
 var fuse := FUSE_FRAMES
+## This round's Heavy.
+var heavy: MoveData
+## Frames left in pieces, and until it can happen again.
+var pieces_frames := 0
+var glue_frames := 0
+## Frames left to fight on without any life.
+var last_breath := 0
 
 ## Quicks and Heavies in a row so far.
 var quicks := 0
@@ -142,11 +160,14 @@ var _hop_age := 0
 var _hop_pace := HOP_SPEED
 var _tail_attached := true
 var _has_risen := false
+var _has_died := false
+var _rounds := 0
 var _copies := {}
 
 
 func _init(data: PetData) -> void:
 	pet = data
+	heavy = pet.heavy
 
 
 func start_round(at: float, direction: int) -> void:
@@ -181,6 +202,15 @@ func start_round(at: float, direction: int) -> void:
 	safe_frames = 0
 	specials = 0
 	fuse = FUSE_FRAMES
+	pieces_frames = 0
+	glue_frames = 0
+	last_breath = 0
+	_has_died = false
+	heavy = pet.heavy
+	if pet.borrowed:
+		var turn := _rounds % (pet.borrowed.size() + 1)
+		heavy = pet.heavy if turn == 0 else pet.borrowed[turn - 1]
+	_rounds += 1
 	# The meter carries over between rounds. Specials start half a second away.
 	recharge = { pet.special_1: 30, pet.special_2: 30 }
 
@@ -220,6 +250,21 @@ func is_lit() -> bool:
 ## Whether a knockout would only make this pet angry.
 func can_rise() -> bool:
 	return pet.specialty == PetData.Specialty.REBORN and not _has_risen
+
+
+## Dashing right through things.
+func is_ghostly() -> bool:
+	return pet.specialty == PetData.Specialty.WALKS_THROUGH and state == State.DASH
+
+
+## Without any life, but still fighting.
+func is_undead() -> bool:
+	return life <= 0.0 and last_breath > 0
+
+
+## Beaten, once and for all.
+func is_out() -> bool:
+	return life <= 0.0 and last_breath <= 0
 
 
 func has_big_move() -> bool:
@@ -308,6 +353,11 @@ func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 	_reload_tosses()
 	if fight.phase == Fight.Phase.FIGHTING:
 		_feel_effects()
+		if last_breath > 0:
+			last_breath = last_breath - 1 if life <= 0.0 else 0
+			if is_out():
+				state = State.KNOCKED_OUT
+				fight.report("gave_out", self)
 	_slide()
 	frames -= 1
 
@@ -371,7 +421,7 @@ func _act(input: FightInput, foe: Fighter, fight: Fight) -> void:
 		"quick":
 			chosen = pet.quick
 		"heavy":
-			chosen = pet.heavy
+			chosen = heavy
 		"toss":
 			if tosses_left > 0:
 				chosen = pet.toss
@@ -466,6 +516,8 @@ func _feel_effects() -> void:
 	unhurt_frames += 1
 	safe_frames = maxi(0, safe_frames - 1)
 	fuse = maxi(0, fuse - 1)
+	pieces_frames = maxi(0, pieces_frames - 1)
+	glue_frames = maxi(0, glue_frames - 1)
 	if state == State.KNOCKED_OUT:
 		return
 	if poison_frames > 0:
@@ -545,7 +597,7 @@ func _release(foe: Fighter, fight: Fight) -> void:
 	fight.report("attack", self)
 	if pet.specialty == PetData.Specialty.MIGHTY_SNEEZE and move == pet.special_1:
 		fight.clear_air(self, SNEEZE_REACH)
-	if pet.specialty == PetData.Specialty.BLACK_ICE and move == pet.heavy:
+	if pet.specialty == PetData.Specialty.BLACK_ICE and move == heavy:
 		fight.add_trap(self, pet.leftover, x + facing * ICE_AT)
 	match move.kind:
 		MoveData.Kind.STRIKE:
@@ -634,7 +686,8 @@ func bump(damage: float, stun: int, direction: int) -> String:
 
 
 func eat(heal: float) -> void:
-	life = minf(pet.life, life + heal)
+	if life > 0.0:
+		life = minf(pet.life, life + heal)
 	meter = minf(FULL_METER, meter + heal)
 
 
@@ -676,7 +729,7 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 		damage *= NAUGHTY_BONUS
 	attacker.frames_since_hit = 0
 	unhurt_frames = 0
-	var is_heavy := hit == attacker.pet.heavy
+	var is_heavy := hit == attacker.heavy
 	if tucked_frames > 0:
 		damage *= TUCKED_DAMAGE
 	if is_heavy:
@@ -705,6 +758,11 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 			attacker.fuse = FUSE_FRAMES
 		if is_special and attacker.pet.specialty == PetData.Specialty.SWEET_TOOTH:
 			attacker.life = minf(attacker.pet.life, attacker.life + damage * SWEET_SHARE)
+		if is_special and attacker.pet.specialty == PetData.Specialty.THIRSTY and life > 0.0:
+			attacker.life = minf(attacker.pet.life, attacker.life + damage * DRINK_SHARE)
+			var sip := minf(meter, DRINK_METER)
+			meter -= sip
+			attacker.meter = minf(FULL_METER, attacker.meter + sip)
 	life = maxf(0.0, life - damage)
 	meter = minf(FULL_METER, meter + damage * meter_gain)
 	if hit != attacker.pet.big_move:
@@ -715,7 +773,11 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	if life <= 0.0 and can_rise():
 		_rise_again()
 		return "reborn"
-	if life <= 0.0:
+	if life <= 0.0 and pet.specialty == PetData.Specialty.ALREADY_DEAD and not _has_died:
+		_has_died = true
+		last_breath = LAST_BREATH_FRAMES
+		result = "undead"
+	if is_out():
 		state = State.KNOCKED_OUT
 		return "knockout"
 	if result == "blocked":
@@ -726,6 +788,17 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 			recharge[special] = maxi(recharge[special], roundi(hit.lock * 60.0))
 	if attacker.pet.specialty == PetData.Specialty.LINGERING_STINK and is_special:
 		poison_frames = POISON_FRAMES
+	if _falls_apart(hit):
+		pieces_frames = PIECES_FRAMES
+		glue_frames = GLUE_FRAMES
+		safe_frames = PIECES_FRAMES
+		state = State.STUNNED
+		frames = PIECES_FRAMES - 4
+		air_move = null
+		speed = 0.0
+		_dash_wanted = 0
+		_pressed = ""
+		return "scattered"
 	if tucked_frames == 0 and not _shrugs_off(attacker, hit):
 		state = State.STUNNED
 		frames = hit.stun
@@ -740,13 +813,17 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 	return result
 
 
+func _falls_apart(hit: MoveData) -> bool:
+	return pet.specialty == PetData.Specialty.FALLS_APART and glue_frames == 0 and hit.stun >= HARD_STUN
+
+
 func _shrugs_off(attacker: Fighter, hit: MoveData) -> bool:
 	if pet.specialty == PetData.Specialty.BIG_BONES and hit.kind == MoveData.Kind.TOSS:
 		return true
 	return (
 		pet.specialty == PetData.Specialty.STUBBORN
 		and state == State.WINDUP
-		and move == pet.heavy
-		and hit != attacker.pet.heavy
+		and move == heavy
+		and hit != attacker.heavy
 		and hit != attacker.pet.big_move
 	)

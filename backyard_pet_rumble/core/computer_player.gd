@@ -71,7 +71,7 @@ func read() -> FightInput:
 	if _punishes and _me.can_act() and _foe.is_breathless():
 		_guard_frames = 0
 		input.guard = false
-		input.heavy = _me.gap_to(_foe) <= _me.pet.heavy.reach
+		input.heavy = _me.gap_to(_foe) <= _me.heavy.reach
 		input.move = _me.facing
 		return input
 	_react(input)
@@ -185,7 +185,7 @@ func _choose(input: FightInput) -> void:
 		input.hop = true
 		_walk = toward
 		return
-	if gap > pet.heavy.reach:
+	if gap > _me.heavy.reach:
 		# Now and then, back off or hop in instead of walking straight ahead.
 		var mood := _random.randf()
 		if mood < 0.12:

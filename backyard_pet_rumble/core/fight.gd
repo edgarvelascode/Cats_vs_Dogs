@@ -159,7 +159,7 @@ static func rounded(value: float) -> float:
 func digest() -> int:
 	var facts := [phase, _phase_frames, frames_left, freeze, wins, round_number, tosses.size(), traps.size(), _until_surprise]
 	for pet in pets:
-		facts.append_array([pet.x, pet.y, pet.life, pet.meter, pet.state, pet.frames, pet.tosses_left, pet.facing, pet.fuse])
+		facts.append_array([pet.x, pet.y, pet.life, pet.meter, pet.state, pet.frames, pet.tosses_left, pet.facing, pet.fuse, pet.last_breath, pet.glue_frames])
 	for toss in tosses:
 		facts.append_array([toss.x, toss.y])
 	return hash(facts) & 0xffffffff
@@ -206,7 +206,7 @@ func _fight(left: FightInput, right: FightInput) -> void:
 	if has_surprises:
 		_step_surprise()
 	_apply_hits()
-	if pets[0].life <= 0.0 or pets[1].life <= 0.0 or frames_left <= 0:
+	if pets[0].is_out() or pets[1].is_out() or frames_left <= 0:
 		_end_round()
 
 
@@ -271,7 +271,7 @@ func _step_pets(left: FightInput, right: FightInput) -> void:
 func _keep_apart() -> void:
 	var a := pets[0]
 	var b := pets[1]
-	if absf(a.y - b.y) >= Fighter.CLEAR_HEIGHT:
+	if absf(a.y - b.y) >= Fighter.CLEAR_HEIGHT or a.is_ghostly() or b.is_ghostly():
 		return
 	var overlap := Fighter.BODY - absf(b.x - a.x)
 	if overlap <= 0.0:
@@ -314,7 +314,7 @@ func _step_tosses() -> void:
 	for toss in tosses:
 		_fly(toss)
 		var foe := pets[1] if toss.owner == pets[0] else pets[0]
-		var touches := absf(foe.x - toss.x) < TOSS_REACH and toss.y > foe.y + CLEARANCE and toss.y < foe.y + Fighter.TALL
+		var touches := absf(foe.x - toss.x) < TOSS_REACH and toss.y > foe.y + CLEARANCE and toss.y < foe.y + Fighter.TALL and not foe.is_ghostly()
 		if touches and _is_mirrored(toss, foe):
 			toss.owner = foe
 			toss.direction *= -1
@@ -488,6 +488,11 @@ func report(what: String, who: Fighter) -> void:
 
 
 func _end_round() -> void:
+	# Whoever outlasts the other after dying gets to call it a win.
+	for i in 2:
+		if pets[i].is_undead() and pets[1 - i].is_out():
+			pets[i].life = 1.0
+		pets[i].last_breath = 0
 	var left := pets[0].life / pets[0].pet.life
 	var right := pets[1].life / pets[1].pet.life
 	last_winner = -1

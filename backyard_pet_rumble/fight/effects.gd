@@ -23,6 +23,11 @@ const PIECES := {
 	PetData.Element.SUGAR: ["rock", Color("ff9ac0")],
 	PetData.Element.COAL: ["rock", Color("4a4258")],
 	PetData.Element.SPARKS: ["ray", Color("ffd23e")],
+	PetData.Element.BONES: ["shard", Color("fbf3dc")],
+	PetData.Element.SPIRIT: ["puff", Color("b9d2ff")],
+	PetData.Element.BOG: ["drop", Color("a9d86a")],
+	PetData.Element.JUICE: ["drop", Color("ff6a3c")],
+	PetData.Element.BUTTONS: ["rock", Color("e8433f")],
 }
 const SHAPES := {
 	"shard": [Vector2(-0.5, 0.9), Vector2(-0.6, 0), Vector2(0, -1.7), Vector2(0.6, 0), Vector2(0.5, 0.9)],
@@ -73,7 +78,7 @@ func add_element(element: PetData.Element, at: Vector2, size: float, count := 1)
 				var color: Color = piece[1]
 				if element == PetData.Element.RAINBOW:
 					color = Color.from_hsv(randf(), 0.55, 1.0)
-				elif element in [PetData.Element.SUGAR, PetData.Element.SPARKS]:
+				elif element in [PetData.Element.SUGAR, PetData.Element.SPARKS, PetData.Element.BUTTONS]:
 					color = Color.from_hsv(randf(), 0.6, 1.0)
 				add(piece[0], at + spread * 0.6, color, size * randf_range(0.6, 1.1), randf_range(0.3, 0.5))
 				_effects[-1].speed = spread.normalized() * randf_range(60.0, 200.0) + Vector2(0, -70)

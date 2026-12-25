@@ -674,6 +674,29 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Dropped the tail!")
 			if what == "guard_broken":
 				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Guard broken!")
+		"scattered":
+			_effects.add_element(who.pet.element, chest, 1.6, 18)
+			_effects.add("star", chest, Color.WHITE, 1.4, 0.3)
+			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Fell apart!")
+			_shake = maxf(_shake, 12.0)
+			_play("smack.wav", 1.3)
+			Sound.cry(who.pet, true, 0.8)
+			_rumble(who, 0.7)
+		"undead":
+			_effects.add("ring", chest, Color("a9d86a"), 1.8, 0.6)
+			_effects.add_element(who.pet.element, chest, 1.8, 20)
+			_effects.add("words", feet + Vector2(0, -230), Color("c8f08a"), 1.0, 1.2, "Already dead!")
+			_shake = 18.0
+			rig.flash()
+			_play("smack.wav", 0.7)
+			_play_stream(who.pet.attack_sound, 0.8)
+			if _crowd:
+				_crowd.cheer(0.8)
+		"gave_out":
+			_effects.add("star", chest, Color("a9d86a"), 1.2, 0.3)
+			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 1.0, "Oh. Right.")
+			_play("thump.wav", 0.8)
+			Sound.cry(who.pet, true, 1.0)
 		"reborn":
 			_effects.add("ring", chest, Color("ffd84a"), 2.2, 0.7)
 			_effects.add("ring", chest, Color.WHITE, 1.3, 0.45)

@@ -71,6 +71,8 @@ func _init() -> void:
 	_test_season()
 	_test_holiday_cup()
 	_test_visitors_fight()
+	_test_undead_fight()
+	_test_crypt()
 	_test_holiday_challenges()
 	_test_season_rewards()
 	_test_rivals()
@@ -388,7 +390,7 @@ func _test_boomerang_hits_twice() -> void:
 
 
 func _test_every_pet_can_finish_a_match() -> void:
-	for id in ["crumbs", "sniffles", "flurry", "fizz", "nip", "monty", "peanut", "boulder", "echo", "iggy", "pocket", "velvet", "matilda", "axel", "petunia"]:
+	for id in ["rattles", "nine", "bubbles", "nibbles", "patches", "crumbs", "sniffles", "flurry", "fizz", "nip", "monty", "peanut", "boulder", "echo", "iggy", "pocket", "velvet", "matilda", "axel", "petunia"]:
 		_check("%s can finish a match" % id, _play(ComputerPlayer.Level.NORMAL, 5, -1, _pet(id)).winner >= 0)
 
 
@@ -977,7 +979,7 @@ func _test_finishers_vary() -> void:
 
 func _test_scenes() -> void:
 	_check("A long text comes in pages of two sentences", Scenes.pages("One. Two! Three? Four... Five.") == ["One. Two!", "Three? Four...", "Five."])
-	for pet in _all_pets() + _legends() + _visitors():
+	for pet in _all_pets() + _legends() + _visitors() + _undead():
 		_check("No word of the ending is lost", " ".join(Scenes.pages(pet.ending)) == pet.ending)
 		_check("Only hidden pets have a first meeting", (Scenes.Part.REVEAL in Scenes.parts_of(pet)) == (pet.name in Ladder.LEGENDS))
 
@@ -985,7 +987,7 @@ func _test_scenes() -> void:
 func _test_every_pet_has_words() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends() + _visitors())
+	pets.append_array(_legends() + _visitors() + _undead())
 	for pet in pets:
 		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending
 			and pet.story_start.size() >= 2 and pet.story_middle.size() >= 2)
@@ -1001,10 +1003,10 @@ func _test_every_pet_has_words() -> void:
 func _test_homes() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends() + _visitors())
+	pets.append_array(_legends() + _visitors() + _undead())
 	for i in pets.size():
 		var place := Location.home(pets[i])
-		_check("%s has a home of its own" % pets[i].name, Location.FILES[place] == pets[i].name.to_lower().trim_prefix("saint "))
+		_check("%s has a home of its own" % pets[i].name, Location.FILES[place] == pets[i].name.to_lower().trim_prefix("saint ").trim_prefix("count "))
 		var ladder := Ladder.new(pets[i], _all_pets(), _pet("bandit"))
 		var seen := {}
 		for rival in ladder.rivals:
@@ -1117,7 +1119,7 @@ func _try_combo(pet: PetData, which: int, gap: float, in_air: int) -> bool:
 func _test_combos() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends() + _visitors())
+	pets.append_array(_legends() + _visitors() + _undead())
 	for pet in pets:
 		for which in Combos.LIST.size():
 			var works := false
@@ -1185,7 +1187,7 @@ func _test_wardrobe() -> void:
 	DirAccess.remove_absolute(Wardrobe.FILE)
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
-	pets.append_array(_legends() + _visitors())
+	pets.append_array(_legends() + _visitors() + _undead())
 	for pet in pets:
 		_check("%s knows where a hat goes" % pet.name, pet.name in Wardrobe.PLACES)
 	for suit in range(1, Wardrobe.SUITS.size()):
@@ -1339,6 +1341,87 @@ func _test_visitors_fight() -> void:
 	_check("Fizz counts down", fight.pets[0].is_lit())
 	fight.pets[1].take_hit(fight.pets[0], fizz.quick, 1)
 	_check("Then a hit goes boom", is_equal_approx(_biscuit.life - fight.pets[1].life, fizz.quick.damage * _biscuit.damage_taken * Fighter.FUSE_BONUS) and not fight.pets[0].is_lit())
+
+
+func _undead() -> Array[PetData]:
+	var pets: Array[PetData] = []
+	for id in Crypt.PETS:
+		pets.append(_pet(id.to_lower().trim_prefix("count ")))
+	return pets
+
+
+func _test_undead_fight() -> void:
+	# Rattles falls apart, and nothing can hit the pieces.
+	var fight := _fight(_pet("rattles"), _biscuit, 5.0)
+	var pet := fight.pets[0]
+	var foe := fight.pets[1]
+	_check("A Quick doesn't knock Rattles to pieces", pet.take_hit(foe, _biscuit.quick, -1) == "hit")
+	_check("A Heavy does", pet.take_hit(foe, _biscuit.heavy, -1) == "scattered" and pet.pieces_frames > 0)
+	var life := pet.life
+	_check("Nothing hits the pieces", pet.take_hit(foe, _biscuit.big_move, -1) == "" and pet.life == life)
+	_run(fight, Fighter.PIECES_FRAMES + 5)
+	_check("Then they find each other", pet.can_act() and pet.pieces_frames == 0)
+	_check("It takes a while before it works again", pet.take_hit(foe, _biscuit.heavy, -1) == "hit")
+
+	# Nine dashes through whoever stands there, and through what they throw.
+	fight = _fight(_pet("nine"), _biscuit, 4.0)
+	pet = fight.pets[0]
+	foe = fight.pets[1]
+	pet.state = Fighter.State.DASH
+	pet.frames = Fighter.DASH_FRAMES
+	pet.speed = Fighter.DASH_SPEED
+	fight.throw(foe, _biscuit.toss)
+	life = pet.life
+	var at := foe.x
+	for i in Fighter.DASH_FRAMES + 2:
+		fight.step(_press("", 1.0), _press())
+	_check("Nine comes out on the other side", pet.x > foe.x and pet.x > at)
+	_check("And nothing has hit her", pet.life == life)
+
+	# Bubbles goes on for a while without any life.
+	fight = _fight(_pet("bubbles"), _biscuit, 60.0)
+	pet = fight.pets[0]
+	foe = fight.pets[1]
+	pet.life = 1.0
+	_check("Bubbles doesn't notice a knockout", pet.take_hit(foe, _biscuit.heavy, -1) == "undead" and pet.is_undead())
+	_run(fight, 60)
+	_check("The round goes on", fight.phase == Fight.Phase.FIGHTING)
+	_run(fight, Fighter.LAST_BREATH_FRAMES)
+	_check("But not for long", fight.phase == Fight.Phase.ROUND_OVER and fight.wins == ([0, 1] as Array[int]))
+	fight = _fight(_pet("bubbles"), _biscuit, 60.0)
+	fight.pets[0].life = 1.0
+	fight.pets[0].take_hit(fight.pets[1], _biscuit.heavy, -1)
+	fight.pets[1].life = 0.0
+	fight.step(_press(), _press())
+	_check("Winning in time undoes it", fight.wins == ([1, 0] as Array[int]))
+
+	# Count Nibbles drinks life and Big Move.
+	var count := _pet("nibbles")
+	fight = _fight(count, _biscuit, 5.0)
+	fight.pets[0].life = 50.0
+	fight.pets[1].meter = 30.0
+	fight.pets[1].take_hit(fight.pets[0], count.special_2, 1)
+	var damage := count.special_2.damage * _biscuit.damage_taken
+	_check("Count Nibbles drinks life", is_equal_approx(fight.pets[0].life, 50.0 + damage * Fighter.DRINK_SHARE))
+	_check("And some of the Big Move", is_equal_approx(fight.pets[1].meter, 30.0 - Fighter.DRINK_METER + damage))
+
+	# Patches has another Heavy every round.
+	fight = _fight(_pet("patches"), _biscuit, 5.0)
+	var heavies := {}
+	for i in 4:
+		heavies[fight.pets[0].heavy.title] = true
+		fight.pets[0].start_round(40.0, 1)
+	_check("Patches borrows four different Heavies", heavies.size() == 4 and fight.pets[0].heavy == fight.pets[0].pet.heavy)
+
+
+func _test_crypt() -> void:
+	DirAccess.remove_absolute(Ladder.FILES[Ladder.Cup.BACKYARD])
+	_check("Nobody hears of the undead", Ladder.is_secret("Rattles") and not Ladder.has_joined("Count Nibbles") and Location.is_secret(Location.NIBBLES))
+	Crypt.find("Count Nibbles")
+	Crypt.find("Biscuit")
+	_check("Picking one is enough", Ladder.has_joined("Count Nibbles") and not Ladder.is_secret("Count Nibbles") and not Location.is_secret(Location.NIBBLES))
+	_check("The others stay hidden", not Ladder.has_joined("Rattles") and Location.is_secret(Location.NINE) and not Ladder.has_been("met", "Biscuit"))
+	DirAccess.remove_absolute(Ladder.FILES[Ladder.Cup.BACKYARD])
 
 
 func _test_holiday_challenges() -> void:

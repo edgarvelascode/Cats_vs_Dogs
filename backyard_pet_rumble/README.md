@@ -18,6 +18,10 @@ five holiday visitors: Crumbs, Sniffles, Flurry, Saint Nip and Fizz. Each one th
 be played until the season is over. The menus are decorated for Christmas, and for New Year's from
 December 26. The hats, suits and frames that players earn meanwhile stay with them.
 
+Five undead pets, Rattles, Nine, Bubbles, Count Nibbles and Patches, are never announced. They
+wait in an unseen row under Midas on the character screen, where only the picture on the side
+shows who is there. `core/crypt.gd` says who they are and which card leads to them.
+
 Whoever wins a Backyard Cup may try the Boss Rush: five tough rivals, one round each, on
 one life bar. The daily challenge is two pets and one odd rule, the same for everybody on
 that date. Wins open colors and things to wear. They change nothing but looks.

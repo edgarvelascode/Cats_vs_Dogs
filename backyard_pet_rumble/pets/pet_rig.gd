@@ -119,7 +119,12 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	_place(fighter)
 
 	_flash = maxf(0.0, _flash - delta * 7.0)
-	_parts.modulate = Color.WHITE.lerp(Color(2.0, 1.9, 1.8), _flash)
+	var tint := Color.WHITE
+	if fighter.is_ghostly():
+		tint.a = 0.5
+	elif fighter.is_undead():
+		tint = Color(0.8, 1.15, 0.7)
+	_parts.modulate = tint.lerp(Color(2.0, 1.9, 1.8), _flash)
 	queue_redraw()
 
 

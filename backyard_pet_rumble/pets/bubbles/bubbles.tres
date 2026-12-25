@@ -1,0 +1,158 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://core/pet_data.gd" id="pet"]
+[ext_resource type="Script" path="res://core/move_data.gd" id="move"]
+[ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
+[ext_resource type="PackedScene" path="res://pets/bubbles/bubbles_rig.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://pets/bubbles/head.png" id="portrait"]
+[ext_resource type="AudioStream" path="res://sounds/bubbles_attack.wav" id="attack"]
+[ext_resource type="AudioStream" path="res://sounds/bubbles_attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://sounds/bubbles_attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://sounds/bubbles_hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://sounds/bubbles_hurt_2.wav" id="hurt_2"]
+[ext_resource type="AudioStream" path="res://sounds/bubbles_hurt_3.wav" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://pets/bubbles/glob.png" id="glob_picture"]
+[ext_resource type="Texture2D" path="res://pets/bubbles/roll.png" id="roll_picture"]
+[ext_resource type="Texture2D" path="res://art/finishers/toilet.png" id="toilet_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/toilet_roll.png" id="toilet_roll_prop"]
+[ext_resource type="Texture2D" path="res://art/finishers/fish_bowl.png" id="fish_bowl_prop"]
+
+[sub_resource type="Resource" id="quick"]
+script = ExtResource("move")
+title = "Damp Slap"
+motion = 2
+kind = 0
+damage = 4.4
+windup = 6
+recovery = 12
+reach = 10.0
+stun = 18
+push = 2.0
+step_in = 3.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("move")
+title = "Fishbowl Bonk"
+motion = 1
+kind = 0
+damage = 11.0
+windup = 20
+recovery = 24
+reach = 13.0
+stun = 30
+push = 8.0
+step_in = 6.0
+breaks_guard = true
+
+[sub_resource type="Resource" id="toss"]
+script = ExtResource("move")
+title = "Soggy Toilet Roll"
+motion = 5
+kind = 1
+damage = 3.0
+windup = 7
+recovery = 9
+reach = 60.0
+stun = 10
+push = 1.5
+texture = ExtResource("roll_picture")
+flight_speed = 1.35
+path = 2
+spin = 1.4
+
+[sub_resource type="Resource" id="special_1"]
+script = ExtResource("move")
+title = "Bowl Water"
+motion = 4
+kind = 1
+damage = 7.8
+windup = 14
+recovery = 21
+reach = 60.0
+stun = 24
+push = 7.0
+texture = ExtResource("glob_picture")
+flight_speed = 1.5
+path = 3
+recharge = 3.6
+size = 1.2
+spin = 0.0
+slow = 1.5
+
+[sub_resource type="Resource" id="special_2"]
+script = ExtResource("move")
+title = "Belly Up"
+motion = 12
+kind = 2
+damage = 9.0
+windup = 13
+recovery = 24
+reach = 34.0
+stun = 28
+push = 13.0
+recharge = 4.6
+
+[sub_resource type="Resource" id="big_move"]
+script = ExtResource("move")
+title = "Return of the Flush"
+motion = 10
+kind = 2
+damage = 24.0
+windup = 16
+recovery = 30
+reach = 44.0
+stun = 40
+push = 18.0
+
+[sub_resource type="Resource" id="finisher_1"]
+script = ExtResource("finisher")
+title = "One More Flush"
+kind = 11
+prop = ExtResource("toilet_prop")
+
+[sub_resource type="Resource" id="finisher_2"]
+script = ExtResource("finisher")
+title = "On a Roll"
+kind = 4
+prop = ExtResource("toilet_roll_prop")
+
+[sub_resource type="Resource" id="finisher_3"]
+script = ExtResource("finisher")
+title = "Fishbowl Friend"
+kind = 3
+prop = ExtResource("fish_bowl_prop")
+
+[resource]
+script = ExtResource("pet")
+name = "Bubbles"
+species = "Zombie Goldfish"
+about = "Already Dead: after a knockout, he fights on for three seconds. If he wins in time, it never happened."
+specialty = 24
+life = 94.0
+speed = 26.0
+damage_taken = 1.0
+guard_leak = 0.2
+quick = SubResource("quick")
+heavy = SubResource("heavy")
+toss = SubResource("toss")
+special_1 = SubResource("special_1")
+special_2 = SubResource("special_2")
+big_move = SubResource("big_move")
+color = Color(0.72, 0.85, 0.5, 1)
+element = 22
+rig = ExtResource("rig")
+portrait = ExtResource("portrait")
+attack_sound = ExtResource("attack")
+hurt_sound = ExtResource("hurt")
+more_attack_sounds = Array[AudioStream]([ExtResource("attack_2"), ExtResource("attack_3")])
+more_hurt_sounds = Array[AudioStream]([ExtResource("hurt_2"), ExtResource("hurt_3")])
+nickname = "The Second Flush"
+intro_lines = Array[String](["You flushed me. I found the way back.", "I forget why I'm angry every three seconds. Then I see you.", "Blub. That's zombie for blub."])
+rival_line = "It was you who held the handle."
+win_line = "Who's belly up now?"
+join_lines = Array[String](["Didn't we have a funeral for you?", "You did. It was four minutes long and somebody was eating a sandwich.", "It was a very sad sandwich. Do you want to stay?", "Do you have a lid for that toilet? Then yes. Who are you, by the way?"])
+story_start = Array[String](["Bubbles was won at a fair, lived for a week, and was sent off with one flush and a short speech.", "The pipes are long down there. There are alligators. They let him through without a word.", "He came up in the same bathroom, three years later, in a bowl that didn't fit through the door. He has questions about the speech."])
+story_middle = Array[String](["He has scared everybody in the yard, twice, because he forgot that he already had.", "One more fight. Somebody has hidden the plunger. Good."])
+ending = "Bubbles won a cup, and it even holds water. He lives in it now, on the edge of the bathtub, and stares at whoever brushes their teeth. Nobody has flushed anything since."
+entrance = 3
+finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

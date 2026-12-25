@@ -3414,3 +3414,447 @@ msgstr "1 ronda"
 
 msgid "%d rounds"
 msgstr "%d rondas"
+
+msgid "In pieces"
+msgstr "Hecho pedazos"
+
+msgid "Dead in %d"
+msgstr "Muere en %d"
+
+msgid "Fell apart!"
+msgstr "¡Se desarmó!"
+
+msgid "Already dead!"
+msgstr "¡Ya estaba muerto!"
+
+msgid "Oh. Right."
+msgstr "Ah. Cierto."
+
+msgid "Graveyard"
+msgstr "Cementerio"
+
+msgid "Eight portraits"
+msgstr "Ocho retratos"
+
+msgid "Bathroom"
+msgstr "El baño"
+
+msgid "Juice castle"
+msgstr "Castillo"
+
+msgid "Parts shed"
+msgstr "Repuestos"
+
+msgid "Skeleton Dachshund"
+msgstr "Perro salchicha esqueleto"
+
+msgid "Falls Apart: a hard hit knocks him to pieces for a moment, and nothing can hit the pieces."
+msgstr "Se desarma: un golpe fuerte lo hace pedazos por un momento, y nada puede golpear los pedazos."
+
+msgid "Jaw Clack"
+msgstr "Quijada castañeante"
+
+msgid "Shin Swing"
+msgstr "Canillazo"
+
+msgid "Own Leg"
+msgstr "Su propia pierna"
+
+msgid "Rack of Ribs"
+msgstr "Costillar"
+
+msgid "Skull Roll"
+msgstr "Cráneo rodante"
+
+msgid "Total Collapse"
+msgstr "Colapso total"
+
+msgid "The Bad Boy"
+msgstr "El Perro Malo"
+
+msgid "I was a good boy. Look where that got me."
+msgstr "Yo era un buen perro. Mira cómo terminé."
+
+msgid "Has anybody seen my other leg? No? Then I'll take yours."
+msgstr "¿Alguien ha visto mi otra pierna? ¿No? Pues me quedo con la tuya."
+
+msgid "I've been down there for years. The worms are terrible company."
+msgstr "Llevo años allá abajo. Los gusanos son pésima compañía."
+
+msgid "You dug in my garden. I was IN that garden."
+msgstr "Tú cavaste en mi jardín. Yo ESTABA en ese jardín."
+
+msgid "Rest in pieces. I do."
+msgstr "Descansa en pedazos. Así descanso yo."
+
+msgid "Is that our bone? It has teeth!"
+msgstr "¿Ese es nuestro hueso? ¡Tiene dientes!"
+
+msgid "It's my bone. They're all my bones. Count them, if you dare."
+msgstr "Es mi hueso. Todos son mis huesos. Cuéntalos, si te atreves."
+
+msgid "Do you want to come and bury something with us?"
+msgstr "¿Quieres venir a enterrar algo con nosotros?"
+
+msgid "I've been buried. It's overrated. I'll watch. Somebody pass me my leg."
+msgstr "Ya me enterraron. No es para tanto. Yo miro. Que alguien me pase mi pierna."
+
+msgid "Rattles was put to rest under the apple tree. He did not find it restful."
+msgstr "A Rattles lo pusieron a descansar bajo el manzano. No le pareció nada descansado."
+
+msgid "For eleven years, other dogs came and buried their bones on top of him. Without asking!"
+msgstr "Durante once años, otros perros vinieron a enterrar sus huesos encima de él. ¡Sin pedir permiso!"
+
+msgid "Last night, somebody dug in the wrong place. Rattles climbed out, picked a daisy off his head, put it back, and went looking for whoever it was."
+msgstr "Anoche, alguien cavó donde no debía. Rattles salió, se quitó una margarita de la cabeza, se la volvió a poner y fue a buscar al culpable."
+
+msgid "He has lost his left leg twice and found it three times. He isn't asking questions."
+msgstr "Ha perdido la pierna izquierda dos veces y la ha encontrado tres. No hace preguntas."
+
+msgid "One more fight. Then he would like some peace and quiet, on top of the ground this time."
+msgstr "Una pelea más. Después quiere paz y tranquilidad, esta vez encima de la tierra."
+
+msgid "Rattles buried the cup under the apple tree, exactly where he used to lie. Whoever digs there now gets a trophy and then, very shortly after that, gets Rattles."
+msgstr "Rattles enterró la copa bajo el manzano, justo donde antes descansaba él. Quien cave ahí ahora encuentra un trofeo y, muy poco después, encuentra a Rattles."
+
+msgid "It's Raining Rattles"
+msgstr "Llueven Rattles"
+
+msgid "Six Feet Under"
+msgstr "Dos metros bajo tierra"
+
+msgid "Fetch This"
+msgstr "A ver si traes esto"
+
+msgid "Ghost Cat"
+msgstr "Gata fantasma"
+
+msgid "Walks Through Walls: her dash goes right through her rival, and through anything thrown at her."
+msgstr "Atraviesa paredes: su carrera pasa a través de su rival y de todo lo que le lancen."
+
+msgid "Cold Paw"
+msgstr "Pata helada"
+
+msgid "Table Flip"
+msgstr "Mesa volteada"
+
+msgid "Cold Cup of Tea"
+msgstr "Taza de té frío"
+
+msgid "Boo"
+msgstr "Bu"
+
+msgid "Cold Shiver"
+msgstr "Escalofrío"
+
+msgid "Nine Lives of Grudges"
+msgstr "Nueve vidas de rencor"
+
+msgid "The Last Life"
+msgstr "La Última Vida"
+
+msgid "Eight times I came back. The ninth time I was too tired."
+msgstr "Ocho veces volví. A la novena ya estaba muy cansada."
+
+msgid "I'm not haunting you. I live here. You're the one who's in the way."
+msgstr "No te estoy asustando. Yo vivo aquí. Eres tú quien estorba."
+
+msgid "Boo. There. Can I go back to not sleeping now?"
+msgstr "Bu. Listo. ¿Ya puedo volver a no dormir?"
+
+msgid "I remember you. I have nothing else to do."
+msgstr "Me acuerdo de ti. No tengo nada más que hacer."
+
+msgid "Now you know how it feels. Tea?"
+msgstr "Ahora ya sabes lo que se siente. ¿Té?"
+
+msgid "It got cold in here. Did somebody leave the window open?"
+msgstr "Aquí hace frío. ¿Alguien dejó la ventana abierta?"
+
+msgid "That's me. I'm the draft."
+msgstr "Soy yo. Yo soy la corriente de aire."
+
+msgid "You could haunt our house! We have a very nice attic."
+msgstr "¡Podrías asustar en nuestra casa! Tenemos un ático muy bonito."
+
+msgid "I've been in your attic since spring. Your boxes are a disgrace. Fine. I'll stay."
+msgstr "Vivo en su ático desde la primavera. Sus cajas son una vergüenza. Bueno. Me quedo."
+
+msgid "Life one was a car. Life two was the same car. Nine does not want to talk about life six."
+msgstr "La primera vida fue un auto. La segunda fue el mismo auto. Nine no quiere hablar de la sexta."
+
+msgid "After the last one, she was promised eternal rest. Then a yard full of pets started a tournament under her window."
+msgstr "Después de la última, le prometieron descanso eterno. Entonces un patio lleno de mascotas empezó un torneo bajo su ventana."
+
+msgid "She put down her tea. She floated down the stairs. Nobody had seen her this angry since the vacuum cleaner."
+msgstr "Dejó su té. Bajó flotando las escaleras. Nadie la había visto tan enojada desde lo de la aspiradora."
+
+msgid "She has asked everybody for silence. Politely, the first time."
+msgstr "Les ha pedido silencio a todos. Con educación, la primera vez."
+
+msgid "One more fight, and then she is going to lie down. For ever, if possible."
+msgstr "Una pelea más y se va a acostar. Para siempre, si se puede."
+
+msgid "Nine took the cup upstairs and drank her tea from it. It goes straight through her and onto the carpet. The carpet is fine with it. The carpet has seen things."
+msgstr "Nine subió la copa a su cuarto y se tomó el té en ella. El té la atraviesa y cae en la alfombra. A la alfombra no le importa. La alfombra ha visto cosas."
+
+msgid "One of Us"
+msgstr "Una de nosotros"
+
+msgid "Ashes to Ashes"
+msgstr "Cenizas a las cenizas"
+
+msgid "Tea Time"
+msgstr "La hora del té"
+
+msgid "Zombie Goldfish"
+msgstr "Pez dorado zombi"
+
+msgid "Already Dead: after a knockout, he fights on for three seconds. If he wins in time, it never happened."
+msgstr "Ya estaba muerto: después de un nocaut, sigue peleando tres segundos. Si gana a tiempo, aquí no pasó nada."
+
+msgid "Damp Slap"
+msgstr "Aletazo húmedo"
+
+msgid "Fishbowl Bonk"
+msgstr "Peceracazo"
+
+msgid "Soggy Toilet Roll"
+msgstr "Papel higiénico mojado"
+
+msgid "Bowl Water"
+msgstr "Agua de pecera"
+
+msgid "Belly Up"
+msgstr "Panza arriba"
+
+msgid "Return of the Flush"
+msgstr "El regreso del inodoro"
+
+msgid "The Second Flush"
+msgstr "La Segunda Descarga"
+
+msgid "You flushed me. I found the way back."
+msgstr "Me echaste por el inodoro. Encontré el camino de vuelta."
+
+msgid "I forget why I'm angry every three seconds. Then I see you."
+msgstr "Cada tres segundos olvido por qué estoy enojado. Y entonces te veo."
+
+msgid "Blub. That's zombie for blub."
+msgstr "Glup. Así se dice glup en zombi."
+
+msgid "It was you who held the handle."
+msgstr "Fuiste tú quien jaló la palanca."
+
+msgid "Who's belly up now?"
+msgstr "¿Quién está panza arriba ahora?"
+
+msgid "Didn't we have a funeral for you?"
+msgstr "¿A ti no te hicimos un funeral?"
+
+msgid "You did. It was four minutes long and somebody was eating a sandwich."
+msgstr "Sí. Duró cuatro minutos y alguien se estaba comiendo un sándwich."
+
+msgid "It was a very sad sandwich. Do you want to stay?"
+msgstr "Era un sándwich muy triste. ¿Quieres quedarte?"
+
+msgid "Do you have a lid for that toilet? Then yes. Who are you, by the way?"
+msgstr "¿Tienen tapa para ese inodoro? Entonces sí. Por cierto, ¿quiénes son ustedes?"
+
+msgid "Bubbles was won at a fair, lived for a week, and was sent off with one flush and a short speech."
+msgstr "A Bubbles lo ganaron en una feria, vivió una semana y lo despidieron con una descarga y un discurso corto."
+
+msgid "The pipes are long down there. There are alligators. They let him through without a word."
+msgstr "Las tuberías son largas allá abajo. Hay caimanes. Lo dejaron pasar sin decir palabra."
+
+msgid "He came up in the same bathroom, three years later, in a bowl that didn't fit through the door. He has questions about the speech."
+msgstr "Salió en el mismo baño, tres años después, con una pecera que no cabía por la puerta. Tiene preguntas sobre el discurso."
+
+msgid "He has scared everybody in the yard, twice, because he forgot that he already had."
+msgstr "Ha asustado a todos en el patio, dos veces, porque se le olvidó que ya lo había hecho."
+
+msgid "One more fight. Somebody has hidden the plunger. Good."
+msgstr "Una pelea más. Alguien ha escondido el destapacaños. Qué bien."
+
+msgid "Bubbles won a cup, and it even holds water. He lives in it now, on the edge of the bathtub, and stares at whoever brushes their teeth. Nobody has flushed anything since."
+msgstr "Bubbles ganó una copa, y hasta guarda el agua. Ahora vive en ella, al borde de la bañera, y mira fijamente a quien se lava los dientes. Desde entonces nadie jala la palanca."
+
+msgid "One More Flush"
+msgstr "Otra descarga"
+
+msgid "On a Roll"
+msgstr "Rueda el rollo"
+
+msgid "Fishbowl Friend"
+msgstr "Amigo de pecera"
+
+msgid "Vampire Fruit Bat"
+msgstr "Murciélago frutero vampiro"
+
+msgid "Thirsty: his specials drink back some life, and take some of the rival's Big Move with it."
+msgstr "Sediento: sus especiales le devuelven algo de vida y se beben parte del Supergolpe del rival."
+
+msgid "Tiny Bite"
+msgstr "Mordisquito"
+
+msgid "Cape Slap"
+msgstr "Capazo"
+
+msgid "Blood Orange"
+msgstr "Naranja sanguina"
+
+msgid "Fruit Salad"
+msgstr "Ensalada de frutas"
+
+msgid "Bat Out of the Pantry"
+msgstr "Vuelo de la despensa"
+
+msgid "All You Can Drink"
+msgstr "Barra libre"
+
+msgid "The Juice Box"
+msgstr "El Juguito"
+
+msgid "I have come to suck... do you have any oranges?"
+msgstr "He venido a chupar... ¿tienes naranjas?"
+
+msgid "I am six hundred years old. In fruit years. Show respect."
+msgstr "Tengo seiscientos años. En años de fruta. Más respeto."
+
+msgid "Do not open the curtains. DO NOT OPEN THE CURTAINS!"
+msgstr "No abras las cortinas. ¡QUE NO ABRAS LAS CORTINAS!"
+
+msgid "Your neck is safe. Your lunch box is not."
+msgstr "Tu cuello está a salvo. Tu lonchera, no."
+
+msgid "A light snack. With pulp."
+msgstr "Un bocadillo ligero. Con pulpa."
+
+msgid "Please don't bite us!"
+msgstr "¡Por favor, no nos muerdas!"
+
+msgid "Bite you? You're made of meat. It's disgusting. I want your fruit bowl."
+msgstr "¿Morderlos? Están hechos de carne. Qué asco. Quiero su frutero."
+
+msgid "There's a banana. It's a bit brown."
+msgstr "Hay un plátano. Está un poco café."
+
+msgid "Brown? I am a count! ... Is it sweet? I shall move into the closet at once."
+msgstr "¿Café? ¡Yo soy un conde! ... ¿Está dulce? Me mudo al clóset de inmediato."
+
+msgid "Count Nibbles comes from a long line of terrible vampires. He faints at the sight of blood."
+msgstr "Count Nibbles viene de una larga familia de vampiros terribles. Él se desmaya cuando ve sangre."
+
+msgid "He lives on juice. Every night he visits the kitchens of the neighborhood, and every morning the oranges are flat."
+msgstr "Vive de jugo. Cada noche visita las cocinas del vecindario, y cada mañana las naranjas amanecen desinfladas."
+
+msgid "Then somebody in the yard put a lock on the fridge. The Count took that personally. He takes everything personally."
+msgstr "Entonces alguien del patio le puso candado al refrigerador. El conde se lo tomó como algo personal. Todo se lo toma como algo personal."
+
+msgid "The fruit bowls of the whole street are empty, and the Count is still thirsty. He says it's a curse. It's mostly sugar."
+msgstr "Los fruteros de toda la calle están vacíos y el conde sigue con sed. Dice que es una maldición. Es más que nada azúcar."
+
+msgid "One more fight, before the sun comes up and he has to be dramatic about it."
+msgstr "Una pelea más, antes de que salga el sol y tenga que hacer un drama."
+
+msgid "The Count drinks from the golden cup now, with a tiny straw. He has asked the others to call him Your Juiciness. They call him Nibbles. He sulks about it in the closet, upside down."
+msgstr "Ahora el conde bebe de la copa dorada, con un popote diminuto. Les pidió a los demás que lo llamen Su Jugosidad. Lo llaman Nibbles. Se enfurruña en el clóset, de cabeza."
+
+msgid "Good Evening"
+msgstr "Buenas noches"
+
+msgid "Juiced"
+msgstr "Hecho jugo"
+
+msgid "Five a Day"
+msgstr "Cinco al día"
+
+msgid "Stitched-up Rabbit"
+msgstr "Coneja remendada"
+
+msgid "Borrowed Parts: every round she sews on something else, and gets a different Heavy with it."
+msgstr "Partes prestadas: en cada ronda se cose algo distinto, y con eso cambia su golpe Fuerte."
+
+msgid "Somebody's Fist"
+msgstr "Puño de alguien"
+
+msgid "Bear Arm"
+msgstr "Brazo de oso"
+
+msgid "Loose Button"
+msgstr "Botón suelto"
+
+msgid "Needle Point"
+msgstr "Punta de aguja"
+
+msgid "Bunny Hop, Sort Of"
+msgstr "Salto de coneja, más o menos"
+
+msgid "It's Alive"
+msgstr "Está viva"
+
+msgid "Goat Leg"
+msgstr "Pata de cabra"
+
+msgid "Ram Skull"
+msgstr "Cráneo de carnero"
+
+msgid "Beaver Tail"
+msgstr "Cola de castor"
+
+msgid "The Spare Parts"
+msgstr "La de Repuesto"
+
+msgid "This leg is new. So is this one. Don't ask whose they are."
+msgstr "Esta pierna es nueva. Esta también. No preguntes de quién son."
+
+msgid "I had a heart once. It's in a jar somewhere."
+msgstr "Una vez tuve corazón. Está en un frasco por ahí."
+
+msgid "Stop staring at my ear. It was on sale."
+msgstr "Deja de mirarme la oreja. Estaba en oferta."
+
+msgid "You have such a nice left arm. Are you using it?"
+msgstr "Qué bonito brazo izquierdo tienes. ¿Lo estás usando?"
+
+msgid "I'll keep the good bits."
+msgstr "Me quedo con las partes buenas."
+
+msgid "Um. Is that my old mitten on your foot?"
+msgstr "Eh... ¿ese no es mi guante viejo, el que traes en el pie?"
+
+msgid "It was in the lost and found. I was in the lost and found. We bonded."
+msgstr "Estaba en objetos perdidos. Yo estaba en objetos perdidos. Nos hicimos amigos."
+
+msgid "You have a lot of stitches! Does it hurt?"
+msgstr "¡Tienes muchas puntadas! ¿Te duele?"
+
+msgid "Only when people are nice to me. I'll take the shed. And that mitten's twin."
+msgstr "Solo cuando son amables conmigo. Me quedo con el cobertizo. Y con el otro guante."
+
+msgid "Somebody found a box of parts in a shed and thought it would make a nice rabbit. It didn't. It made Patches."
+msgstr "Alguien encontró una caja de partes en un cobertizo y pensó que saldría una linda coneja. No salió. Salió Patches."
+
+msgid "There was lightning. There was a lot of thread. The instructions were for a lamp."
+msgstr "Hubo relámpagos. Hubo mucho hilo. Las instrucciones eran de una lámpara."
+
+msgid "She opened one eye and one button, looked in the mirror, and asked to see the manager. The manager ran. She has been looking for him ever since."
+msgstr "Abrió un ojo y un botón, se miró al espejo y pidió hablar con el gerente. El gerente salió corriendo. Lo busca desde entonces."
+
+msgid "She came with two left feet. She has three now, and one of them kicks by itself."
+msgstr "Venía con dos pies izquierdos. Ahora tiene tres, y uno patea solo."
+
+msgid "One more fight. If she wins, she keeps the cup. If she loses, she keeps an arm."
+msgstr "Una pelea más. Si gana, se queda con la copa. Si pierde, se queda con un brazo."
+
+msgid "Patches took the cup apart to see how it works, and sewed one of its handles on. It makes a very good ear. The others say she looks lovely. She has asked them, with a needle in her hand, to stop."
+msgstr "Patches desarmó la copa para ver cómo funciona y se cosió una de las asas. Queda muy bien de oreja. Los demás dicen que se ve preciosa. Ella les ha pedido, con una aguja en la mano, que ya basta."
+
+msgid "It's Alive!"
+msgstr "¡Está viva!"
+
+msgid "Sewing Lesson"
+msgstr "Clase de costura"
+
+msgid "Loose Thread"
+msgstr "Hilo suelto"
