@@ -29,6 +29,13 @@ const PET_SIZE := 0.66
 ## Seconds to wait for the other device before saying so, and before giving up.
 const STALL_NOTE := 0.5
 const STALL_LIMIT := 30.0
+## A watched fight plays this many frames behind, so that it runs smoothly. When
+## it falls back further than that, it hurries, and after a long time it skips.
+const SHOW_BUFFER := 10
+const SHOW_LATE := 28
+const SHOW_VERY_LATE := 240
+## Seconds until a fight in a cup goes back to the bracket by itself.
+const LAST_LOOK := 7.0
 const MIDDLE := (Fighter.YARD + Fighter.BODY) / 2.0
 
 var left: PetData
@@ -44,8 +51,11 @@ var next_button := ""
 ## How many the two players online have won and lost against each other.
 var standing := ""
 var place := Location.YARD
-## Beaten pets that come to look on.
+## Beaten pets that come to look on, and other players' pets. The looks and
+## the names are only there for some of them.
 var watchers: Array[PetData] = []
+var watcher_looks: Array[Vector2i] = []
+var watcher_names: Array[String] = []
 ## Two people on this device, the left one first, or the two online. Only for
 ## `computer_level` -1 and with `lockstep`.
 var players: Array[String] = ["Player 1", "Player 2"]
@@ -81,6 +91,12 @@ var note := "":
 var link: OnlineLink
 var lockstep: Lockstep
 var lockstep_seed := 0
+## Only for a fight between others in the cup, which this player looks at.
+var watched: ShowWatcher
+## Only for a fight against the computer that others in the cup look at.
+var sender: ShowSender
+## The cup has gone on without the fight that is shown here.
+var is_outdated := false
 
 var fight: Fight
 
@@ -116,12 +132,28 @@ var _flicker := 0.0
 var _stalled := 0.0
 var _is_over := false
 var _is_settled := false
+var _is_hurrying := false
+var _is_buffering := true
 ## The last round whose winner the server knows.
 var _told_round := 0
 
 
 func _ready() -> void:
 	fight = Fight.new(left, right)
+	if not lockstep and not watched and not sender:
+		for i in 2:
+			fight.last_finishers[i] = FinisherShow.last_ones.get(fight.pets[i].pet.name, -1)
+	fight.is_practice = is_practice
+	fight.twist = twist
+	fight.rounds_to_win = rounds_to_win
+	if watched:
+		fight.has_surprises = watched.show.get("yard") == true
+	else:
+		fight.has_surprises = link.surprises if link and lockstep else Sound.surprises and not is_practice
+	fight.surprise_seed = lockstep_seed if lockstep or watched or sender else randi() % 1000000
+	var is_late := watched and watched.waiting() > SHOW_VERY_LATE
+	if is_late:
+		_skip_ahead()
 	fight.happened.connect(_on_happened)
 	fight.tosses_clashed.connect(_on_tosses_clashed)
 	fight.toss_landed.connect(_on_toss_landed)
@@ -130,14 +162,6 @@ func _ready() -> void:
 	fight.match_ended.connect(_on_match_ended)
 	fight.dizzy.connect(_on_dizzy)
 	fight.finisher_started.connect(_on_finisher_started)
-	if not lockstep:
-		for i in 2:
-			fight.last_finishers[i] = FinisherShow.last_ones.get(fight.pets[i].pet.name, -1)
-	fight.is_practice = is_practice
-	fight.twist = twist
-	fight.rounds_to_win = rounds_to_win
-	fight.has_surprises = link.surprises if link and lockstep else Sound.surprises and not is_practice
-	fight.surprise_seed = lockstep_seed if lockstep else randi() % 1000000
 	fight.surprise_started.connect(_on_surprise_started)
 	if computer_level >= 0.0:
 		_computer = ComputerPlayer.new(fight, 1, computer_level)
@@ -146,6 +170,8 @@ func _ready() -> void:
 	if watchers:
 		_crowd = Watchers.new()
 		_crowd.pets = watchers
+		_crowd.looks = watcher_looks
+		_crowd.names = watcher_names
 		_crowd.place = place
 		add_child(_crowd)
 	_camera = Camera2D.new()
@@ -205,14 +231,14 @@ func _ready() -> void:
 	_touches.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_touches.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(_touches)
-	for i in 2 if _is_shared() else 1:
+	for i in 0 if watched else 2 if _is_shared() else 1:
 		var touch := TouchControls.new()
 		touch.fighter = fight.pets[lockstep.side if lockstep else i]
 		if _is_shared():
 			touch.half = i
 			touch.player = players[i]
 		_touches.add_child(touch)
-	if _is_shared():
+	if _is_shared() or watched:
 		_hud.players = players
 	_banner = Style.label("", 96, Style.SUN, 26)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -259,7 +285,9 @@ func _ready() -> void:
 			turn.offset_top = 112
 			_overlay.add_child(turn)
 	Sound.play_music(music if music else Location.MUSIC[place])
-	if has_introductions and Sound.introductions and not is_practice:
+	if is_late:
+		_step_in()
+	elif has_introductions and Sound.introductions and not is_practice:
 		_introduce()
 	else:
 		fight.start_round()
@@ -267,7 +295,12 @@ func _ready() -> void:
 
 ## Two people, one device.
 func _is_shared() -> bool:
-	return computer_level < 0.0 and lockstep == null
+	return computer_level < 0.0 and lockstep == null and watched == null
+
+
+## The side of the player on this device, or -1 for somebody who just looks on.
+func _my_side() -> int:
+	return -1 if watched else lockstep.side if lockstep else 0
 
 
 func _touch(index: int) -> TouchControls:
@@ -300,7 +333,7 @@ func _introduce() -> void:
 	if _sign:
 		_sign.z_index = 1
 	talk.pets = [left, right]
-	if lockstep:
+	if lockstep or watched:
 		talk.players = players
 	for i in 2:
 		talk.calm.append(Wardrobe.picture(self, talk.pets[i], looks[i], _rigs[i].head_calm))
@@ -319,7 +352,12 @@ func _introduce() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _is_waiting and watched and watched.waiting() > SHOW_VERY_LATE / 2:
+		_end_introductions() # The players didn't listen to all of it.
 	if _is_waiting or _is_over:
+		return
+	if watched:
+		_step_watched(delta)
 		return
 	if lockstep:
 		_step_online(delta)
@@ -332,6 +370,12 @@ func _physics_process(delta: float) -> void:
 		inputs[1] = _computer.read()
 	if _practice:
 		inputs[1] = _practice.step(inputs[0], delta)
+	if sender:
+		if fight.phase == Fight.Phase.MATCH_OVER:
+			return
+		if _panel:
+			inputs[0] = FightInput.new() # The fight goes on behind the pause menu.
+		inputs = sender.add(inputs)
 	fight.step(inputs[0], inputs[1])
 	_announce()
 
@@ -369,6 +413,61 @@ func _step_online(delta: float) -> void:
 	_announce()
 
 
+## Plays what the two players have done, a moment behind them.
+func _step_watched(delta: float) -> void:
+	if fight.phase == Fight.Phase.MATCH_OVER:
+		return
+	_remember_places()
+	var waiting := watched.waiting()
+	if waiting == 0 or _is_buffering and waiting < SHOW_BUFFER and not watched.is_closed:
+		_is_buffering = true
+		_stalled += delta
+		if waiting == 0 and (watched.is_closed or is_outdated) and _stalled > STALL_NOTE or _stalled > STALL_LIMIT * 2.0:
+			end_online("This fight ended early.")
+		elif _stalled > STALL_NOTE * 2.0:
+			_banner.text = "The fight is about to begin" if watched.frame == 0 else "Waiting for the players..."
+			_banner.add_theme_font_size_override("font_size", 48)
+		return
+	if _stalled > 0.0:
+		_banner.text = "" if _stalled > STALL_NOTE * 2.0 else _banner.text
+		_banner.add_theme_font_size_override("font_size", 96)
+	_stalled = 0.0
+	_is_buffering = false
+	_is_hurrying = waiting > (SHOW_BUFFER if _is_hurrying else SHOW_LATE)
+	for i in 1 if not _is_hurrying else 2 if waiting < SHOW_VERY_LATE else 8:
+		if watched.waiting() > 0 and fight.phase != Fight.Phase.MATCH_OVER:
+			_remember_places()
+			var inputs := watched.take()
+			fight.step(inputs[0], inputs[1])
+			_announce()
+
+
+## Somebody who comes late doesn't have to see all of it.
+func _skip_ahead() -> void:
+	fight.start_round()
+	while watched.waiting() > SHOW_BUFFER and fight.phase != Fight.Phase.MATCH_OVER:
+		var inputs := watched.take()
+		fight.step(inputs[0], inputs[1])
+
+
+func _step_in() -> void:
+	_remember_places()
+	match fight.phase:
+		Fight.Phase.DIZZY:
+			_on_dizzy(1 - fight.last_winner)
+		Fight.Phase.FINISHER:
+			_on_finisher_started(fight.last_winner)
+		Fight.Phase.MATCH_OVER:
+			_on_match_ended(fight.last_winner)
+
+
+func _end_introductions() -> void:
+	for child in _overlay.get_children():
+		if child is Introductions and not child.is_queued_for_deletion():
+			(child as Introductions).finished.emit()
+			child.queue_free()
+
+
 func _send_out() -> void:
 	for message in lockstep.outbox:
 		link.send(message)
@@ -381,6 +480,8 @@ func end_online(reason: String) -> void:
 		return
 	_is_over = true
 	_is_waiting = false
+	if watched:
+		watched.set_meta("skipped", true)
 	if reason == OnlineLink.REASONS.left or reason == OnlineLink.REASONS.away:
 		_settle(reason == OnlineLink.REASONS.left)
 	for child in _overlay.get_children():
@@ -394,6 +495,7 @@ func end_online(reason: String) -> void:
 		_panel.queue_free()
 	if is_cup_fight:
 		_show_panel("Fight over", "Back to the cup", climb_wanted.emit, Style.label(reason, 26), false)
+		_go_back_soon()
 	else:
 		_show_panel("Fight over", "Menu", menu_wanted.emit, Style.label(reason, 26), false)
 
@@ -600,7 +702,7 @@ func _on_surprise_started(surprise: Surprise) -> void:
 
 ## Lets the people on this device feel a hit, their own pets' most of all.
 func _rumble(who: Fighter, strength: float) -> void:
-	var is_mine := who == fight.pets[lockstep.side if lockstep else 0] or _is_shared()
+	var is_mine := _is_shared() or _my_side() == fight.pets.find(who)
 	Sound.rumble(strength if is_mine else strength * 0.45)
 
 
@@ -787,7 +889,7 @@ func _on_finisher_started(winner: int) -> void:
 	var pet := fight.pets[winner].pet
 	var move := pet.finishers[fight.finisher]
 	FinisherShow.last_ones[pet.name] = fight.finisher
-	if not lockstep or winner == lockstep.side:
+	if not lockstep and not watched or winner == _my_side():
 		Ladder.remember_once("finisher", Scenes.finisher_id(pet, fight.finisher))
 	_banner.text = tr("%s!") % tr(move.title)
 	_show = FinisherShow.for_move(move)
@@ -857,7 +959,12 @@ func _on_match_ended(winner: int) -> void:
 		_panel.queue_free()
 	var pet := fight.pets[winner].pet
 	var words := Style.label("\"%s\"" % tr(pet.win_line), 26, Style.SPECIAL)
-	if is_cup_fight and lockstep:
+	if sender:
+		sender.send_rest()
+	if watched:
+		var is_person: bool = int(watched.show.people[winner]) >= 0
+		_show_panel(tr("%s wins!") % (players[winner] if is_person else pet.name), "Back to the cup", climb_wanted.emit, words, false)
+	elif is_cup_fight and lockstep:
 		_show_panel(tr("You win!") if winner == lockstep.side else tr("%s wins!") % link.their_name, "Back to the cup", climb_wanted.emit, words, false)
 	elif lockstep:
 		words.name = "Note"
@@ -874,6 +981,20 @@ func _on_match_ended(winner: int) -> void:
 	else:
 		_show_panel(tr("%s wins this one.") % pet.name, "Try again", rematch_wanted.emit, words)
 	_panel.offset_bottom = -250 # Leave the winner in view.
+	if is_cup_fight:
+		_go_back_soon()
+
+
+## Everybody in the cup waits for the next fight, so nobody stays for long.
+func _go_back_soon() -> void:
+	var go := _panel.find_child("Go", true, false) as Button
+	var words := go.text
+	for left_over in range(int(LAST_LOOK), 0, -1):
+		go.text = "%s (%d)" % [tr(words), left_over]
+		await get_tree().create_timer(1.0).timeout
+		if not is_instance_valid(go) or not is_inside_tree():
+			return
+	climb_wanted.emit()
 
 
 func _add_pause_button() -> void:
@@ -892,7 +1013,11 @@ func _add_pause_button() -> void:
 func pause() -> void:
 	if _panel or _is_waiting or fight.phase == Fight.Phase.MATCH_OVER:
 		return
-	if lockstep:
+	if watched:
+		if not _is_over:
+			_show_panel("You're watching", "Keep watching", _resume, null, false)
+		return
+	if lockstep or sender:
 		# The other player can't be made to wait.
 		if not _is_over:
 			_show_panel("The fight goes on!", "Keep fighting", _resume, _controls_help())
@@ -946,6 +1071,12 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 			page.closed.connect(settings.grab_focus)
 			_overlay.add_child(page))
 		buttons.add_child(settings)
+	if watched and fight.phase != Fight.Phase.MATCH_OVER and not _is_over:
+		var bracket := Style.button("See the bracket", Style.SUN)
+		bracket.pressed.connect(func() -> void:
+			watched.set_meta("skipped", true)
+			climb_wanted.emit())
+		buttons.add_child(bracket)
 	if has_menu:
 		var menu := Style.button("Leave" if lockstep or is_cup_fight else "Menu", Style.SUN)
 		menu.pressed.connect(func() -> void:

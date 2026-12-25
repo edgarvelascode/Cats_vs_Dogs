@@ -71,6 +71,7 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
 - `online/online_link.gd` is the line to a player on another device, and `core/lockstep.gd` keeps the two fights the same: only button presses travel. A room with a code stays open for an hour: whoever opened it comes back to the same one, even after the phone closed the game (`user://room.cfg`).
   `rivals.gd` keeps the player's name and the wins and losses against others, on the device only. `invite.gd` shares a link to a room and reads the one that opened the game.
   `cup_link.gd` is the line to an online Friends cup, which `ui/cup_screen.gd` shows. The server keeps the bracket, and each fight gets a room of its own.
+  There is one fight at a time. The others in the cup watch it live: `show_watcher.gd` gets the buttons of both players from the server and plays the same fight from them. `show_sender.gd` does the same for a fight against the computer, which takes place on one device.
   `backup.gd` keeps a copy of the progress (`core/progress.gd`) on the server, behind a code that only the player has. `words.gd` lists what a username may not contain.
 - `locale/es.po` has the Spanish texts. The English text in the code is the key: `tr("...")` in nodes, `Style.say("...")` elsewhere, and labels translate fixed texts by themselves. A test fails when a text has no translation.
 - `tools/add_invite_links.py` runs on the exported Android app, before it is signed, so that the phone opens those links in the game. If the app gets another key, change `SIGNED_WITH` in the server too.
@@ -96,6 +97,7 @@ godot --headless -s tests/run_tests.gd -- balance
 
 The second one also plays 600 computer matches at each difficulty and prints who wins.
 
+`godot --headless res://tests/online_cup.tscn` tests who watches whom in an online Friends cup.
 `tests/same_fights.tscn` plays 56 matches and prints a number that has to be the same in the browser, on a PC and on a phone.
 Online, every device works out the fight by itself.
 

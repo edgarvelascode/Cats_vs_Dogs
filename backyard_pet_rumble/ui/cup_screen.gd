@@ -5,6 +5,8 @@ extends BracketScreen
 
 ## This player's fight can begin. See CupLink.my_fight().
 signal my_fight_wanted(fight: Dictionary)
+## Somebody else's fight can be seen. See CupLink.fight_now().
+signal watch_wanted
 signal pet_wanted
 signal leave_wanted
 
@@ -17,6 +19,8 @@ var link: CupLink
 var all_pets: Array[PetData] = []
 ## Set once the player waits for the rival's game to answer.
 var is_calling := false
+## The player came back here in the middle of a fight, and may watch it again.
+var has_looked_away := false
 
 var _countdown := -1.0
 var _go: Button
@@ -159,18 +163,19 @@ func _show_fights() -> void:
 	_scene.add_child(lines)
 	var rounds: Array = link.cup.rounds
 	var mine := link.my_fight()
+	var next := link.fight_now()
 	for i in rounds.size():
 		for at in rounds[i].size():
 			var index := int(rounds[i][at])
 			if index < 0:
 				continue
 			var after := int(rounds[i + 1][at / 2]) if i + 1 < rounds.size() else -1
-			var is_next: bool = mine and mine.round == i and mine.at == at / 2
+			var is_next: bool = next and next.round == i and next.at == at / 2
 			_add_entrant(entrants[index], _spot(i, at), is_next, after >= 0)
 	var is_done: bool = link.cup.phase == "done"
 	var winner := entrants[int(rounds[-1][0])] if is_done else null
 	_add_label(tr("%s wins the cup!") % winner.title() if winner else "Friends cup", 54, Style.SUN, Rect2(0, 10, 1280, 70))
-	var note := "Waiting for the other fights..."
+	var note := "Waiting for the next fight..."
 	var buttons: Array[Button] = []
 	if is_done:
 		note = "" if link.is_host else "The host can start another cup."
@@ -189,8 +194,13 @@ func _show_fights() -> void:
 			_go = Style.button("Fight!", Style.HEAVY, 34)
 			_go.pressed.connect(_begin)
 			buttons.append(_go)
-	elif not link.is_in():
-		note = "You're out of this one. Stay and see who wins!"
+	elif next:
+		var two: Array[int] = next.entrants
+		note = tr("%s against %s. Everybody watches!") % [entrants[two[0]].title(), entrants[two[1]].title()]
+		if has_looked_away:
+			var look := Style.button("Watch the fight", Style.HEAVY, 34)
+			look.pressed.connect(watch_wanted.emit)
+			buttons.append(look)
 	if link.trouble:
 		note = link.trouble
 	_add_label(note, 28, Style.PAPER, Rect2(0, 578, 1280, 40))
@@ -203,7 +213,7 @@ func _begin() -> void:
 	_countdown = -1.0
 	var mine := link.my_fight()
 	if mine and not is_calling:
-		is_calling = mine.room != ""
+		is_calling = mine.is_shared
 		refresh()
 		my_fight_wanted.emit(mine)
 

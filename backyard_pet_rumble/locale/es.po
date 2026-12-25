@@ -700,8 +700,8 @@ msgstr "Lugar libre"
 msgid "Close the cup"
 msgstr "Cerrar la copa"
 
-msgid "Waiting for the other fights..."
-msgstr "Esperando las otras peleas..."
+msgid "Waiting for the next fight..."
+msgstr "Esperando la próxima pelea..."
 
 msgid "The host can start another cup."
 msgstr "El anfitrión puede empezar otra copa."
@@ -3870,3 +3870,27 @@ msgstr "MALCRIADO"
 
 msgid "z"
 msgstr "z"
+
+msgid "%s against %s. Everybody watches!"
+msgstr "%s contra %s. ¡Todos a mirar!"
+
+msgid "Watch the fight"
+msgstr "Ver la pelea"
+
+msgid "You're watching"
+msgstr "Estás mirando"
+
+msgid "Keep watching"
+msgstr "Seguir mirando"
+
+msgid "See the bracket"
+msgstr "Ver el cuadro"
+
+msgid "The fight is about to begin"
+msgstr "La pelea está por empezar"
+
+msgid "Waiting for the players..."
+msgstr "Esperando a los jugadores..."
+
+msgid "This fight ended early."
+msgstr "Esta pelea terminó antes de tiempo."

@@ -43,11 +43,19 @@ const UNDEAD: Array[PetData] = [
 	preload("res://pets/patches/patches.tres"),
 ]
 
+## How long everybody gets to look at the bracket of an online cup between two
+## fights.
+const BRACKET_SECONDS := 3.5
+
 var _screen: Node
 ## Only while playing against somebody on another device.
 var _link: OnlineLink
 ## Only while in an online Friends cup.
 var _cup: CupLink
+## Only while somebody else in that cup fights, or while the sidelines see this
+## player fight the computer.
+var _watcher: ShowWatcher
+var _sender: ShowSender
 ## Shows on top of a fight, while the player changes pets for a rematch.
 var _picker: PetSelect
 ## The room from a friend's link, until the player is in it.
@@ -113,13 +121,14 @@ func _notification(what: int) -> void:
 			if _screen:
 				_follow_invite.call_deferred()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			if _screen is FightScreen:
+			if _screen is FightScreen and not (_screen as FightScreen).watched:
 				(_screen as FightScreen).pause()
 
 
 func show_start(opens_cups := false) -> void:
 	_invited_to = ""
 	_hang_up()
+	_look_away()
 	if _cup:
 		_cup.leave()
 		_cup = null
@@ -415,11 +424,7 @@ func _warm_up(pet: PetData) -> void:
 ## Both devices get here with the same names, seed and delay, and have to come
 ## up with exactly the same fight.
 func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
-	var pair: Array[PetData] = []
-	for id in names:
-		for pet in PETS + HIDDEN + VISITORS + UNDEAD:
-			if pet.name == id:
-				pair.append(pet)
+	var pair := _named(names)
 	if pair.size() < 2:
 		_link.lost.emit(OnlineLink.REASONS.version)
 		return
@@ -449,6 +454,9 @@ func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 	screen.menu_wanted.connect(show_start)
 	if _link.is_cup:
 		var fight := _cup.my_fight()
+		_add_onlookers(screen, fight)
+		if _link.side == 0 and fight:
+			_link.tell_sidelines(_show_of(names, _link.looks, _link.frames, fight, seed_value, delay, _link.surprises, seed_value / 2 % 2))
 		var side := _link.side
 		screen.settled.connect(func(has_won: bool) -> void:
 			if _cup and fight:
@@ -558,9 +566,17 @@ func _show_online_cup() -> void:
 			_cup.pet = pet.name
 			_cup.look = Wardrobe.look_of(pet.name)
 			_cup.introduce()))
+	screen.watch_wanted.connect(_watch)
 	if not _cup.changed.is_connected(_check_cup_call):
 		_cup.changed.connect(_check_cup_call)
+		_cup.changed.connect(_look_on)
 	_show(screen)
+	_look_on()
+	# Time to see who has got how far.
+	await get_tree().create_timer(BRACKET_SECONDS).timeout
+	if is_instance_valid(screen):
+		screen.set_meta("seen", true)
+		_look_on()
 
 
 ## The rival may have given up while this player was waiting for them.
@@ -572,20 +588,135 @@ func _check_cup_call() -> void:
 		screen.refresh()
 
 
+## Goes to the sidelines while others in the cup fight.
+func _look_on() -> void:
+	if _cup == null:
+		return
+	var fight := _cup.fight_now()
+	var screen := _screen as FightScreen
+	if screen and screen.watched:
+		screen.is_outdated = fight.get("room") != screen.watched.room
+		return
+	if _screen is not CupScreen:
+		return
+	if fight.is_empty() or fight.side >= 0 or not fight.room:
+		_look_away()
+	elif _watcher == null or _watcher.room != fight.room:
+		_look_away()
+		_watcher = ShowWatcher.new()
+		_watcher.room = fight.room
+		_watcher.set_meta("fight", fight)
+		_watcher.began.connect(_look_on)
+		add_child(_watcher)
+	elif _watcher.is_closed and _watcher.frame > 0:
+		pass # Seen, or as much of it as there was.
+	elif _watcher.has_meta("skipped"):
+		if not (_screen as CupScreen).has_looked_away:
+			(_screen as CupScreen).has_looked_away = true
+			(_screen as CupScreen).refresh()
+	elif _watcher.show and _screen.has_meta("seen"):
+		_watch()
+
+
+func _look_away() -> void:
+	if _watcher:
+		_watcher.hang_up()
+		_watcher = null
+	if _sender:
+		_sender.hang_up()
+		_sender = null
+
+
+## Somebody else's fight, from the sidelines.
+func _watch() -> void:
+	if _watcher == null or _watcher.show.is_empty():
+		return
+	_watcher.remove_meta("skipped")
+	_watcher.frame = 0
+	var show := _watcher.show
+	var pair := _named(show.pets)
+	if pair.size() < 2:
+		return
+	var seed_value := int(show.seed)
+	var screen := FightScreen.new()
+	screen.left = _dressed(pair[0], pair[1], seed_value % 2)
+	screen.right = _dressed(pair[1], pair[0], seed_value % 2)
+	screen.place = Location.home(pair[clampi(int(show.home), 0, 1)])
+	screen.watched = _watcher
+	screen.lockstep_seed = seed_value
+	screen.is_cup_fight = true
+	screen.players.clear()
+	for side in 2:
+		screen.looks[side] = Wardrobe.checked(Vector2i(int(show.looks[side][0]), int(show.looks[side][1])))
+		screen.frames[side] = Wardrobe.checked_frames(Vector2i(int(show.frames[side][0]), int(show.frames[side][1])))
+		var person := int(show.people[side])
+		var is_person: bool = person >= 0 and person < _cup.cup.people.size()
+		screen.players.append(Rivals.shown(_cup.cup.people[person].name) if is_person else tr("Computer"))
+	_add_onlookers(screen, _watcher.get_meta("fight"))
+	screen.climb_wanted.connect(_show_online_cup)
+	screen.menu_wanted.connect(show_start)
+	_show(screen)
+	_look_on()
+	screen.note = "You're watching"
+
+
+## What the sidelines need to know to see the same fight. `home` is the side
+## whose place it is, and `yard` says whether there are surprises.
+func _show_of(names: Array[String], looks: Array[Vector2i], frames: Array[Vector2i], fight: Dictionary, seed_value: int, delay: int, yard: bool, home: int) -> Dictionary:
+	var people := [int(_cup.cup.you), int(fight.rival.person)]
+	if fight.is_shared and fight.side == 1:
+		people.reverse()
+	var pairs := func(both: Array[Vector2i]) -> Array: return both.map(func(one: Vector2i) -> Array: return [one.x, one.y])
+	return {
+		"t": "show", "pets": names, "looks": pairs.call(looks), "frames": pairs.call(frames), "people": people,
+		"seed": seed_value, "delay": delay, "yard": yard, "home": home,
+	}
+
+
+## Everybody else's pets see the fight, too.
+func _add_onlookers(screen: FightScreen, fight: Dictionary) -> void:
+	if fight.is_empty():
+		return
+	for one in _cup.onlookers(fight.entrants):
+		var pet := _named([str(one.pet)])
+		if pet.is_empty():
+			continue
+		var person := int(one.person)
+		screen.watchers.append(pet[0])
+		screen.watcher_looks.append(Wardrobe.checked(Vector2i(int(one.look[0]), int(one.look[1]))))
+		screen.watcher_names.append(Rivals.shown(_cup.cup.people[person].name) if person >= 0 else "")
+
+
+func _named(names: Array) -> Array[PetData]:
+	var result: Array[PetData] = []
+	for id: Variant in names:
+		for pet in PETS + HIDDEN + VISITORS + UNDEAD:
+			if pet.name == str(id):
+				result.append(pet)
+	return result
+
+
 func _start_cup_fight(fight: Dictionary) -> void:
-	if fight.room:
+	if fight.is_shared:
 		_call_cup_rival(fight)
 		return
-	var pet: PetData
-	var rival: PetData
-	for other in PETS + HIDDEN + VISITORS + UNDEAD:
-		pet = other if other.name == _cup.pet else pet
-		rival = other if other.name == fight.rival.pet else rival
-	if rival == null:
-		rival = PETS[0]
+	var pet := _named([_cup.pet])[0]
+	var known := _named([str(fight.rival.pet)])
+	var rival := known[0] if known else PETS[0]
+	var seed_value := randi() % 1000000
 	var screen := FightScreen.new()
-	screen.left = _dressed(pet, rival)
-	screen.right = _dressed(rival, pet)
+	screen.left = _dressed(pet, rival, seed_value % 2)
+	screen.right = _dressed(rival, pet, seed_value % 2)
+	screen.lockstep_seed = seed_value
+	screen.frames = [Wardrobe.frames(), Vector2i.ZERO]
+	_look_away()
+	_sender = ShowSender.new()
+	_sender.room = fight.room
+	_sender.me = _cup.me
+	_sender.show = _show_of([pet.name, rival.name], [_cup.look, Vector2i.ZERO], screen.frames, fight, seed_value, 0, Sound.surprises, 1)
+	add_child(_sender)
+	screen.sender = _sender
+	_add_onlookers(screen, fight)
 	screen.looks = [_cup.look, Vector2i.ZERO]
 	screen.place = Location.home(rival)
 	screen.computer_level = float(_cup.cup.level)

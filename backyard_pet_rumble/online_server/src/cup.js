@@ -1,6 +1,7 @@
 // A Friends cup over the internet, for 2 to 8 people. The computer fills up the
-// empty places. The room knows who plays whom and who won. The fights
-// themselves happen in ordinary rooms, or on one phone against the computer.
+// empty places. The room knows who plays whom and who won. There is one fight
+// at a time, and everybody else watches it. The fights themselves happen in
+// rooms, also those against the computer. See Room and tape.js.
 //
 //   /cup/12345?v=1.9.0&me=...&host=1    opens the cup, or comes back to it
 //   /cup/12345?v=1.9.0&me=...           joins it, or comes back to it
@@ -16,9 +17,14 @@ const MAX_MESSAGE = 1024;
 const MAX_MESSAGES = 400;
 const OPEN_MINUTES = 60;
 // Somebody who is out of the game for this long gives up a fight.
-const AWAY_SECONDS = 120;
+const AWAY_SECONDS = 60;
+// Somebody who was away already gets this long once it's their turn.
+const CALL_SECONDS = 30;
 // No fight goes on for longer than this.
 const FIGHT_MINUTES = 12;
+// Games before this version have all the fights of a round at once, and those
+// against the computer without a room.
+const ONE_BY_ONE = [1, 13];
 // Computers sit down last, so that people meet as late as possible.
 const SEATS = { 4: [0, 2, 1, 3], 8: [0, 4, 2, 6, 1, 5, 3, 7] };
 
@@ -29,6 +35,11 @@ const shuffled = (list) => {
 		[result[i], result[at]] = [result[at], result[i]];
 	}
 	return result;
+};
+
+const isOneByOne = (version) => {
+	const [major, minor] = String(version).split(".").map(Number);
+	return major > ONE_BY_ONE[0] || (major === ONE_BY_ONE[0] && minor >= ONE_BY_ONE[1]);
 };
 
 export class Cup extends DurableObject {
@@ -172,28 +183,38 @@ export class Cup extends DurableObject {
 	settle(cup, index, said) {
 		const [round, at, side] = [said.round, said.at, said.side].map(Number);
 		if (cup.phase !== "on" || cup.rounds[round + 1]?.[at] !== -1 || ![0, 1].includes(side)) return false;
+		if (isOneByOne(cup.version) && cup.now !== `${round}-${at}`) return false;
 		const two = this.pair(cup, round, at);
 		if (!two?.some((entrant) => cup.entrants[entrant].person === index)) return false;
 		cup.rounds[round + 1][at] = two[side];
 		return true;
 	}
 
-	// Whatever can be decided without a fight, and rooms for the new fights.
+	// Whatever can be decided without a fight, and a room for the next fight.
 	goOn(cup) {
+		cup.now = "";
 		if (cup.phase !== "on") return;
 		const now = Date.now();
+		const takesTurns = isOneByOne(cup.version);
 		for (let round = 0; round + 1 < cup.rounds.length; round++) {
 			for (let at = 0; at < cup.rounds[round + 1].length; at++) {
 				if (cup.rounds[round + 1][at] !== -1) continue;
 				const two = this.pair(cup, round, at);
 				if (!two) continue;
 				const people = two.map((entrant) => this.personOf(cup, entrant));
-				const isOut = people.map(
-					(person) => !person || person.hasLeft || (person.awaySince > 0 && now - person.awaySince >= AWAY_SECONDS * 1000),
-				);
 				const key = `${round}-${at}`;
+				const hasLeft = people.map((person) => !person || person.hasLeft);
+				// Everybody else waits for their turn. There is no hurry for them to
+				// be here, and nothing to see when two computers meet.
+				if (takesTurns && cup.now && !(hasLeft[0] && hasLeft[1])) continue;
+				const called = takesTurns ? (cup.fights[key]?.since ?? now) : 0;
+				const isOut = people.map(
+					(person, i) =>
+						hasLeft[i] ||
+						(person.awaySince > 0 && now - person.awaySince >= AWAY_SECONDS * 1000 && now - called >= CALL_SECONDS * 1000),
+				);
 				const fight = (cup.fights[key] ??= {
-					room: people[0] && people[1] ? "m" + crypto.randomUUID().replaceAll("-", "").slice(0, 16) : "",
+					room: takesTurns || (people[0] && people[1]) ? "m" + crypto.randomUUID().replaceAll("-", "").slice(0, 16) : "",
 					since: now,
 				});
 				const isLate = now - fight.since > FIGHT_MINUTES * 60000;
@@ -204,6 +225,7 @@ export class Cup extends DurableObject {
 				} else if (isOut[0] && isOut[1]) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
 				else if (isOut[0] || isOut[1]) cup.rounds[round + 1][at] = two[isOut[0] ? 1 : 0];
 				else if (isLate) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
+				if (cup.rounds[round + 1][at] === -1) cup.now = key;
 			}
 		}
 		if (cup.rounds.at(-1)[0] !== -1) cup.phase = "done";
@@ -220,10 +242,11 @@ export class Cup extends DurableObject {
 				you: cup.people.findIndex((person) => person.me === this.who(socket)),
 				// Nobody gets to see what lets somebody else back in.
 				people: cup.people.map(({ name, id, pet, look, awaySince, hasLeft }) => ({
-					name, id, pet, look, here: awaySince === 0 && !hasLeft,
+					name, id, pet, look, here: awaySince === 0 && !hasLeft, hasLeft,
 				})),
 				entrants: cup.entrants,
 				rounds: cup.rounds,
+				now: cup.now,
 				rooms: Object.fromEntries(Object.entries(cup.fights).map(([key, fight]) => [key, fight.room])),
 			});
 		}
