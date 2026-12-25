@@ -31,7 +31,7 @@ jobs:
       - name: Get Godot
         run: |
           from=https://github.com/godotengine/godot/releases/download/$GODOT
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" $from/Godot_v${GODOT}_macos.universal.zip &
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" $from/Godot_v${GODOT}_macos.arm64.zip &
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/templates.zip" $from/Godot_v${GODOT}_export_templates.tpz
           wait
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
