@@ -33,7 +33,7 @@ var me := ""
 var pet := ""
 var look := Vector2i.ZERO
 ## What the server said last: "phase", "level", "you", "people", "entrants",
-## "rounds" and "rooms". Empty before that.
+## "rounds", "rooms" and "now". Empty before that.
 var cup := {}
 var trouble := ""
 
@@ -123,39 +123,67 @@ func hang_up() -> void:
 	queue_free()
 
 
-## The next fight of this player: "round", "at", "side" (0 or 1), "room" (empty
-## against the computer) and "rival", the other entrant. Empty while there is
-## nothing to do but wait.
-func my_fight() -> Dictionary:
-	if cup.get("phase") != "on":
+## The one fight that goes on right now: "round", "at", "room", "entrants" (the
+## numbers of the two) and "side", which is 0 or 1 for this player's own fight
+## and -1 for somebody else's. Empty between two fights.
+func fight_now() -> Dictionary:
+	var key := str(cup.get("now", ""))
+	if cup.get("phase") != "on" or key.length() != 3 or key[1] != "-" or not key[0].is_valid_int() or not key[2].is_valid_int():
 		return {}
-	var rounds: Array = cup.rounds
-	for i in rounds.size() - 1:
-		for at in rounds[i + 1].size():
-			var pair: Array = rounds[i].slice(at * 2, at * 2 + 2)
-			if int(rounds[i + 1][at]) != -1 or -1 in pair.map(func(one: float) -> int: return int(one)):
-				continue
-			for side in 2:
-				if int(cup.entrants[int(pair[side])].person) == int(cup.you):
-					return {
-						"round": i, "at": at, "side": side,
-						"room": cup.rooms.get("%d-%d" % [i, at], ""),
-						"rival": cup.entrants[int(pair[1 - side])],
-					}
-	return {}
+	var i := key[0].to_int()
+	var at := key[2].to_int()
+	if i >= cup.rounds.size() or at * 2 + 1 >= cup.rounds[i].size():
+		return {}
+	var two: Array[int] = [int(cup.rounds[i][at * 2]), int(cup.rounds[i][at * 2 + 1])]
+	if two.min() < 0:
+		return {}
+	var people := two.map(func(entrant: int) -> int: return int(cup.entrants[entrant].person))
+	return { "round": i, "at": at, "room": str(cup.rooms.get(key, "")), "entrants": two, "side": people.find(int(cup.you)) }
+
+
+## The same, but only when it's this player's turn, with the other entrant as
+## "rival" and whether that is a person as "is_shared".
+func my_fight() -> Dictionary:
+	var fight := fight_now()
+	if fight.is_empty() or fight.side < 0:
+		return {}
+	fight.rival = cup.entrants[fight.entrants[1 - fight.side]]
+	fight.is_shared = int(fight.rival.person) >= 0
+	return fight
+
+
+## Who stands on the sidelines while these entrants fight: everybody else who
+## plays in the cup, and the computer's pets that are out of it.
+func onlookers(fighting: Array[int]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var out: Array[Dictionary] = []
+	for i in cup.entrants.size():
+		var person := int(cup.entrants[i].person)
+		if i in fighting:
+			continue
+		if person >= 0 and not cup.people[person].get("hasLeft", false):
+			result.append(cup.entrants[i])
+		elif person < 0 and _is_beaten(i):
+			out.append(cup.entrants[i])
+	return result + out
+
+
+func _is_beaten(entrant: int) -> bool:
+	for i in cup.rounds.size() - 1:
+		for at in cup.rounds[i].size():
+			if int(cup.rounds[i][at]) == entrant and int(cup.rounds[i + 1][at / 2]) not in [-1, entrant]:
+				return true
+	return false
 
 
 ## Whether this player can still win the cup.
 func is_in() -> bool:
 	if cup.get("phase") != "on":
 		return false
-	var rounds: Array = cup.rounds
-	for i in rounds.size() - 1:
-		for at in rounds[i].size():
-			var entrant := int(rounds[i][at])
-			if entrant >= 0 and int(cup.entrants[entrant].person) == int(cup.you) and int(rounds[i + 1][at / 2]) not in [-1, entrant]:
-				return false
-	return true
+	for i in cup.entrants.size():
+		if int(cup.entrants[i].person) == int(cup.you):
+			return not _is_beaten(i)
+	return false
 
 
 func _call() -> void:

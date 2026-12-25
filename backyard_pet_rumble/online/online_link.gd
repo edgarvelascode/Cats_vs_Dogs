@@ -204,6 +204,11 @@ func tell_round(round_number: int, winner: int) -> void:
 	_tell(_rounds[-1])
 
 
+## Lets everybody else in the cup watch. See ShowWatcher.show.
+func tell_sidelines(show: Dictionary) -> void:
+	_tell(show)
+
+
 func is_rival_ready() -> bool:
 	return _wants_again[1 - side]
 

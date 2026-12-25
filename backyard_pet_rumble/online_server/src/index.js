@@ -10,6 +10,8 @@
 //   /host/12345?v=1.4.0&me=...          opens room 12345 and waits
 //   /join/12345?v=1.4.0&me=...          joins it
 //   /back/12345?v=1.4.0&side=0&key=...  comes back after a broken connection
+//   /show/m...?v=1.13.0&me=...          shows a fight against the computer in a cup
+//   /watch/m...?v=1.13.0&from=0         watches a fight in a cup, see tape.js
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
 //   /cup/12345                          a Friends cup, see cup.js
 //   /i/12345, /i/c12345                 an invitation, as a page for people
@@ -29,6 +31,7 @@ import { Board, board, player, theBoard } from "./board.js";
 import { Cup } from "./cup.js";
 import { Reports, isBanned, report, reports } from "./reports.js";
 import { ALIVE, isId, refuse, say } from "./talk.js";
+import { Tape } from "./tape.js";
 
 export { Backup, Board, Cup, Reports };
 
@@ -48,6 +51,9 @@ const HERE = '"here"';
 // How a game tells who has won a round, and the least time between two rounds.
 const ROUND = '"t":"round"';
 const ROUND_SECONDS = 5;
+// How a game in a cup tells who fights whom, for the sidelines.
+const SHOW = '"t":"show"';
+const MOST_WATCHERS = 12;
 
 export class Room extends DurableObject {
 	constructor(ctx, env) {
@@ -58,9 +64,11 @@ export class Room extends DurableObject {
 	async fetch(request) {
 		const url = new URL(request.url);
 		if (url.pathname.startsWith("/back/")) return this.comeBack(url.searchParams);
+		if (url.pathname.startsWith("/watch/")) return this.watch(Number(url.searchParams.get("from")) || 0);
+		if (url.pathname.startsWith("/show/")) return this.perform(url.searchParams.get("me") ?? "");
 		const isHost = url.pathname.startsWith("/host/");
 		const version = url.searchParams.get("v");
-		const inside = this.ctx.getWebSockets();
+		const inside = this.ctx.getWebSockets().filter((socket) => !socket.deserializeAttachment()?.isWatcher);
 		const match = await this.ctx.storage.get("match");
 		const room = await this.ctx.storage.get("room");
 		const me = url.searchParams.get("me") ?? "";
@@ -151,32 +159,113 @@ export class Room extends DurableObject {
 		const inside = this.sockets();
 		if (inside.length === 2) {
 			await this.ctx.storage.setAlarm(match.ends);
-			for (const socket of inside) say(socket, { s: "back" });
+			for (const socket of this.everybody()) say(socket, { s: "back" });
 		}
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	// Everybody who is really here.
+	// Somebody on the sidelines, who may come early, late or again. They get
+	// everything from frame `from` on.
+	async watch(from) {
+		if (this.watchers().length >= MOST_WATCHERS) return refuse("full");
+		const tape = await this.getTape();
+		const { 0: client, 1: server } = new WebSocketPair();
+		this.ctx.acceptWebSocket(server);
+		server.serializeAttachment({ isWatcher: true });
+		say(server, { s: "watching" });
+		if (tape.show) server.send(tape.show);
+		for (const message of tape.messages(Math.max(0, Math.floor(from)))) server.send(message);
+		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	// A player against the computer. The fight takes place on that phone alone,
+	// which sends the buttons of both sides. After a broken connection it goes on
+	// from the last frame that made it here.
+	async perform(me) {
+		const owner = await this.ctx.storage.get("owner");
+		if (!/^[0-9a-f]{32}$/.test(me) || (owner && owner !== me) || (await this.ctx.storage.get("room"))) return refuse("taken");
+		const tape = await this.getTape();
+		for (const socket of this.sockets()) {
+			socket.serializeAttachment({ ...socket.deserializeAttachment(), isReplaced: true });
+			socket.close(1000, "replaced");
+		}
+		if (!owner) {
+			await this.ctx.storage.put("owner", me);
+			await this.ctx.storage.setAlarm(Date.now() + ROOM_MINUTES * 60000);
+		}
+		const { 0: client, 1: server } = new WebSocketPair();
+		this.ctx.acceptWebSocket(server);
+		server.serializeAttachment({ isAlone: true });
+		say(server, { s: "show", have: tape.length });
+		for (const watcher of this.watchers()) say(watcher, { s: "back" });
+		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	async getTape() {
+		return (this.tape ??= await Tape.load(this.ctx.storage));
+	}
+
+	// Remembers what matters to the sidelines, and passes it on to them.
+	async film(message, side) {
+		const tape = await this.getTape();
+		if (typeof message === "string") {
+			if (tape.show || !message.includes(SHOW) || message.includes('"s"')) return;
+			await tape.begin(message);
+		} else {
+			if (!tape.show) return;
+			if (side !== undefined) {
+				const marked = new Uint8Array(message.byteLength + 1);
+				marked[0] = side;
+				marked.set(new Uint8Array(message), 1);
+				message = marked.buffer;
+			}
+			if (!(await tape.add(message))) return;
+		}
+		for (const watcher of this.watchers()) {
+			try {
+				watcher.send(message);
+			} catch {
+				// Already gone.
+			}
+		}
+	}
+
+	// Both players, or as many as are really here.
 	sockets() {
+		return this.everybody().filter((socket) => !socket.deserializeAttachment()?.isWatcher);
+	}
+
+	watchers() {
+		return this.everybody().filter((socket) => socket.deserializeAttachment()?.isWatcher);
+	}
+
+	everybody() {
 		return this.ctx
 			.getWebSockets()
 			.filter((socket) => socket.readyState === WebSocket.OPEN && !socket.deserializeAttachment()?.isReplaced);
 	}
 
 	async webSocketMessage(socket, message) {
-		if (socket.deserializeAttachment()?.isReplaced) return;
+		const { isReplaced, isWatcher, isAlone, side } = socket.deserializeAttachment() ?? {};
+		if (isReplaced) return;
+		if (isWatcher) {
+			// They only look.
+			socket.close(1008, "too much");
+			return;
+		}
 		const size = typeof message === "string" ? message.length : message.byteLength;
 		if (size > MAX_MESSAGE || this.isTooFast(socket)) {
 			socket.close(1008, "too much");
 			await this.sayGoodbye(socket);
 			return;
 		}
+		if (isAlone) return this.film(message);
 		if (await this.ctx.storage.get("room")) {
 			if (message === HERE) await this.answer(socket);
 			return;
 		}
 		if (typeof message === "string" && message.includes(ROUND)) {
-			await this.countRound(socket.deserializeAttachment().side, message);
+			await this.countRound(side, message);
 			return;
 		}
 		// Nobody gets to speak for the server.
@@ -189,6 +278,7 @@ export class Room extends DurableObject {
 				// Already gone.
 			}
 		}
+		await this.film(message, side);
 	}
 
 	// Both games play the same fight, so both have to name the same winner. "match"
@@ -242,25 +332,30 @@ export class Room extends DurableObject {
 	// Somebody hung up, or the connection broke. In that case the place stays
 	// free for a while.
 	async lose(socket, onPurpose) {
-		if (socket.deserializeAttachment()?.isReplaced) return;
+		const { isReplaced, isWatcher } = socket.deserializeAttachment() ?? {};
+		if (isReplaced || isWatcher) return;
 		// Only the host can close a room before the match.
 		const isGuest = socket.deserializeAttachment()?.side === 1;
 		if ((await this.ctx.storage.get("room")) && (isGuest || !onPurpose)) {
 			this.counts?.delete(socket);
 			return;
 		}
-		if (onPurpose || !(await this.ctx.storage.get("match"))) {
+		if (onPurpose || !((await this.ctx.storage.get("match")) || (await this.ctx.storage.get("owner")))) {
 			await this.sayGoodbye(socket);
 			return;
 		}
 		this.counts?.delete(socket);
-		for (const other of this.sockets()) if (other !== socket) say(other, { s: "away" });
+		for (const other of this.everybody()) if (other !== socket) say(other, { s: "away" });
+		if (this.tape?.show) await this.tape.saveAll();
+		// The cup decides how long to wait for somebody who fights the computer.
+		if (await this.ctx.storage.get("owner")) return;
 		await this.ctx.storage.setAlarm(Date.now() + HOLD_SECONDS * 1000);
 	}
 
 	async sayGoodbye(socket) {
 		this.counts?.delete(socket);
-		for (const other of this.sockets()) {
+		this.tape = undefined;
+		for (const other of this.everybody()) {
 			if (other === socket) continue;
 			say(other, { s: "left" });
 			try {
@@ -276,7 +371,8 @@ export class Room extends DurableObject {
 	async alarm() {
 		const match = await this.ctx.storage.get("match");
 		const reason = match && Date.now() < match.ends - 1000 ? "left" : "timeout";
-		for (const socket of this.sockets()) {
+		this.tape = undefined;
+		for (const socket of this.everybody()) {
 			say(socket, { s: reason });
 			socket.close(1000, reason);
 		}
@@ -502,6 +598,9 @@ export default {
 		if (what !== "back" && (await isBanned(env, url.searchParams.get("who")))) return refuse("banned");
 		if (what === "cup" && /^\d{5}$/.test(code)) return env.CUPS.get(env.CUPS.idFromName(code)).fetch(request);
 		if (what === "find") return env.LOBBY.get(env.LOBBY.idFromName("everybody")).fetch(request);
+		if (["show", "watch"].includes(what) && /^m[0-9a-f]{16}$/.test(code)) {
+			return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+		}
 		if (["host", "join", "back"].includes(what) && /^(\d{5}|m[0-9a-f]{16})$/.test(code)) {
 			return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
 		}

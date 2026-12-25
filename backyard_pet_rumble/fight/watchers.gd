@@ -1,13 +1,18 @@
 class_name Watchers
 extends Node2D
-## Beaten pets looking on from behind something. They bob about and jump when a
-## good hit lands.
+## Beaten pets, and those of other players in the cup, looking on from behind
+## something. They bob about and jump when a good hit lands.
 
 const FACE := 92.0
 ## Share of a face that stays behind the edge.
 const CHIN := 0.13
+## Room above a face, for hats and for jumping.
+const ABOVE := FACE * 1.1
 
 var pets: Array[PetData] = []
+## What they wear and who plays them, if anybody. Both may be shorter than `pets`.
+var looks: Array[Vector2i] = []
+var names: Array[String] = []
 var place := Location.YARD
 
 var _faces: Array[TextureRect] = []
@@ -24,16 +29,20 @@ func _ready() -> void:
 		# The window ends at the edge, which hides everything below the chin.
 		var window := Control.new()
 		window.clip_contents = true
-		window.position = seat - Vector2(FACE * 0.7, FACE * 1.5)
-		window.size = Vector2(FACE * 1.4, FACE * 1.5)
+		window.position = seat - Vector2(FACE * 0.7, FACE + ABOVE)
+		window.size = Vector2(FACE * 1.4, FACE + ABOVE)
 		window.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(window)
 		var face := TextureRect.new()
-		face.texture = pets[i].portrait
+		var look := looks[i] if i < looks.size() else Vector2i.ZERO
+		face.texture = Wardrobe.picture(self, pets[i], look, pets[i].portrait, 0.6)
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		face.size = Vector2.ONE * FACE
+		# A picture with a hat has empty space above and below the face.
+		var plain := pets[i].portrait.get_size() * (1.0 if face.texture == pets[i].portrait else 0.6)
+		var space := (face.texture.get_height() - plain.y) / 2.0 / plain.y * FACE
+		face.size = Vector2(FACE, FACE + space * 2.0)
 		face.pivot_offset = face.size / 2.0
 		face.flip_h = i >= pets.size() / 2.0
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,7 +50,14 @@ func _ready() -> void:
 		_faces.append(face)
 		var drawing := pets[i].portrait.get_image()
 		var chin := drawing.get_used_rect().end.y / float(drawing.get_height())
-		_rests.append(FACE * (1.5 + CHIN - chin))
+		_rests.append(ABOVE + FACE * (1.0 + CHIN - chin) - space)
+		if i < names.size() and names[i]:
+			var tag := Style.label(names[i], 17, Style.PAPER, 8)
+			tag.position = seat + Vector2(-FACE, 2)
+			tag.size = Vector2(FACE * 2.0, 24)
+			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(tag)
 
 
 func cheer(strength: float) -> void:
