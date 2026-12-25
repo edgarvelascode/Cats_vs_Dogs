@@ -2779,8 +2779,8 @@ msgstr "Gana un torneo con %s."
 msgid "Meet %s in a tournament."
 msgstr "Encuentra a %s en un torneo."
 
-msgid "Finish off a dizzy rival with %s. Each time it goes differently."
-msgstr "Remata a un rival mareado con %s. Cada vez es distinto."
+msgid "Finish off a dizzy rival with %s. Quick, Heavy and Special each do another one."
+msgstr "Remata a un rival mareado con %s. Rápido, Fuerte y Especial hacen cada uno algo distinto."
 
 msgid "%s, the champion"
 msgstr "%s, en la cima"
@@ -3291,9 +3291,6 @@ msgstr "Hueles a la oreja que me falta."
 
 msgid "You've been naughty. I've been worse."
 msgstr "Te has portado mal. Yo me he portado peor."
-
-msgid "Suits and frames"
-msgstr "Trajes y marcos"
 
 msgid "Every visitor you beat joins you until January 6"
 msgstr "Cada visitante que venzas se queda contigo hasta el 6 de enero"
@@ -3894,3 +3891,51 @@ msgstr "Esperando a los jugadores..."
 
 msgid "This fight ended early."
 msgstr "Esta pelea terminó antes de tiempo."
+
+msgid "Go on with %s: fight %d of %d"
+msgstr "Sigue con %s: pelea %d de %d"
+
+msgid "%s is waiting before fight %d of %d."
+msgstr "%s espera antes de la pelea %d de %d."
+
+msgid "Another pet"
+msgstr "Otra mascota"
+
+msgid "New rush"
+msgstr "Nueva Boss Rush"
+
+msgid "New cup"
+msgstr "Nueva copa"
+
+msgid "Collars"
+msgstr "Collares"
+
+msgid "Collars, suits and frames"
+msgstr "Collares, trajes y marcos"
+
+msgid "%s in gold"
+msgstr "%s de oro"
+
+msgid "%s in silver"
+msgstr "%s de plata"
+
+msgid "Backyard collar"
+msgstr "Collar del Patio"
+
+msgid "Rumble collar"
+msgstr "Collar del Gran Rumble"
+
+msgid "Holiday collar"
+msgstr "Collar navideño"
+
+msgid "Win the Backyard Cup with %s"
+msgstr "Gana la Copa del Patio con %s"
+
+msgid "Win the Grand Rumble with %s"
+msgstr "Gana el Gran Rumble con %s"
+
+msgid "Win the holiday cup with %s"
+msgstr "Gana la Copa navideña con %s"
+
+msgid "%s. Win without a loss for the gold one."
+msgstr "%s. Gana sin perder ni una para el de oro."

@@ -182,7 +182,31 @@ func save_progress() -> void:
 	saved.set_value(pet.name, "collar", collar)
 	saved.set_value(pet.name, "robbed", _robbed)
 	saved.set_value(pet.name, "robbed_second", _robbed_second)
+	saved.set_value(pet.name, "difficulty", difficulty)
+	saved.set_value(EVERYONE, "last", pet.name)
 	saved.save(file)
+
+
+## The climb that the player left in the middle, as "pet", "step", "fights" and
+## "difficulty" (-1 if nobody knows). `pets` are the ones that can be played.
+## With several, it's the one played last. Empty without any.
+static func open_climb(which: Cup, pets: Array[PetData], from := "") -> Dictionary:
+	var saved := ConfigFile.new()
+	if saved.load(from if from else FILES[which]) != OK:
+		return {}
+	var result := {}
+	for other in pets:
+		var at: int = saved.get_value(other.name, "step", 0)
+		if at < 1 or at >= FIGHTS[which] or saved.get_value(other.name, "rivals", []).size() != FIGHTS[which]:
+			continue
+		if which == Cup.HOLIDAY and saved.get_value(other.name, "year", 0) != Season.year():
+			continue
+		var is_last: bool = saved.get_value(EVERYONE, "last", "") == other.name
+		if is_last or result.is_empty() or at > result.step:
+			result = { "pet": other, "step": at, "fights": FIGHTS[which], "difficulty": saved.get_value(other.name, "difficulty", -1) }
+		if is_last:
+			break
+	return result
 
 
 func load_progress() -> void:
@@ -246,6 +270,13 @@ static func champion(from: String) -> String:
 	return saved.get_value(EVERYONE, "champion", "")
 
 
+## The best collar this pet has won in one tournament.
+static func collar_of(id: String, which: Cup) -> Collar:
+	var saved := ConfigFile.new()
+	saved.load(FILES[which])
+	return saved.get_value(id, "collar", Collar.NONE)
+
+
 ## Whether this pet has won a tournament.
 static func has_collar(id: String, files := FILES) -> bool:
 	return files.any(func(from: String) -> bool:
@@ -295,7 +326,7 @@ static func has_joined(id: String, files := FILES) -> bool:
 
 ## Every climb, collar, outfit and unlocked pet is gone after this.
 static func forget_everything() -> void:
-	for saved: String in FILES + [Rush.FILE, Daily.FILE, Wardrobe.FILE, Season.FILE]:
+	for saved: String in FILES + [Rush.FILE, Bracket.FILE, Daily.FILE, Wardrobe.FILE, Season.FILE]:
 		DirAccess.remove_absolute(saved)
 
 

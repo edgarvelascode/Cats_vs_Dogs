@@ -204,8 +204,7 @@ func _make_grid() -> GridContainer:
 		ladder.load_progress()
 		_ladders.append(ladder)
 		if ladder.collar:
-			var color := LadderScreen.GOLD if ladder.collar == Ladder.Collar.GOLD else LadderScreen.SILVER
-			var badge := LadderScreen.make_collar(color, 17.0)
+			var badge := LadderScreen.make_collar(PetCollar.number_of(cup, ladder.collar), 17.0)
 			badge.position = Vector2(size.x - 24, 14)
 			card.add_child(badge)
 	var surprise := Style.card(size, 18 if is_full else 20)

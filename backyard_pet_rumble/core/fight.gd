@@ -24,7 +24,13 @@ const ROUNDS_TO_WIN := 2
 const INTRO_FRAMES := 100
 const ROUND_OVER_FRAMES := 170
 ## How long a dizzy rival stays up, and how long a finisher plays.
-const DIZZY_FRAMES := 170
+const DIZZY_FRAMES := 210
+## Attacks don't count right after the knockout. Somebody who is still hammering
+## a button gets to choose a finisher, too.
+const DIZZY_DEAF := 30
+## Which control does the first, the second and the third finisher of a pet. Toss
+## and Big Move do the same as Special.
+const FINISHER_BUTTONS: Array[String] = ["quick", "heavy", "special"]
 const FINISHER_FRAMES := 170
 const FINISHER_REACH := 42.0
 const START_GAP := 40.0
@@ -99,11 +105,8 @@ var surprise_seed := 0
 var surprise: Surprise
 ## Who won the round that is being finished, or -1.
 var last_winner := -1
-## Which of the winner's finishers is played, and the one that each pet did the
-## last time and won't repeat. Two devices don't know each other's last ones, so
-## those stay at -1 online.
+## Which of the winner's finishers is played.
 var finisher := 0
-var last_finishers: Array[int] = [-1, -1]
 
 var _hits: Array[Dictionary] = []
 var _phase_frames := 0
@@ -227,7 +230,8 @@ func finisher_share() -> float:
 	return 1.0 - float(_phase_frames) / FINISHER_FRAMES if phase == Phase.FINISHER else 0.0
 
 
-## The loser sways on the spot. Any attack from close by starts the finisher.
+## The loser sways on the spot. Any attack from close by starts a
+## finisher, and the button decides which one.
 func _wait_for_finisher(input: FightInput) -> void:
 	var winner := pets[last_winner]
 	var loser := pets[1 - last_winner]
@@ -239,26 +243,21 @@ func _wait_for_finisher(input: FightInput) -> void:
 	winner.step(walk, loser, self)
 	loser.y = maxf(0.0, loser.y - 1.2)
 	_keep_apart()
-	if attacks and winner.can_act() and winner.gap_to(loser) <= FINISHER_REACH:
+	if attacks and _phase_frames < DIZZY_FRAMES - DIZZY_DEAF and winner.can_act() and winner.gap_to(loser) <= FINISHER_REACH:
 		phase = Phase.FINISHER
 		_phase_frames = FINISHER_FRAMES
 		winner.speed = 0.0
 		winner.state = Fighter.State.READY
-		finisher = _pick_finisher()
+		finisher = _pick_finisher(input)
 		finisher_started.emit(last_winner)
 	elif _phase_frames <= 0:
 		_finish_round()
 
 
-## Follows from the fight alone, so two devices always pick the same one.
-func _pick_finisher() -> int:
-	var count := pets[last_winner].pet.finishers.size()
-	var dice := RandomNumberGenerator.new()
-	dice.seed = hash([surprise_seed, frames_left, round_number, wins])
-	var last := last_finishers[last_winner]
-	if last < 0 or count < 2:
-		return dice.randi() % maxi(1, count)
-	return (last + 1 + dice.randi() % (count - 1)) % count
+## Each kind of button has a finisher of its own. See FINISHER_BUTTONS.
+func _pick_finisher(input: FightInput) -> int:
+	var which := 2 if input.special or input.big_move or input.toss else 1 if input.heavy else 0
+	return which % maxi(1, pets[last_winner].pet.finishers.size())
 
 
 func _step_pets(left: FightInput, right: FightInput) -> void:

@@ -137,6 +137,8 @@ func _add_scene(to: GridContainer, pet: PetData, part: Scenes.Part, number: int,
 	var button := Style.button(title if is_seen or not is_finisher else "???",
 		(Color("ff9a8a") if is_finisher else Color("a8e0c8")) if is_seen else LOCKED, 25)
 	button.custom_minimum_size = Vector2(286, 58)
+	if is_finisher:
+		button.text = "%s: %s" % [tr(TouchControls.BUTTONS[Fight.FINISHER_BUTTONS[number]][0]), tr(button.text)]
 	to.add_child(button)
 	if is_seen:
 		button.pressed.connect(part_chosen.emit.bind(pet, part, number))

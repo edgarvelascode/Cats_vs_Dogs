@@ -2,7 +2,7 @@ class_name Wardrobe
 extends RefCounted
 ## Colors and things to wear. They are earned by winning, and they change
 ## nothing but looks. A look is a Vector2i: the color and the suit in one number,
-## see outfit(), then what is worn on the head.
+## see outfit(), then what is worn on the head and around the neck, see neat().
 
 const FILE := "user://wardrobe.cfg"
 ## Name, wins with that pet before it opens, then what the shader needs: hue
@@ -94,6 +94,36 @@ const PLACES := {
 	"Twinkle": [Vector2(325, 309), 1.52, Vector2(245, 155), 1.15],
 	"Velvet": [Vector2(265, 207), 1.53, Vector2(253, 37), 1.14],
 }
+## Where a head picture sits on the neck.
+const NECKS := {
+	"Axel": Vector2(302, 338),
+	"Bandit": Vector2(254, 319),
+	"Biscuit": Vector2(253, 368),
+	"Boulder": Vector2(203, 274),
+	"Cinder": Vector2(267, 334),
+	"Crumbs": Vector2(217, 323),
+	"Echo": Vector2(197, 361),
+	"Fizz": Vector2(344, 371),
+	"Flurry": Vector2(260, 311),
+	"Iggy": Vector2(238, 333),
+	"Marmalade": Vector2(224, 299),
+	"Matilda": Vector2(226, 403),
+	"Midas": Vector2(297, 435),
+	"Monty": Vector2(197, 277),
+	"Peanut": Vector2(307, 291),
+	"Petunia": Vector2(206, 282),
+	"Pocket": Vector2(255, 322),
+	"Rattles": Vector2(311, 366),
+	"Nine": Vector2(241, 382),
+	"Bubbles": Vector2(250, 375),
+	"Count Nibbles": Vector2(274, 387),
+	"Patches": Vector2(282, 425),
+	"Saint Nip": Vector2(248, 372),
+	"Sniffles": Vector2(264, 409),
+	"Tiny": Vector2(224, 288),
+	"Twinkle": Vector2(291, 417),
+	"Velvet": Vector2(238, 317),
+}
 ## Room for a hat above a head picture. The same goes below, so the middle
 ## stays the middle.
 const MARGIN := 185
@@ -103,7 +133,12 @@ static var _areas := {}
 
 
 static func look_of(id: String) -> Vector2i:
-	return checked(_saved().get_value("looks", id, Vector2i.ZERO))
+	var look := checked(_saved().get_value("looks", id, Vector2i.ZERO))
+	var collar := collar_of(look)
+	if collar:
+		# Silver turns into gold once that is won, and a lost one comes off.
+		look = with_collar(look, PetCollar.best(id, PetCollar.cup_of(collar)))
+	return look
 
 
 ## Anything unknown, say from a newer game on the other side, is left out.
@@ -115,7 +150,12 @@ static func checked(look: Variant) -> Vector2i:
 	if look.x < 0 or color >= COLORS.size() or suit >= SUITS.size():
 		color = 0
 		suit = 0
-	return Vector2i(outfit(color, suit), look.y if look.y in range(ITEMS.size()) else 0)
+	var item := item_of(look)
+	var collar := collar_of(look)
+	if look.y < 0 or item >= ITEMS.size() or collar >= PetCollar.COUNT:
+		item = 0
+		collar = 0
+	return Vector2i(outfit(color, suit), neat(item, collar))
 
 
 ## The color and the suit in one number. Older versions of the game only knew
@@ -130,6 +170,28 @@ static func color_of(look: Vector2i) -> int:
 
 static func suit_of(look: Vector2i) -> int:
 	return look.x / 10
+
+
+## What is on the head and the collar in one number.
+static func neat(item: int, collar: int) -> int:
+	return item + collar * 100
+
+
+static func item_of(look: Vector2i) -> int:
+	return look.y % 100
+
+
+## Which collar is worn, see PetCollar.
+static func collar_of(look: Vector2i) -> int:
+	return look.y / 100
+
+
+static func with_item(look: Vector2i, item: int) -> Vector2i:
+	return Vector2i(look.x, neat(item, collar_of(look)))
+
+
+static func with_collar(look: Vector2i, collar: int) -> Vector2i:
+	return Vector2i(look.x, neat(item_of(look), collar))
 
 
 ## The frames that are in use: for the name, then for the life bar.
@@ -232,6 +294,10 @@ static func open_names(id: String) -> Array[String]:
 		for what in list.slice(1):
 			if is_open(what):
 				result.append(Style.say(what[0]))
+	for cup: Ladder.Cup in Ladder.Cup.values():
+		var collar := PetCollar.best(id, cup)
+		if collar:
+			result.append(PetCollar.title(collar))
 	return result
 
 
@@ -313,6 +379,10 @@ static func _put_on(rig: PetRig, suit: int) -> void:
 ## Call once the rig is in the tree. Doing it again changes the look.
 static func dress(rig: PetRig, id: String, look: Vector2i) -> void:
 	var material := coat(color_of(look))
+	if rig.has_node("Parts/Collar"):
+		var old := rig.get_node("Parts/Collar")
+		old.get_parent().remove_child(old)
+		old.queue_free()
 	_put_on(rig, suit_of(look))
 	for part in rig.get_node("Parts").get_children():
 		if part != rig._held:
@@ -322,10 +392,14 @@ static func dress(rig: PetRig, id: String, look: Vector2i) -> void:
 		var old := head.get_node("Worn")
 		head.remove_child(old)
 		old.queue_free()
-	if look.y:
-		var worn := _worn(id, look.y)
+	if item_of(look):
+		var worn := _worn(id, item_of(look))
 		worn.position += head.offset
 		head.add_child(worn)
+	if collar_of(look):
+		var collar := PetCollar.worn(id, collar_of(look))
+		collar.head = head
+		rig.get_node("Parts").add_child(collar)
 
 
 ## Something to wear, placed for a head picture with its corner at (0, 0).
@@ -365,6 +439,10 @@ static func picture(owner: Node, pet: PetData, look: Vector2i, face: Texture2D, 
 	head.position = Vector2(0, MARGIN) * size
 	head.scale = Vector2.ONE * size
 	page.add_child(head)
-	if look.y:
-		head.add_child(_worn(pet.name, look.y))
+	if item_of(look):
+		head.add_child(_worn(pet.name, item_of(look)))
+	if collar_of(look):
+		var collar := PetCollar.worn(pet.name, collar_of(look))
+		collar.position = NECKS.get(pet.name, NECKS.Bandit)
+		head.add_child(collar)
 	return page.get_texture()

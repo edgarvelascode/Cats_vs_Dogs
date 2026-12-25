@@ -125,6 +125,8 @@ var _overlay: CanvasLayer
 var _hud: Hud
 var _banner: Label
 var _panel: Control
+## Which button does which finisher, while the rival is dizzy.
+var _choice: Control
 var _shake := 0.0
 ## Counts down to the next flicker of each pet's element.
 var _flicker := 0.0
@@ -140,9 +142,6 @@ var _told_round := 0
 
 func _ready() -> void:
 	fight = Fight.new(left, right)
-	if not lockstep and not watched and not sender:
-		for i in 2:
-			fight.last_finishers[i] = FinisherShow.last_ones.get(fight.pets[i].pet.name, -1)
 	fight.is_practice = is_practice
 	fight.twist = twist
 	fight.rounds_to_win = rounds_to_win
@@ -873,7 +872,40 @@ func _on_dizzy(loser: int) -> void:
 	_tell_round(1 - loser)
 	_banner.text = "Finish the fight!"
 	_play("bell.wav", 0.7, -8.0)
+	_show_choice(1 - loser)
 	_dizzy_stars(loser)
+
+
+## Tells whoever won on this device which button does what. A finisher that was
+## never seen keeps its name to itself.
+func _show_choice(winner: int) -> void:
+	if watched or not _is_shared() and winner != _my_side():
+		return
+	var pet := fight.pets[winner].pet
+	_choice = HBoxContainer.new()
+	_choice.alignment = BoxContainer.ALIGNMENT_CENTER
+	_choice.add_theme_constant_override("separation", 14)
+	_choice.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_choice.offset_top = 316 # Below the banner.
+	_choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in pet.finishers.size():
+		var button := Fight.FINISHER_BUTTONS[i]
+		var card := PanelContainer.new()
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_theme_stylebox_override("panel", Style.box(TouchControls.BUTTONS[button][1], 16, 4))
+		var key := tr(TouchControls.BUTTONS[button][0])
+		if not _uses_touch():
+			key += " (%s)" % Controls.key_name(winner if _is_shared() else 0, button)
+		var title := tr(pet.finishers[i].title) if Scenes.is_seen(pet, Scenes.Part.FINISHER, i) else "???"
+		card.add_child(Style.label("%s\n%s" % [key, title], 22, Color.WHITE, 8))
+		_choice.add_child(card)
+	_overlay.add_child(_choice)
+
+
+func _hide_choice() -> void:
+	if _choice:
+		_choice.queue_free()
+		_choice = null
 
 
 func _dizzy_stars(loser: int) -> void:
@@ -888,7 +920,7 @@ func _dizzy_stars(loser: int) -> void:
 func _on_finisher_started(winner: int) -> void:
 	var pet := fight.pets[winner].pet
 	var move := pet.finishers[fight.finisher]
-	FinisherShow.last_ones[pet.name] = fight.finisher
+	_hide_choice()
 	if not lockstep and not watched or winner == _my_side():
 		Ladder.remember_once("finisher", Scenes.finisher_id(pet, fight.finisher))
 	_banner.text = tr("%s!") % tr(move.title)
@@ -929,6 +961,7 @@ func _on_round_started(number: int) -> void:
 
 
 func _on_round_ended(winner: int) -> void:
+	_hide_choice()
 	if winner < 0:
 		_banner.text = "Draw!"
 		return

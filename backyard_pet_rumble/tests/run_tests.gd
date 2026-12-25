@@ -40,6 +40,7 @@ func _init() -> void:
 	_test_every_pet_can_finish_a_match()
 	_test_ladder()
 	_test_ladder_is_remembered()
+	_test_left_in_the_middle()
 	_test_grand_rumble()
 	_test_challengers()
 	_test_out_of_breath()
@@ -459,6 +460,60 @@ func _test_ladder() -> void:
 	_check("A new climb keeps the collar", ladder.step == 0 and ladder.collar == Ladder.Collar.SILVER)
 
 
+func _test_left_in_the_middle() -> void:
+	var pets := _all_pets()
+	var file := "user://test_climb.cfg"
+	DirAccess.remove_absolute(file)
+	var cup := Ladder.Cup.BACKYARD
+	_check("No climb yet", Ladder.open_climb(cup, pets, file).is_empty())
+	for pair: Array in [[_marmalade, 3], [_biscuit, 2]]:
+		var ladder := Ladder.new(pair[0], pets, _pet("bandit"))
+		ladder.file = file
+		ladder.difficulty = pair[1] - 1
+		for i: int in pair[1]:
+			ladder.record(true)
+	var climb := Ladder.open_climb(cup, pets, file)
+	_check("The last climb goes on", climb.pet == _biscuit and climb.step == 2 and climb.difficulty == 1)
+	var old := ConfigFile.new()
+	old.load(file)
+	old.erase_section_key(Ladder.EVERYONE, "last")
+	old.erase_section_key("Marmalade", "difficulty")
+	old.save(file)
+	climb = Ladder.open_climb(cup, pets, file)
+	_check("In an old file, the furthest one does", climb.pet == _marmalade and climb.difficulty == -1)
+	DirAccess.remove_absolute(file)
+
+	var before := FileAccess.get_file_as_string(Rush.FILE)
+	var rush := Rush.new(_biscuit, pets, [])
+	rush.win(0.3)
+	var run := Rush.open_run(pets)
+	_check("A rush goes on", run != null and run.pet == _biscuit and run.step == 1 and is_equal_approx(run.life, 0.55) and run.rivals == rush.rivals)
+	run.lose()
+	_check("A lost rush is over", Rush.open_run(pets) == null and Rush.record("Biscuit") >= 1)
+	for i in 4:
+		rush.win(1.0)
+	_check("So is a finished one", rush.is_finished() and Rush.open_run(pets) == null)
+	if before:
+		FileAccess.open(Rush.FILE, FileAccess.WRITE).store_string(before)
+	else:
+		DirAccess.remove_absolute(Rush.FILE)
+
+	for size: int in [4, 8]:
+		var entrants: Array[Bracket.Entrant] = []
+		for pet in pets.slice(0, size):
+			entrants.append(Bracket.Entrant.new(pet, "Player 1" if entrants.is_empty() else ""))
+		var bracket := Bracket.new(entrants)
+		bracket.level = 2.0
+		for i in size - 1:
+			bracket.save(file)
+			var again := Bracket.open_cup(pets, file)
+			var names := func(which: Bracket) -> Array: return which.rounds.map(func(one: Array) -> Array: return one.map(func(entrant: Bracket.Entrant) -> String: return entrant.title()))
+			_check("A cup of %d goes on after %d matches" % [size, i], again != null and names.call(again) == names.call(bracket) and again.level == 2.0)
+			bracket.record((i + 1) % 2)
+		bracket.save(file)
+		_check("A finished cup is over", Bracket.open_cup(pets, file) == null)
+
+
 func _test_ladder_is_remembered() -> void:
 	var file := "user://test_tournament.cfg"
 	var pets := _all_pets()
@@ -811,6 +866,8 @@ func _test_finishers() -> void:
 	fight.wins[0] = 1
 	_knock_out(fight)
 	_check("The deciding round leaves the loser dizzy", fight.phase == Fight.Phase.DIZZY and fight.pets[1].state == Fighter.State.DIZZY)
+	for i in Fight.DIZZY_DEAF:
+		fight.step(_press(), _press())
 	fight.step(_press("quick"), _press())
 	_check("An attack starts the finisher", fight.phase == Fight.Phase.FINISHER)
 	for i in Fight.FINISHER_FRAMES + Fight.ROUND_OVER_FRAMES + 2:
@@ -974,28 +1031,29 @@ func _test_bracket() -> void:
 
 
 func _test_finishers_vary() -> void:
+	var buttons := { "quick": 0, "heavy": 1, "special": 2, "toss": 2, "big_move": 2 }
+	for button: String in buttons:
+		var fight := _fight(_biscuit, _marmalade, 5.0)
+		fight.wins[0] = 1
+		_knock_out(fight)
+		fight.step(_press(button), _press())
+		_check("Hammering on after the knockout doesn't choose", fight.phase == Fight.Phase.DIZZY)
+		for i in Fight.DIZZY_DEAF:
+			fight.step(_press(), _press())
+		fight.step(_press(button), _press())
+		_check("%s does finisher %d" % [button, buttons[button] + 1], fight.phase == Fight.Phase.FINISHER and fight.finisher == buttons[button])
+	for pet in _all_pets() + _legends() + _visitors() + _undead():
+		_check("%s has one for each button" % pet.name, pet.finishers.size() == Fight.FINISHER_BUTTONS.size())
 	var seen := {}
-	for i in 60:
-		var picks: Array[int] = []
-		for device in 2:
-			var fight := _fight(_biscuit, _marmalade, 5.0)
-			fight.surprise_seed = i
-			fight.wins[0] = 1
-			_knock_out(fight)
-			fight.step(_press("quick"), _press())
-			picks.append(fight.finisher)
-		_check("Two devices pick the same finisher", picks[0] == picks[1])
-		seen[picks[0]] = true
-	_check("All three turn up", seen.size() == 3)
-	for last in 3:
-		for i in 20:
-			var fight := _fight(_biscuit, _marmalade, 5.0)
-			fight.surprise_seed = i
-			fight.last_finishers = [last, -1]
-			fight.wins[0] = 1
-			_knock_out(fight)
-			fight.step(_press("quick"), _press())
-			_check("Never the same one twice in a row", fight.finisher != last and fight.finisher in [0, 1, 2])
+	for i in 30:
+		var fight := _fight(_biscuit, _marmalade, 5.0)
+		var computer := ComputerPlayer.new(fight, 0, 1.0, i + 1)
+		fight.wins[0] = 1
+		_knock_out(fight)
+		while fight.phase == Fight.Phase.DIZZY:
+			fight.step(computer.read(), _press())
+		seen[fight.finisher] = true
+	_check("The computer does all three", seen.size() == 3)
 
 
 func _test_scenes() -> void:
@@ -1224,15 +1282,36 @@ func _test_wardrobe() -> void:
 	pets.append_array(_legends() + _visitors() + _undead())
 	for pet in pets:
 		_check("%s knows where a hat goes" % pet.name, pet.name in Wardrobe.PLACES)
+		var rig := pet.rig.instantiate()
+		_check("%s knows where a collar goes" % pet.name, Wardrobe.NECKS.get(pet.name) == -(rig.get_node("Parts/Head") as Sprite2D).offset)
+		rig.free()
 	for suit in range(1, Wardrobe.SUITS.size()):
 		_check("%s has a picture" % Wardrobe.SUITS[suit][0], load("res://art/suits/%s.png" % Wardrobe.SUITS[suit][1]) != null)
 	for item in range(1, Wardrobe.ITEMS.size()):
 		_check("%s has a picture" % Wardrobe.ITEMS[item][0], load("res://art/wear/%s.png" % Wardrobe.ITEMS[item][1]) != null)
+	Ladder.forget_everything()
 	_check("Nothing is open at first", Wardrobe.open_names("Biscuit").is_empty())
 	for i in 3:
 		Wardrobe.count_win("Biscuit")
 	_check("Three wins open a color and a cap", Wardrobe.open_names("Biscuit") == (["Berry for Biscuit", "Cap"] as Array[String]))
 	_check("Colors belong to one pet, hats to everybody", Wardrobe.open_names("Echo") == (["Cap"] as Array[String]))
+	_check("No collar without a cup", PetCollar.best("Biscuit", Ladder.Cup.GRAND) == 0)
+	var saved := ConfigFile.new()
+	saved.set_value("Biscuit", "collar", Ladder.Collar.SILVER)
+	saved.save(Ladder.FILES[Ladder.Cup.GRAND])
+	var silver := PetCollar.best("Biscuit", Ladder.Cup.GRAND)
+	_check("A cup opens a collar, for the pet that won it", silver == 3 and "Rumble collar in silver" in Wardrobe.open_names("Biscuit") and PetCollar.best("Echo", Ladder.Cup.GRAND) == 0)
+	var decked := Vector2i(1, Wardrobe.neat(2, silver))
+	_check("A hat and a collar fit in one number", Wardrobe.item_of(decked) == 2 and Wardrobe.collar_of(decked) == 3 and Wardrobe.checked(decked) == decked)
+	_check("A new hat leaves the collar on", Wardrobe.with_item(decked, 0) == Vector2i(1, 300) and Wardrobe.with_collar(decked, 0) == Vector2i(1, 2))
+	_check("Unknown collars are left out", Wardrobe.checked(Vector2i(0, PetCollar.COUNT * 100)) == Vector2i.ZERO)
+	Wardrobe.wear("Biscuit", decked)
+	_check("A collar is remembered", Wardrobe.look_of("Biscuit") == decked)
+	saved.set_value("Biscuit", "collar", Ladder.Collar.GOLD)
+	saved.save(Ladder.FILES[Ladder.Cup.GRAND])
+	_check("Silver turns into gold", Wardrobe.look_of("Biscuit") == Vector2i(1, 402) and "Rumble collar in gold" in Wardrobe.open_names("Biscuit"))
+	DirAccess.remove_absolute(Ladder.FILES[Ladder.Cup.GRAND])
+	_check("A lost collar comes off", Wardrobe.look_of("Biscuit") == Vector2i(1, 2))
 	Wardrobe.wear("Biscuit", Vector2i(1, 1))
 	_check("A look is remembered", Wardrobe.look_of("Biscuit") == Vector2i(1, 1) and Wardrobe.look_of("Echo") == Vector2i.ZERO)
 	_check("Unknown looks are left out", Wardrobe.checked(Vector2i(99, -4)) == Vector2i.ZERO and Wardrobe.checked("hat") == Vector2i.ZERO)
@@ -1616,7 +1695,7 @@ func _test_spanish() -> void:
 	texts.append_array(Location.NAMES + Ladder.NAMES)
 	for day: Array in Daily.SPECIAL_DAYS.values():
 		texts.append_array([day[0], day[1]])
-	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Suits and frames"])
+	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Collars", "Collars, suits and frames", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
 	texts.append_array(Wardrobe.SEASON_GOALS.values() + Wardrobe.SEASON_COUNTS.values())
 	_check("There are texts to translate", texts.size() > 700)
 	for text in texts:

@@ -147,7 +147,7 @@ export class Cup extends DurableObject {
 		if (!isEarly) return;
 		person.pet = tidy(said.pet, 16);
 		const look = Array.isArray(said.look) ? said.look : [];
-		person.look = [0, 1].map((i) => Math.min(99, Math.max(0, Math.floor(Number(look[i])) || 0)));
+		person.look = [0, 1].map((i) => Math.min(999, Math.max(0, Math.floor(Number(look[i])) || 0)));
 	}
 
 	// `bots` are the pets that the computer may play.

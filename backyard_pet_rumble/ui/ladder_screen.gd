@@ -8,8 +8,8 @@ signal fight_wanted
 signal menu_wanted
 signal new_climb_wanted
 
-const GOLD := Color("ffc93c")
-const SILVER := Color("cfd6e6")
+const GOLD := PetCollar.GOLD
+const SILVER := PetCollar.SILVER
 const WOOD := Color("c98d55")
 const GRASS := Color("4f8f3a")
 const FACE := 98.0
@@ -156,7 +156,7 @@ func _show_champion() -> void:
 	_rig.scale = Vector2.ONE * 0.98
 	_rig.position = Vector2(330, 480)
 	_scene.add_child(_rig)
-	var collar := make_collar(GOLD if gold else SILVER, 46.0)
+	var collar := make_collar(PetCollar.number_of(ladder.cup, Ladder.Collar.GOLD if gold else Ladder.Collar.SILVER), 46.0)
 	collar.position = Vector2(560, 190)
 	_scene.add_child(collar)
 	_add_label(tr("All %d beaten without a loss. That earns the gold collar!" if gold else
@@ -222,19 +222,10 @@ func _draw_fence() -> void:
 
 ## A collar with a tag, also used on the menu's pet cards. It is twice `half`
 ## wide, and its position is the middle of its top edge.
-static func make_collar(color: Color, half: float) -> Control:
+static func make_collar(collar: int, half: float) -> Control:
 	var result := Control.new()
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	result.draw.connect(func() -> void:
-		var points := PackedVector2Array()
-		for i in 13:
-			var t := i / 12.0 * 2.0 - 1.0
-			points.append(Vector2(t * half, (1.0 - t * t) * half * 0.36))
-		result.draw_polyline(points, Style.INK, half * 0.42, true)
-		result.draw_polyline(points, color, half * 0.24, true)
-		var tag := Vector2(0, half * 0.62)
-		result.draw_circle(tag, half * 0.27, Style.INK, true, -1.0, true)
-		result.draw_circle(tag, half * 0.18, color.lightened(0.25), true, -1.0, true))
+	result.draw.connect(func() -> void: PetCollar.paint(result, Vector2.ZERO, half, collar))
 	return result
 
 

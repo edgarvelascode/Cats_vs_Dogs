@@ -138,6 +138,7 @@ func _start() -> void:
 		entrants.append(Bracket.Entrant.new(pets[picks[i]], tr("Player %d") % number if people[i] else ""))
 	bracket = Bracket.new(entrants)
 	bracket.level = PetSelect.chosen_level
+	bracket.save()
 	_clear()
 	_show_bracket()
 
@@ -177,6 +178,7 @@ func _show_bracket() -> void:
 		go.pressed.disconnect(fight_wanted.emit.bind(bracket))
 		go.pressed.connect(func() -> void:
 			bracket.settle_next()
+			bracket.save()
 			_clear()
 			_show_bracket())
 	_add_buttons([go, menu])

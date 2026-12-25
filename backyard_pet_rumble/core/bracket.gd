@@ -2,6 +2,9 @@ class_name Bracket
 extends RefCounted
 ## A knockout cup for 4 or 8 pets, each played by a person or the computer.
 
+## The cup that is going on, so that the game can be closed in the middle of it.
+const FILE := "user://friends_cup.cfg"
+
 class Entrant:
 	var pet: PetData
 	## Empty for the computer.
@@ -22,6 +25,8 @@ class Entrant:
 var rounds: Array[Array] = []
 ## Strength of the computer, as in ComputerPlayer.
 var level := 1.0
+## Which side has won each match so far.
+var _winners: Array[int] = []
 
 
 func _init(entrants: Array[Entrant]) -> void:
@@ -53,9 +58,45 @@ func place() -> int:
 
 ## `winner` is 0 or 1, as in next_pair().
 func record(winner: int) -> void:
+	_winners.append(winner)
 	rounds[-1].append(next_pair()[winner])
 	if rounds[-1].size() * 2 == rounds[-2].size() and rounds[-1].size() > 1:
 		rounds.append([])
+
+
+## Call this at the start and after each match.
+func save(file := FILE) -> void:
+	if champion():
+		DirAccess.remove_absolute(file)
+		return
+	var saved := ConfigFile.new()
+	saved.set_value("cup", "pets", rounds[0].map(func(entrant: Entrant) -> String: return entrant.pet.name))
+	saved.set_value("cup", "players", rounds[0].map(func(entrant: Entrant) -> String: return entrant.player))
+	saved.set_value("cup", "winners", _winners)
+	saved.set_value("cup", "level", level)
+	saved.save(file)
+
+
+## The cup that was left in the middle, or nothing.
+static func open_cup(pets: Array[PetData], file := FILE) -> Bracket:
+	var saved := ConfigFile.new()
+	if saved.load(file) != OK:
+		return null
+	var names: Array = saved.get_value("cup", "pets", [])
+	var players: Array = saved.get_value("cup", "players", [])
+	var entrants: Array[Entrant] = []
+	for i in names.size():
+		for other in pets:
+			if other.name == names[i] and i < players.size():
+				entrants.append(Entrant.new(other, players[i]))
+	if entrants.size() != names.size() or entrants.size() not in [4, 8]:
+		return null
+	var result := Bracket.new(entrants)
+	result.level = saved.get_value("cup", "level", 1.0)
+	for winner: int in saved.get_value("cup", "winners", []):
+		if not result.champion():
+			result.record(clampi(winner, 0, 1))
+	return null if result.champion() else result
 
 
 ## Everyone who is out.
