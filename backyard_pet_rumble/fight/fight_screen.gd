@@ -116,6 +116,8 @@ var _flicker := 0.0
 var _stalled := 0.0
 var _is_over := false
 var _is_settled := false
+## The last round whose winner the server knows.
+var _told_round := 0
 
 
 func _ready() -> void:
@@ -733,6 +735,7 @@ func _play_stream(stream: AudioStream, pitch: float, volume := 0.0) -> void:
 
 ## "Finish it!" The loser sways, with stars round its head.
 func _on_dizzy(loser: int) -> void:
+	_tell_round(1 - loser)
 	_banner.text = "Finish the fight!"
 	_play("bell.wav", 0.7, -8.0)
 	_dizzy_stars(loser)
@@ -794,6 +797,7 @@ func _on_round_ended(winner: int) -> void:
 	if winner < 0:
 		_banner.text = "Draw!"
 		return
+	_tell_round(winner)
 	var loser := fight.pets[1 - winner]
 	if _show:
 		_banner.text = tr("%s wins!") % fight.pets[winner].pet.name
@@ -802,6 +806,13 @@ func _on_round_ended(winner: int) -> void:
 	else:
 		_banner.text = "Knockout!"
 		_shake = 22.0
+
+
+## Before the finisher, or a loser could leave just in time.
+func _tell_round(winner: int) -> void:
+	if lockstep and fight.round_number > _told_round:
+		_told_round = fight.round_number
+		link.tell_round(_told_round, winner)
 
 
 func _on_match_ended(winner: int) -> void:

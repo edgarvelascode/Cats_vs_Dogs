@@ -9,11 +9,13 @@
 			{ "name": "LOBBY", "class_name": "Lobby" },
 			{ "name": "CUPS", "class_name": "Cup" },
 			{ "name": "BACKUPS", "class_name": "Backup" },
-			{ "name": "REPORTS", "class_name": "Reports" }
+			{ "name": "REPORTS", "class_name": "Reports" },
+			{ "name": "BOARD", "class_name": "Board" }
 		]
 	},
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] },
-		{ "tag": "v2", "new_sqlite_classes": ["Cup", "Backup", "Reports"] }
+		{ "tag": "v2", "new_sqlite_classes": ["Cup", "Backup", "Reports"] },
+		{ "tag": "v3", "new_sqlite_classes": ["Board"] }
 	]
 }

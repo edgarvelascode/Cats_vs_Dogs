@@ -21,6 +21,10 @@ const PACE := 1.45
 ## Share of the difference in speed made up each frame.
 const GRIP := 0.3
 const AIR_GRIP := 0.1
+## A direction still counts for a hop when it comes this many frames after it, or
+## was let go this many frames before. Thumbs rarely do both at once.
+const LATE_AIM_FRAMES := 8
+const EARLY_AIM_FRAMES := 4
 const FRICTION := 0.84
 const DASH_FRAMES := 15
 const DASH_SPEED := 2.7
@@ -41,10 +45,12 @@ const REBORN_LIFE := 0.3
 const REBORN_FRAMES := 80
 ## Extra recovery after a blocked Quick, so Guard beats Quick.
 const BLOCKED_QUICK_FRAMES := 10
-## A pet is out of breath after this many Quicks in a row, each started within
-## so many frames of the one before.
+## A pet is out of breath after this many Quicks or Heavies in a row, each
+## started within so many frames of the one before.
 const QUICKS_IN_A_ROW := 4
 const QUICK_GAP := 42
+const HEAVIES_IN_A_ROW := 3
+const HEAVY_GAP := 70
 const BREATH_FRAMES := 38
 const SLOWED_PACE := 0.5
 const MAX_STASH := 3
@@ -100,8 +106,9 @@ var specials := 0
 ## Frames until the next hit goes off with a bang.
 var fuse := FUSE_FRAMES
 
-## Quicks in a row so far.
+## Quicks and Heavies in a row so far.
 var quicks := 0
+var heavies := 0
 
 ## A Twist changes these, for a whole fight. `softness` multiplies damage taken.
 var softness := 1.0
@@ -127,6 +134,12 @@ var _was_pushing := 0
 var _stash_age := 0
 var _can_swing := false
 var _quick_age := 0
+var _heavy_age := 0
+## Which way the next hop goes, and the frames since that was last pushed.
+var _hop_way := 0.0
+var _way_age := 100
+var _hop_age := 0
+var _hop_pace := HOP_SPEED
 var _tail_attached := true
 var _has_risen := false
 var _copies := {}
@@ -161,6 +174,9 @@ func start_round(at: float, direction: int) -> void:
 	unhurt_frames = 0
 	_stash_age = 0
 	quicks = 0
+	heavies = 0
+	_hop_way = 0.0
+	_way_age = 100
 	_tail_attached = true
 	safe_frames = 0
 	specials = 0
@@ -223,9 +239,9 @@ func can_use(special: MoveData, foe: Fighter) -> bool:
 	return not special.uses_stash or stash > 0
 
 
-## Standing still after too many Quicks in a row.
+## Standing still after too many Quicks or Heavies in a row.
 func is_breathless() -> bool:
-	return state == State.RECOVER and move == pet.quick and quicks == 0
+	return state == State.RECOVER and (move == pet.quick and quicks == 0 or move == pet.heavy and heavies == 0)
 
 
 ## Out of the round, so nothing on the ground matters any more.
@@ -263,6 +279,13 @@ func listen(input: FightInput) -> void:
 			_pressed = button
 			_pressed_age = 0
 
+	_way_age += 1
+	if input.move != 0.0:
+		_hop_way = signf(input.move)
+		_way_age = 0
+	elif _way_age > EARLY_AIM_FRAMES and _pressed != "hop":
+		_hop_way = 0.0
+
 	_push_age += 1
 	var push := int(signf(input.move))
 	if push != 0 and push != _was_pushing:
@@ -279,6 +302,7 @@ func listen(input: FightInput) -> void:
 func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 	frames_since_hit += 1
 	_quick_age += 1
+	_heavy_age += 1
 	for special in recharge:
 		recharge[special] = maxi(0, recharge[special] - 1)
 	_reload_tosses()
@@ -303,7 +327,7 @@ func step(input: FightInput, foe: Fighter, fight: Fight) -> void:
 		State.LUNGE:
 			_lunge(foe, fight)
 		State.HOP:
-			speed = lerpf(speed, input.move * HOP_SPEED * _slowdown(), AIR_GRIP)
+			_steer_hop(input.move)
 			x += speed
 			_swing(input, fight)
 			_act_in_air(foe, fight)
@@ -339,7 +363,9 @@ func _act(input: FightInput, foe: Fighter, fight: Fight) -> void:
 			state = State.HOP
 			_rise = 4.0 * hop_height / hop_frames
 			_can_swing = pet.specialty == PetData.Specialty.SWING
-			speed = input.move * maxf(absf(speed), HOP_SPEED) * _slowdown()
+			speed = _hop_way * maxf(absf(speed), HOP_SPEED) * _slowdown()
+			_hop_age = 0
+			_hop_pace = HOP_SPEED
 			fight.report("hop", self)
 			return
 		"quick":
@@ -410,6 +436,21 @@ func _act_in_air(foe: Fighter, fight: Fight) -> void:
 		fight.connect_hit(self, foe, air_move)
 
 
+## A hop keeps going the way it started, also when nothing is held any more. One
+## that got its direction late is quicker, and lands where it should have.
+func _steer_hop(way: float) -> void:
+	_hop_age += 1
+	if way == 0.0:
+		return
+	if _hop_age <= LATE_AIM_FRAMES and speed * way <= 0.0:
+		_hop_pace = HOP_SPEED * hop_frames / (hop_frames - _hop_age + 1.0)
+		speed = signf(way) * _hop_pace * _slowdown()
+	elif speed * way < _hop_pace * _slowdown():
+		speed = lerpf(speed, signf(way) * _hop_pace * _slowdown(), AIR_GRIP)
+	else:
+		speed = lerpf(speed, signf(way) * HOP_SPEED * _slowdown(), AIR_GRIP)
+
+
 func _pace() -> float:
 	return pet.speed * PACE * haste / 60.0 * _slowdown()
 
@@ -447,7 +488,9 @@ func _swing(input: FightInput, fight: Fight) -> void:
 	_pressed = ""
 	_can_swing = false
 	_rise = 3.4 * hop_height / hop_frames
-	speed = input.move * HOP_SPEED * _slowdown()
+	speed = _hop_way * HOP_SPEED * _slowdown()
+	_hop_age = 0
+	_hop_pace = HOP_SPEED
 	fight.report("swing", self)
 
 
@@ -483,11 +526,12 @@ func _reload_tosses() -> void:
 
 func _start(chosen: MoveData, fight: Fight) -> void:
 	move = chosen
-	if move != pet.quick:
-		quicks = 0
-	else:
-		quicks = quicks + 1 if _quick_age <= QUICK_GAP else 1
+	quicks = (quicks if _quick_age <= QUICK_GAP else 0) + 1 if move == pet.quick else 0
+	heavies = (heavies if _heavy_age <= HEAVY_GAP else 0) + 1 if move == pet.heavy else 0
+	if quicks:
 		_quick_age = 0
+	if heavies:
+		_heavy_age = 0
 	if move in [pet.special_1, pet.special_2]:
 		specials += 1
 	state = State.WINDUP
@@ -508,8 +552,9 @@ func _release(foe: Fighter, fight: Fight) -> void:
 			if gap_to(foe) <= move.reach and absf(foe.y - y) < CLEAR_HEIGHT and _is_ahead(foe):
 				fight.connect_hit(self, foe, move)
 			_recover()
-			if quicks >= QUICKS_IN_A_ROW:
+			if quicks >= QUICKS_IN_A_ROW or heavies >= HEAVIES_IN_A_ROW:
 				quicks = 0
+				heavies = 0
 				frames += BREATH_FRAMES
 				fight.report("breathless", self)
 		MoveData.Kind.TOSS:

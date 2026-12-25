@@ -1,6 +1,7 @@
 class_name PetSelect
 extends CanvasLayer
-## Who fights: one pet for a tournament, two for everything else.
+## Who fights: one pet for a tournament, two for everything else. Each one is
+## selected in turn, and then the whole choice is confirmed.
 
 ## Everything on this screen is settled. `right` is null when the rival should
 ## be a surprise, and in a tournament.
@@ -11,11 +12,20 @@ signal dress_wanted(pet: PetData)
 enum Mode { TOURNAMENT, SINGLE, DUEL, TRAINING, ONLINE, RUSH }
 
 const LEVEL_NAMES := ["Easy", "Normal", "Hard"]
-const TITLES: Array[String] = ["Pick your pet", "Pick your fighters", "Pick your fighters", "Pick who trains", "Pick your pet", "Boss Rush"]
+## Modes in which the second pet is nobody's business.
+const ALONE: Array[Mode] = [Mode.TOURNAMENT, Mode.ONLINE, Mode.RUSH]
+const TITLES: Array[Array] = [
+	["Pick your pet"], ["Pick your pet", "Pick your rival"], ["Player 1, pick your pet", "Player 2, pick your pet"],
+	["Pick who trains", "Pick your rival"], ["Pick your pet"], ["Boss Rush"],
+]
 const SURPRISE := -1
 const CARD := Vector2(112, 112)
 ## For when there are visitors, too.
 const SMALL_CARD := Vector2(98, 98)
+## The cards scroll when they need more height than this.
+const MOST_HEIGHT := 446.0
+## Free space under the last row.
+const FOOT := 110.0
 
 ## Remembered between visits. The first is player 1's pet.
 static var chosen := [0, SURPRISE]
@@ -30,12 +40,18 @@ var hidden: Array[PetData] = []
 var boss: PetData
 ## Replaces the words on the big button.
 var go_text := ""
+## Coming back from the maps: everybody has been selected before.
+var is_settled := false
+## What scrolls: the cards, and whatever goes below them.
+var rows: VBoxContainer
 
-## Which of the two the next tap on a pet will change.
+## Which of the two the next tap on a pet will change, and who is selected.
 var _side := 0
+var _is_selected := [false, false]
+var _title: Label
+var _scroll: ScrollContainer
 var _slots: Array[Button] = []
 var _cards: Array[Button] = []
-var _levels: Array[Button] = []
 var _about: Label
 var _go: Button
 ## Tells how far along a tournament is.
@@ -59,14 +75,15 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	center.add_child(column)
-	column.add_child(Style.label(Ladder.NAMES[cup] if mode == Mode.TOURNAMENT else TITLES[mode], 52, Style.SUN, 20))
+	_title = Style.label("", 52, Style.SUN, 20)
+	column.add_child(_title)
 
 	var picker := HBoxContainer.new()
 	picker.alignment = BoxContainer.ALIGNMENT_CENTER
 	picker.add_theme_constant_override("separation", 16)
 	column.add_child(picker)
 	picker.add_child(_make_slot(0))
-	picker.add_child(_make_grid())
+	picker.add_child(_make_scroll())
 	picker.add_child(_make_cup_card() if mode in [Mode.TOURNAMENT, Mode.RUSH] else _make_stranger() if mode == Mode.ONLINE else _make_slot(1))
 
 	var strip := PanelContainer.new()
@@ -81,8 +98,10 @@ func _ready() -> void:
 			chosen[side] = SURPRISE # All wins were thrown away.
 	if chosen[0] == SURPRISE:
 		chosen[0] = 0
-	_choose_side(0)
-	_choose_level(chosen_level)
+	if is_settled:
+		_is_selected = [true, true]
+		_side = 0 if mode in ALONE else 1
+	refresh()
 	_go.grab_focus()
 
 
@@ -97,8 +116,20 @@ func go_back() -> void:
 	var dressing := get_node_or_null("Dressing") as DressScreen
 	if dressing:
 		dressing.back_wanted.emit()
+	elif _undo():
+		refresh()
 	else:
 		back_wanted.emit()
+
+
+## Takes the last selection back. Returns false when there is none.
+func _undo() -> bool:
+	for side: int in [1, 0]:
+		if _is_selected[side] and not (side == 1 and mode in ALONE):
+			_side = side
+			_is_selected[side] = false
+			return true
+	return false
 
 
 ## There is nobody left to pick a pet for.
@@ -109,8 +140,50 @@ func leave(_reason: String) -> void:
 func _make_slot(side: int) -> Button:
 	var slot := Style.card(Vector2(214, 354), 23)
 	slot.pressed.connect(_choose_side.bind(side))
+	var stamp := Style.label("Ready!", 40, Color("8ee06a"), 16)
+	stamp.name = "Stamp"
+	stamp.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	stamp.offset_top = 14
+	stamp.offset_bottom = 64
+	stamp.pivot_offset = Vector2(107, 25)
+	stamp.rotation = -0.12
+	slot.add_child(stamp)
 	_slots.append(slot)
 	return slot
+
+
+func _make_scroll() -> ScrollContainer:
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.follow_focus = true
+	rows = VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 9)
+	_scroll.add_child(rows)
+	var margin := MarginContainer.new() # For what hangs over the top cards.
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.mouse_filter = Control.MOUSE_FILTER_PASS
+	margin.add_child(_make_grid())
+	rows.add_child(margin)
+	var foot := Control.new()
+	foot.name = "Foot"
+	foot.mouse_filter = Control.MOUSE_FILTER_PASS
+	foot.custom_minimum_size.y = FOOT
+	rows.add_child(foot)
+	var fit := func() -> void:
+		var needed := rows.get_combined_minimum_size()
+		_scroll.custom_minimum_size = Vector2(needed.x, minf(needed.y, MOST_HEIGHT))
+	rows.minimum_size_changed.connect(fit)
+	fit.call()
+	return _scroll
+
+
+## The card of this pet, or null.
+func card_of(pet_name: String) -> Button:
+	for i in _cards.size():
+		if _fighters[i].name == pet_name:
+			return _cards[i]
+	return null
 
 
 func _make_grid() -> GridContainer:
@@ -125,8 +198,8 @@ func _make_grid() -> GridContainer:
 		_fill(card, _fighters[i], _fighters[i].name)
 		if not Ladder.has_joined(_fighters[i].name):
 			card.visible = false # Nothing gives away that somebody is missing.
-		card.pressed.connect(_choose_pet.bind(i))
-		grid.add_child(card)
+		card.pressed.connect(choose.bind(i))
+		card.mouse_filter = Control.MOUSE_FILTER_PASS # Or a finger on it couldn't scroll.
 		_cards.append(card)
 		if mode != Mode.TOURNAMENT:
 			continue
@@ -141,7 +214,13 @@ func _make_grid() -> GridContainer:
 	var surprise := Style.card(size, 18 if is_full else 20)
 	_fill(surprise, null, "Surprise")
 	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
+	# Visitors come before the legends, so there is never anybody below Midas.
+	for is_visitor: bool in [true, false]:
+		for i in _cards.size():
+			if i >= pets.size() and Season.is_visitor(_fighters[i].name) == is_visitor or i < pets.size() and is_visitor:
+				grid.add_child(_cards[i])
 	surprise.pressed.connect(_choose_surprise)
+	surprise.mouse_filter = Control.MOUSE_FILTER_PASS
 	Style.mark(surprise, false, Style.PAPER)
 	grid.add_child(surprise)
 	return grid
@@ -197,26 +276,41 @@ func _make_buttons() -> HBoxContainer:
 		if _pet_on(_side):
 			dress_wanted.emit(_pet_on(_side)))
 	row.add_child(dress)
-	if mode in [Mode.TOURNAMENT, Mode.SINGLE]:
-		row.add_child(_make_gap())
-		for i in LEVEL_NAMES.size():
-			var level := Style.button(LEVEL_NAMES[i], Style.PAPER, 26)
-			level.pressed.connect(_choose_level.bind(i))
-			row.add_child(level)
-			_levels.append(level)
-	row.add_child(_make_gap())
-	_go = Style.button({ Mode.TOURNAMENT: "Go climb!", Mode.ONLINE: "Go online!", Mode.RUSH: "Bring them on!" }.get(mode, "Pick a map"), Style.HEAVY, 34)
-	if go_text:
-		_go.text = go_text
-	_go.pressed.connect(func() -> void: picked.emit(_pet_on(0), _pet_on(1) if mode not in [Mode.TOURNAMENT, Mode.ONLINE, Mode.RUSH] else null, chosen_level))
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 24
+	row.add_child(gap)
+	_go = Style.button("Select", Style.HEAVY, 34)
+	_go.custom_minimum_size.x = 260
+	_go.pressed.connect(_press_go)
 	row.add_child(_go)
 	return row
 
 
-func _make_gap() -> Control:
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 24
-	return gap
+## Selects one pet after the other, and then confirms.
+func _press_go() -> void:
+	if _is_done():
+		picked.emit(_pet_on(0), null if mode in ALONE else _pet_on(1), chosen_level)
+		return
+	_is_selected[_side] = true
+	if _pet_on(_side):
+		Sound.cry(_pet_on(_side), false, 0.7)
+	Sound.play(preload("res://sounds/smack.wav"), 1.2, -4.0)
+	if not _is_done():
+		_side = 1 - _side
+	refresh()
+
+
+func _is_done() -> bool:
+	return _is_selected[0] and (_is_selected[1] or mode in ALONE)
+
+
+func _words_to_go() -> String:
+	if go_text:
+		return go_text
+	if mode == Mode.TOURNAMENT:
+		var ladder := _ladders[chosen[0]]
+		return tr("Go on: fight %d") % (ladder.step + 1) if ladder.step > 0 and not ladder.is_finished() else "Go climb!"
+	return { Mode.ONLINE: "Go online!", Mode.RUSH: "Bring them on!" }.get(mode, "Pick a map")
 
 
 func _pet_on(side: int) -> PetData:
@@ -231,18 +325,22 @@ func _fill(card: Button, pet: PetData, title: String) -> void:
 
 func _choose_side(side: int) -> void:
 	# Tapping the rival's side again goes back to a surprise.
-	if side == 1 and _side == 1:
+	if side == 1 and _side == 1 and not _is_selected[1]:
 		chosen[1] = SURPRISE
 	_side = side
+	_is_selected[side] = false
 	refresh()
 
 
 func _choose_surprise() -> void:
+	_is_selected[_side] = false
 	chosen[_side] = SURPRISE if _side == 1 else randi() % pets.size()
 	refresh()
 
 
-func _choose_pet(index: int) -> void:
+## Puts one of `_fighters` on the side that is being picked.
+func choose(index: int) -> void:
+	_is_selected[_side] = false
 	chosen[_side] = index
 	refresh()
 
@@ -250,6 +348,10 @@ func _choose_pet(index: int) -> void:
 func refresh() -> void:
 	for page in _mirror.get_children():
 		page.queue_free()
+	var is_done := _is_done()
+	_title.text = Ladder.NAMES[cup] if mode == Mode.TOURNAMENT else "Ready to rumble?" if is_done else TITLES[mode][mini(_side, TITLES[mode].size() - 1)]
+	_go.text = _words_to_go() if is_done else "Select"
+	_scroll.modulate = Color(0.72, 0.7, 0.78) if is_done else Color.WHITE
 	for side in _slots.size():
 		var pet := _pet_on(side)
 		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival"][side]
@@ -257,7 +359,8 @@ func refresh() -> void:
 		if pet and (side == 0 or mode == Mode.DUEL):
 			# What this pet wears shows here.
 			(_slots[side].get_node("Picture") as TextureRect).texture = Wardrobe.picture(_mirror, pet, Wardrobe.look_of(pet.name), pet.portrait, 0.6)
-		Style.mark(_slots[side], side == _side, pet.color.lightened(0.45) if pet else Style.PAPER)
+		(_slots[side].get_node("Stamp") as Label).visible = _is_selected[side]
+		Style.mark(_slots[side], side == _side and not is_done, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
 		Style.mark(_cards[i], i == chosen[_side], _fighters[i].color.lightened(0.45))
 	if mode == Mode.TOURNAMENT:
@@ -273,8 +376,6 @@ func refresh() -> void:
 
 
 func _show_progress(ladder: Ladder) -> void:
-	var has_started := ladder.step > 0 and not ladder.is_finished()
-	_go.text = tr("Go on: fight %d") % (ladder.step + 1) if has_started else "Go climb!"
 	if ladder.collar == Ladder.Collar.GOLD:
 		_progress.text = tr("%s owns the gold collar") % ladder.pet.name
 	elif ladder.collar == Ladder.Collar.SILVER:
@@ -285,9 +386,3 @@ func _show_progress(ladder: Ladder) -> void:
 		_progress.text = "Everyone in the yard, one after the other"
 	else:
 		_progress.text = "Five pets, then the boss of the backyard"
-
-
-func _choose_level(index: int) -> void:
-	chosen_level = index
-	for i in _levels.size():
-		Style.mark(_levels[i], i == index, Style.PAPER)

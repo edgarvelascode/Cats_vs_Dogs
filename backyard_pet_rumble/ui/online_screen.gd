@@ -7,6 +7,7 @@ signal back_wanted
 ## The player wants to fight the computer until somebody comes.
 signal warm_up_wanted
 signal name_wanted
+signal leaderboard_wanted
 ## Only with `is_for_cup`.
 signal one_device_wanted
 signal cup_wanted(code: String)
@@ -146,6 +147,7 @@ func _show_choices() -> void:
 	_add_buttons([
 		["Back", Style.PAPER, go_back],
 		["%s: %s" % [Rivals.my_name(), Rivals.in_words(Rivals.total())], Style.SUN, _show_record],
+		["Leaderboard", Style.SUN, leaderboard_wanted.emit],
 		["Username", Style.PAPER, name_wanted.emit],
 	])
 

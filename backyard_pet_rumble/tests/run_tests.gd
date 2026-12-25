@@ -43,6 +43,9 @@ func _init() -> void:
 	_test_grand_rumble()
 	_test_challengers()
 	_test_out_of_breath()
+	_test_heavy_breath()
+	_test_diagonal_hops()
+	_test_thumb_hops()
 	_test_lockstep()
 	_test_reborn()
 	_test_charms_take_turns()
@@ -589,6 +592,88 @@ func _test_out_of_breath() -> void:
 
 
 ## Two devices, with messages that take their time, must see the same fight.
+func _test_heavy_breath() -> void:
+	var fight := _fight(_biscuit, _marmalade, 60.0)
+	var me := fight.pets[0]
+	var starts: Array[int] = []
+	var was_ready := true
+	for i in 600:
+		fight.step(_press("heavy"), _press())
+		if me.state == Fighter.State.WINDUP and was_ready:
+			starts.append(i)
+		was_ready = me.state != Fighter.State.WINDUP
+		if starts.size() == 5:
+			break
+	var usual := starts[1] - starts[0]
+	_check("Two Heavies follow each other at once", starts[2] - starts[1] == usual)
+	_check("The third leaves a pet out of breath", starts[3] - starts[2] == usual + Fighter.BREATH_FRAMES)
+	_check("Then Heavies start over", starts[4] - starts[3] == usual)
+	fight = _fight(_biscuit, _marmalade, 60.0)
+	me = fight.pets[0]
+	var longest := 0
+	for i in 600:
+		fight.step(_press("heavy") if i % 90 == 0 else _press(), _press())
+		if me.state == Fighter.State.RECOVER:
+			longest = maxi(longest, me.frames)
+	_check("Heavies with a pause in between are free", longest <= _biscuit.heavy.recovery)
+
+
+## Thumbs rarely push up and to the side on the same frame.
+func _test_diagonal_hops() -> void:
+	# From and until when each is held, and how far that should go.
+	var land := func(push: Vector2i, hop_at: int) -> float:
+		var fight := _fight(_biscuit, _marmalade, 100.0)
+		var me := fight.pets[0]
+		var from := 0.0
+		for i in 60:
+			var is_pushing := i >= push.x and i < push.y
+			if i == hop_at:
+				from = me.x
+			fight.step(_press("hop" if i == hop_at else "", 1.0 if is_pushing else 0.0), _press())
+			if i > hop_at and me.state != Fighter.State.HOP:
+				break
+		return me.x - from
+	var usual: float = land.call(Vector2i(0, 60), 0)
+	for late in range(1, Fighter.LATE_AIM_FRAMES):
+		_check("A push %d frames after the hop counts" % late, absf(land.call(Vector2i(late, 60), 0) - usual) < 2.0)
+	_check("A flick is a whole hop", absf(land.call(Vector2i(0, 2), 0) - usual) < 1.0)
+	_check("Letting go just before still counts", absf(land.call(Vector2i(6, 8), 10) - usual) < 1.0)
+	_check("Letting go long before is a hop on the spot", absf(land.call(Vector2i(0, 5), 30)) < 1.0)
+	_check("Without a push, it goes straight up", land.call(Vector2i(0, 0), 0) == 0.0)
+
+
+func _test_thumb_hops() -> void:
+	var touch := TouchControls.new()
+	touch.size = Vector2(1280, 720)
+	var read := func() -> Vector2:
+		var input := FightInput.new()
+		touch.add_to(input)
+		return Vector2(input.move, float(input.hop))
+	var from := Vector2(200, 560)
+	for degrees in [35, 45, 60]:
+		touch._finger_down(0, from)
+		touch._push_stick(from + Vector2.RIGHT.rotated(deg_to_rad(-degrees)) * 90.0)
+		_check("Up and to the side at %d degrees hops that way" % degrees, read.call() == Vector2(1, 1))
+		_check("Only once", read.call() == Vector2(1, 0))
+		touch._finger_up(0)
+	touch._finger_down(0, from)
+	touch._push_stick(from + Vector2(300, 0))
+	_check("Walking is no hop", read.call() == Vector2(1, 0))
+	touch._push_stick(from + Vector2(290, -60))
+	_check("A hop from far out needs no long way up", read.call() == Vector2(1, 1))
+	touch._finger_up(0)
+	touch._finger_down(0, from)
+	touch._push_stick(from + Vector2(-70, -70))
+	touch._finger_up(0)
+	_check("A flick between two frames counts", read.call() == Vector2(-1, 1))
+	touch._finger_down(0, from)
+	touch._push_stick(from + Vector2(5, -90))
+	_check("Straight up is straight up", read.call() == Vector2(0, 1))
+	touch._push_stick(from + Vector2(80, -5))
+	_check("Coming down is no hop", read.call() == Vector2(1, 0))
+	touch.free()
+
+
 func _test_lockstep() -> void:
 	for pair: Array in [["biscuit", "midas"], ["echo", "monty"], ["twinkle", "peanut"], ["tiny", "bandit"]]:
 		var fights: Array[Fight] = []

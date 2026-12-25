@@ -48,6 +48,12 @@ func _ready() -> void:
 		_add_axis(player, "left", JOY_AXIS_LEFT_X, -1.0)
 		_add_axis(player, "right", JOY_AXIS_LEFT_X, 1.0)
 		_add_axis(player, "big_move", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		# Up on the stick or the D-pad hops, too.
+		_add_axis(player, "hop", JOY_AXIS_LEFT_Y, -1.0)
+		var up := InputEventJoypadButton.new()
+		up.device = player
+		up.button_index = JOY_BUTTON_DPAD_UP
+		InputMap.action_add_event(_action(player, "hop"), up)
 
 
 func read(player: int) -> FightInput:

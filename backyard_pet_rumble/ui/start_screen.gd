@@ -16,6 +16,7 @@ signal scenes_chosen
 ## The player taps the username, or doesn't have one yet.
 signal name_wanted
 signal backup_wanted
+signal leaderboard_wanted
 ## Somebody new wants to learn the moves.
 signal first_lesson_wanted
 
@@ -320,6 +321,11 @@ func _show_modes() -> void:
 			badge.get_node("Trim").queue_free()
 	badge.visible = OnlineLink.is_possible() # Nobody else sees it otherwise.
 	_tiles.add_child(badge)
+	var board := Style.button("Leaderboard", Style.SUN, 24)
+	board.position = Vector2(28, 98)
+	board.visible = badge.visible
+	board.pressed.connect(leaderboard_wanted.emit)
+	_tiles.add_child(board)
 	var streak := Daily.streak()
 	var note := "Two pets and one odd rule, new every day"
 	if streak:

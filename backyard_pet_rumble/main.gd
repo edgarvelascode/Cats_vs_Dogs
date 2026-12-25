@@ -120,7 +120,7 @@ func show_start(opens_cups := false) -> void:
 	screen.opens_cups = opens_cups
 	screen.tournament_chosen.connect(_enter_cup)
 	screen.cup_story_chosen.connect(func(cup: Ladder.Cup) -> void: _show_cup_story(cup, show_start.bind(true)))
-	screen.single_chosen.connect(_pick_pets.bind(PetSelect.Mode.SINGLE))
+	screen.single_chosen.connect(_pick_level.bind(PetSelect.Mode.SINGLE))
 	screen.duel_chosen.connect(_pick_pets.bind(PetSelect.Mode.DUEL))
 	screen.training_chosen.connect(_pick_pets.bind(PetSelect.Mode.TRAINING))
 	screen.friends_chosen.connect(_welcome.bind(_choose_cup))
@@ -130,6 +130,7 @@ func show_start(opens_cups := false) -> void:
 	screen.scenes_chosen.connect(_show_scenes)
 	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
 	screen.backup_wanted.connect(_show_backup)
+	screen.leaderboard_wanted.connect(_show_leaderboard.bind(show_start))
 	screen.first_lesson_wanted.connect(_teach)
 	_show(screen)
 	Sound.play_music("start")
@@ -214,7 +215,7 @@ func _teach() -> void:
 
 ## The first time, a cup opens with its story.
 func _enter_cup(cup: Ladder.Cup) -> void:
-	var pick := _pick_pets.bind(PetSelect.Mode.TOURNAMENT, cup)
+	var pick := _pick_level.bind(PetSelect.Mode.TOURNAMENT, cup)
 	if Ladder.has_been("cup_story", Ladder.NAMES[cup]):
 		pick.call()
 		return
@@ -232,7 +233,23 @@ func _show_cup_story(cup: Ladder.Cup, then: Callable) -> void:
 	Sound.play_music("ladder")
 
 
-func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
+## How tough, then who, then where.
+func _pick_level(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
+	var screen := DifficultySelect.new()
+	screen.back_wanted.connect(show_start.bind(mode == PetSelect.Mode.TOURNAMENT))
+	screen.picked.connect(_pick_pets.bind(mode, cup))
+	_show(screen)
+	Sound.play_music("menu")
+
+
+func _show_leaderboard(back: Callable) -> void:
+	var screen := LeaderboardScreen.new()
+	screen.back_wanted.connect(back)
+	_show(screen)
+
+
+## `is_settled` when the player comes back from the maps.
+func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD, is_settled := false) -> void:
 	# Somebody may still be waiting, when the player left right after winning.
 	if _newcomers():
 		_welcome(_pick_pets.bind(mode, cup))
@@ -245,7 +262,8 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD) -> void:
 	screen.boss = BANDIT
 	if _invited_to:
 		screen.go_text = "Join your friend!"
-	screen.back_wanted.connect(show_start)
+	screen.is_settled = is_settled
+	screen.back_wanted.connect(_pick_level.bind(mode, cup) if mode in [PetSelect.Mode.TOURNAMENT, PetSelect.Mode.SINGLE] else show_start)
 	screen.dress_wanted.connect(_dress_up.bind(mode, cup))
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
 		if mode == PetSelect.Mode.TOURNAMENT:
@@ -285,7 +303,7 @@ func _reward(screen: FightScreen, side := 0, then := Callable()) -> void:
 func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int) -> void:
 	var screen := PlaceSelect.new()
 	screen.rival = right
-	screen.back_wanted.connect(_pick_pets.bind(mode))
+	screen.back_wanted.connect(_pick_pets.bind(mode, Ladder.Cup.BACKYARD, true))
 	screen.picked.connect(func(place: int) -> void:
 		var rival := right if right else _surprise(left)
 		if place == Location.RIVALS_HOME:
@@ -360,6 +378,9 @@ func _go_online(pet: PetData) -> void:
 	screen.back_wanted.connect(func() -> void:
 		_hang_up()
 		_pick_pets(PetSelect.Mode.ONLINE))
+	screen.leaderboard_wanted.connect(func() -> void:
+		_hang_up()
+		_show_leaderboard(_go_online.bind(pet)))
 	screen.warm_up_wanted.connect(_warm_up.bind(pet))
 	_show(screen)
 

@@ -6,6 +6,7 @@
 //   POST /reports  { key, ban, unban }        what the page asks for
 
 import { DurableObject } from "cloudflare:workers";
+import { theBoard } from "./board.js";
 import { isId, tidy } from "./talk.js";
 
 const REASONS = ["name", "unfair"];
@@ -92,8 +93,15 @@ export const reports = async (request, env) => {
 	if (request.method !== "POST") return new Response(PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 	const said = await read(request);
 	if ((await hash(String(said?.key))) !== KEY_HASH) return Response.json({ error: "key" }, { status: 403 });
-	if (isId(said.ban)) await book(env).ban(said.ban, tidy(said.name, 12));
-	if (isId(said.unban)) await book(env).clear(said.unban);
+	// Whoever is banned is off the leaderboard, too.
+	if (isId(said.ban)) {
+		await book(env).ban(said.ban, tidy(said.name, 12));
+		await theBoard(env).hide(said.ban, true);
+	}
+	if (isId(said.unban)) {
+		await book(env).clear(said.unban);
+		await theBoard(env).hide(said.unban, false);
+	}
 	return Response.json(await book(env).everything());
 };
 

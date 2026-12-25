@@ -1,7 +1,7 @@
 // Brings two players together and passes their button presses back and forth.
-// It knows nothing about the rules, and it stores nothing about anybody. While
-// a match lasts, it keeps two random keys, so a player whose connection breaks
-// can get back in.
+// It knows nothing about the rules. While a match lasts, it keeps two random
+// keys, so a player whose connection breaks can get back in. All it stores for
+// longer is a username and the number of rounds won, for the leaderboard.
 //
 // A room with a code stays open for an hour, also while its host is out of the
 // game to send the code to a friend. The host comes back with the "me" from
@@ -14,21 +14,22 @@
 //   /cup/12345                          a Friends cup, see cup.js
 //   /i/12345, /i/c12345                 an invitation, as a page for people
 //   /get                                a page to download the Android app
-//   /backup, /report, /reports          see backup.js and reports.js
+//   /backup, /report, /reports, /board  see backup.js, reports.js and board.js
 //
 // "who" is the random id of the player's game, and "no" are the ids that the
-// player has blocked.
+// player has blocked. "proof" is a secret that goes with "who".
 //
 // What the server says is JSON with an "s". Everything else comes from the
 // other player.
 
 import { DurableObject } from "cloudflare:workers";
 import { Backup, backup } from "./backup.js";
+import { Board, board, player, theBoard } from "./board.js";
 import { Cup } from "./cup.js";
 import { Reports, isBanned, report, reports } from "./reports.js";
 import { ALIVE, isId, refuse, say } from "./talk.js";
 
-export { Backup, Cup, Reports };
+export { Backup, Board, Cup, Reports };
 
 const MAX_MESSAGE = 1024;
 const MAX_MESSAGES_A_SECOND = 150;
@@ -43,6 +44,9 @@ const PICKY_SECONDS = 8;
 const MOST_BLOCKED = 40;
 // The answer to a "knock". A phone that is doing something else doesn't give it.
 const HERE = '"here"';
+// How a game tells who has won a round, and the least time between two rounds.
+const ROUND = '"t":"round"';
+const ROUND_SECONDS = 5;
 
 export class Room extends DurableObject {
 	constructor(ctx, env) {
@@ -59,7 +63,7 @@ export class Room extends DurableObject {
 		const match = await this.ctx.storage.get("match");
 		const room = await this.ctx.storage.get("room");
 		const me = url.searchParams.get("me") ?? "";
-		if (room || (isHost && me)) return this.enter(isHost, me, version, room, match);
+		if (room || (isHost && me)) return this.enter(isHost, me, version, room, match, whoIs(url.searchParams));
 		if (isHost && (inside.length > 0 || match)) return refuse("taken");
 		if (!isHost && inside.length === 0) return refuse("no_room");
 		if (inside.length > 1 || match) return refuse("full");
@@ -67,7 +71,7 @@ export class Room extends DurableObject {
 
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
-		server.serializeAttachment({ side: isHost ? 0 : 1, version });
+		server.serializeAttachment({ side: isHost ? 0 : 1, version, ...whoIs(url.searchParams) });
 		if (isHost) {
 			say(server, { s: "waiting" });
 			await this.ctx.storage.setAlarm(Date.now() + WAIT_MINUTES * 60000);
@@ -81,7 +85,8 @@ export class Room extends DurableObject {
 	async begin(host, guest, canComeBack) {
 		const keys = [crypto.randomUUID(), crypto.randomUUID()];
 		const ends = Date.now() + MATCH_MINUTES * 60000;
-		if (canComeBack) await this.ctx.storage.put("match", { keys, ends });
+		const people = [host, guest].map((socket) => socket.deserializeAttachment()).map(({ who, proof }) => ({ who, proof }));
+		if (canComeBack) await this.ctx.storage.put("match", { keys, ends, people });
 		await this.ctx.storage.setAlarm(ends);
 		say(host, { s: "go", side: 0, key: keys[0] });
 		say(guest, { s: "go", side: 1, key: keys[1] });
@@ -89,7 +94,7 @@ export class Room extends DurableObject {
 
 	// Lets somebody into a room that waits for its host, for the first time or
 	// again. The match begins once both show that they are looking.
-	async enter(isHost, me, version, room, match) {
+	async enter(isHost, me, version, room, match, person) {
 		const side = isHost ? 0 : 1;
 		const inside = this.sockets();
 		if (isHost && (match || (room ? room.host !== me : inside.length > 0))) return refuse("taken");
@@ -107,7 +112,7 @@ export class Room extends DurableObject {
 		}
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
-		server.serializeAttachment({ side, me, version, isHere: true });
+		server.serializeAttachment({ side, me, version, isHere: true, ...person });
 		say(server, { s: isHost ? "waiting" : "knocking" });
 		for (const other of this.sockets()) {
 			const about = other.deserializeAttachment();
@@ -169,6 +174,10 @@ export class Room extends DurableObject {
 			if (message === HERE) await this.answer(socket);
 			return;
 		}
+		if (typeof message === "string" && message.includes(ROUND)) {
+			await this.countRound(socket.deserializeAttachment().side, message);
+			return;
+		}
 		// Nobody gets to speak for the server.
 		if (typeof message === "string" && message.includes('"s"')) return;
 		for (const other of this.sockets()) {
@@ -179,6 +188,35 @@ export class Room extends DurableObject {
 				// Already gone.
 			}
 		}
+	}
+
+	// Both games play the same fight, so both have to name the same winner. "match"
+	// and "round" only ever go up, and nothing counts twice.
+	async countRound(side, message) {
+		const match = await this.ctx.storage.get("match");
+		let said;
+		try {
+			said = JSON.parse(message);
+		} catch {
+			return;
+		}
+		const number = Number(said.match) * 100 + Number(said.round);
+		if (!match || !Number.isSafeInteger(number) || ![0, 1].includes(said.winner)) return;
+		const score = (await this.ctx.storage.get("score")) ?? { number: 0, when: 0, claims: [null, null] };
+		if (number <= score.number) return;
+		score.claims[side] = { number, winner: said.winner, name: String(said.name).slice(0, 40) };
+		const [left, right] = score.claims;
+		const isSettled = left && right && left.number === right.number;
+		const isReal = isSettled && left.winner === right.winner && Date.now() - score.when > ROUND_SECONDS * 1000;
+		if (isSettled) {
+			score.number = number;
+			if (isReal) score.when = Date.now();
+			score.claims = [null, null];
+		}
+		await this.ctx.storage.put("score", score);
+		if (!isReal) return;
+		const [a, b] = [left, right].map((claim, i) => player(match.people?.[i]?.who, match.people?.[i]?.proof, claim.name));
+		if (a && b) await theBoard(this.env).won(...(left.winner === 0 ? [a, b] : [b, a]));
 	}
 
 	isTooFast(socket) {
@@ -244,6 +282,8 @@ export class Room extends DurableObject {
 		await this.ctx.storage.deleteAll();
 	}
 }
+
+const whoIs = (params) => ({ who: params.get("who")?.slice(0, 16), proof: params.get("proof")?.slice(0, 16) });
 
 export class Lobby extends DurableObject {
 	constructor(ctx, env) {
@@ -424,6 +464,7 @@ export default {
 		if (what === "backup") return backup(request, env);
 		if (what === "report") return report(request, env);
 		if (what === "reports") return reports(request, env);
+		if (what === "board") return board(request, env);
 		if (what === "get" || what === FILE) {
 			const app = await getParts(env, url);
 			if (!app) return new Response("Not found", { status: 404 });

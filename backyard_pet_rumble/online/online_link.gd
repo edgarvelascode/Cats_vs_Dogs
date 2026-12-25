@@ -88,6 +88,9 @@ var _pings: Array[float] = []
 var _ping_sent := 0.0
 var _wants_again := [false, false]
 var _is_playing := false
+## Matches on this line so far, and the rounds that were played in this one.
+var _matches := 0
+var _rounds: Array[Dictionary] = []
 var _their_look := Vector2i.ZERO
 var _their_frames := Vector2i.ZERO
 var _they_like_surprises := false
@@ -186,6 +189,13 @@ func ask_again() -> void:
 	_go_again()
 
 
+## Tells the server who has won a round, for the leaderboard. It counts once the
+## other side says the same.
+func tell_round(round_number: int, winner: int) -> void:
+	_rounds.append({ "t": "round", "match": _matches, "round": round_number, "winner": winner, "name": Rivals.my_name() })
+	_tell(_rounds[-1])
+
+
 func is_rival_ready() -> bool:
 	return _wants_again[1 - side]
 
@@ -209,7 +219,7 @@ func _call(path: String) -> void:
 	_socket = WebSocketPeer.new()
 	var version := str(ProjectSettings.get_setting("application/config/version"))
 	var address := "%s/%s?v=%s&by=%s&back=1" % [server(), path, version, "touch" if Controls.is_touching else "keys"]
-	address += "&who=" + Rivals.my_id()
+	address += "&who=%s&proof=%s" % [Rivals.my_id(), Rivals.my_proof()]
 	if path == "find" and Rivals.blocked():
 		address += "&no=" + ",".join(Rivals.blocked().slice(-40))
 	if _me and (_code.is_valid_int() or is_cup):
@@ -342,6 +352,8 @@ func _read(text: String) -> void:
 			_away_for = -1.0
 			trouble = ""
 			line_back.emit()
+			for played in _rounds: # Some may have got lost.
+				_tell(played)
 			if _wants_again[side]:
 				_tell_again()
 		"taken", "no_room", "full", "version", "left", "timeout", "banned":
@@ -469,6 +481,8 @@ func _propose() -> void:
 
 func _start(seed_value: int, delay: int) -> void:
 	_is_playing = true
+	_matches += 1
+	_rounds.clear()
 	_beat_in = 0.2
 	_wants_again = [false, false]
 	var names: Array[String] = [pet, _their_pet]

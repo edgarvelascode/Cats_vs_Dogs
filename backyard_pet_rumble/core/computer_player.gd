@@ -12,7 +12,7 @@ enum Level { EASY, NORMAL, HARD }
 const REACTION: Array[float] = [28, 17, 10]
 ## How often it answers an attack it has noticed.
 const ALERTNESS: Array[float] = [0.15, 0.4, 0.65]
-## How often it sees through a rival that does one Quick after another.
+## How often it sees through a rival that does one Quick or Heavy after another.
 const WARINESS: Array[float] = [0.15, 0.4, 0.75]
 ## Longest wait between two decisions, in frames.
 const PAUSE: Array[float] = [56, 28, 15]
@@ -37,8 +37,9 @@ var _walk := 0.0
 ## Counts down through the two quick pushes that make a dash.
 var _dash := 0
 var _dizzy_wait := 0
-## How many of the rival's Quicks in a row it has thought about.
+## How many of the rival's Quicks and Heavies in a row it has thought about.
 var _quicks_seen := 0
+var _heavies_seen := 0
 var _punishes := false
 ## The surprise it last thought about, and whether it noticed.
 var _surprise: Surprise
@@ -104,12 +105,16 @@ func _finish_off(input: FightInput) -> void:
 func _expect_quicks() -> void:
 	if _foe.is_breathless():
 		return
-	if _foe.quicks < _quicks_seen:
+	if _foe.quicks < _quicks_seen or _foe.heavies < _heavies_seen:
 		_punishes = false
 	if _foe.quicks > _quicks_seen and _foe.quicks >= 2 and _random.randf() < _at_level(WARINESS):
 		_guard_frames = 34
 		_punishes = true
+	# No guard helps against a Heavy, but the end of the third is worth waiting for.
+	if _foe.heavies > _heavies_seen and _foe.heavies >= 2 and _random.randf() < _at_level(WARINESS):
+		_punishes = true
 	_quicks_seen = _foe.quicks
+	_heavies_seen = _foe.heavies
 
 
 ## Answers an attack once it has been visible for long enough.

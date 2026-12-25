@@ -1,7 +1,8 @@
 class_name Rivals
 extends RefCounted
 ## The username, and how the fights against others went. All of it
-## stays on this device, except the name and a random id, which rivals get to see.
+## stays on this device, except the name and a random id, which rivals get to
+## see, and the rounds won, which the server counts for the leaderboard.
 
 const FILE := "user://online.cfg"
 const LONGEST_NAME := 12
@@ -40,6 +41,18 @@ static func my_id(from := FILE) -> String:
 		saved.set_value("me", "id", id)
 		saved.save(from)
 	return id
+
+
+## Goes with the id, and only the server gets to see it. So nobody can win or
+## change a name on the leaderboard for somebody else.
+static func my_proof(from := FILE) -> String:
+	var saved := _open(from)
+	var proof: String = saved.get_value("me", "proof", "")
+	if proof == "":
+		proof = Crypto.new().generate_random_bytes(8).hex_encode()
+		saved.set_value("me", "proof", proof)
+		saved.save(from)
+	return proof
 
 
 ## Letters, digits and a few signs, and not too many of them.

@@ -10,7 +10,10 @@ const HALF_SCALE := 0.8
 ## Which half of the screen to stay on. WHOLE is for one person.
 const WHOLE := -1
 const DEAD_ZONE := 0.28
-const HOP_ZONE := 0.62
+## How far up the stick makes a hop, also on the way to a side. It has to come
+## back down to the second one before the next hop.
+const HOP_ZONE := 0.5
+const HOP_REST := 0.3
 ## Name, colour and radius. TouchLayout knows where they go.
 const BUTTONS := {
 	"toss": ["Toss", Style.TOSS, 56.0],
@@ -44,7 +47,11 @@ var _stick_center := Vector2.ZERO
 var _stick := Vector2.ZERO
 var _fingers := {} ## finger -> button it is holding
 var _pressed := {}
-var _was_up := false
+var _is_up := false
+## A hop since the last frame, and which way it goes. A flick can be over before
+## the next frame.
+var _has_hopped := false
+var _hop_way := 0.0
 var _area: Rect2:
 	get:
 		return Rect2(Vector2.ZERO, size) if half == WHOLE else Rect2(size.x / 2.0 * half, 0, size.x / 2.0, size.y)
@@ -65,10 +72,11 @@ func _ready() -> void:
 func add_to(input: FightInput) -> void:
 	if absf(_stick.x) > DEAD_ZONE:
 		input.move = signf(_stick.x)
-	var up := _stick.y < -HOP_ZONE
-	if up and not _was_up:
+	if _has_hopped:
+		_has_hopped = false
 		input.hop = true
-	_was_up = up
+		if input.move == 0.0:
+			input.move = _hop_way
 	if "guard" in _fingers.values():
 		input.guard = true
 	for button in _pressed:
@@ -91,7 +99,7 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 	elif event is InputEventScreenDrag and event.index == _stick_finger:
 		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-		_stick = ((at - _stick_center) / (STICK_RADIUS * _scale)).limit_length(1.0)
+		_push_stick(at)
 		queue_redraw()
 
 
@@ -119,11 +127,28 @@ func _finger_down(finger: int, at: Vector2) -> void:
 		_stick = Vector2.ZERO
 
 
+## The stick comes along when the thumb goes too far, so any change of direction
+## counts at once.
+func _push_stick(at: Vector2) -> void:
+	var reach := STICK_RADIUS * _scale
+	_stick = (at - _stick_center) / reach
+	if _stick.length() > 1.0:
+		_stick = _stick.normalized()
+		_stick_center = at - _stick * reach
+	if _is_up:
+		_is_up = _stick.y < -HOP_REST
+	elif _stick.y < -HOP_ZONE:
+		_is_up = true
+		_has_hopped = true
+		_hop_way = signf(_stick.x) if absf(_stick.x) > DEAD_ZONE else 0.0
+
+
 func _finger_up(finger: int) -> void:
 	_fingers.erase(finger)
 	if finger == _stick_finger:
 		_stick_finger = -1
 		_stick = Vector2.ZERO
+		_is_up = false
 
 
 func _place(button: String) -> Vector2:

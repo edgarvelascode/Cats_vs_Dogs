@@ -3366,3 +3366,51 @@ msgstr "Gana %d desafíos navideños (llevas %d)"
 
 msgid "Win %d fights in the holiday cup (%d so far)"
 msgstr "Gana %d peleas de la copa navideña (llevas %d)"
+
+msgid "Pick a difficulty"
+msgstr "Elige la dificultad"
+
+msgid "Slow to react. Good for a first fight."
+msgstr "Reacciona lento. Ideal para una primera pelea."
+
+msgid "Guards, dodges and hits back."
+msgstr "Se cubre, esquiva y devuelve los golpes."
+
+msgid "Punishes every mistake."
+msgstr "Castiga cada error."
+
+msgid "Pick your rival"
+msgstr "Elige a tu rival"
+
+msgid "Player 1, pick your pet"
+msgstr "Jugador 1, elige tu mascota"
+
+msgid "Player 2, pick your pet"
+msgstr "Jugador 2, elige tu mascota"
+
+msgid "Select"
+msgstr "Seleccionar"
+
+msgid "Ready!"
+msgstr "¡Listo!"
+
+msgid "Ready to rumble?"
+msgstr "¿Todo listo?"
+
+msgid "Leaderboard"
+msgstr "Clasificación"
+
+msgid "Most rounds won online"
+msgstr "Más rondas ganadas en línea"
+
+msgid "You are number %d, with %s."
+msgstr "Estás en el puesto %d, con %s."
+
+msgid "Win a round online to get on the board."
+msgstr "Gana una ronda en línea para entrar en la clasificación."
+
+msgid "1 round"
+msgstr "1 ronda"
+
+msgid "%d rounds"
+msgstr "%d rondas"
