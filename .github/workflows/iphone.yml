@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   group: iphone-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 env:
   GODOT: 4.8-stable
   TEMPLATES: 4.8.stable
@@ -121,11 +121,13 @@ jobs:
           phone=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $phone
           xcrun simctl bootstatus $phone -b > /dev/null
-          # A simulator that has just started can be too busy to answer.
-          for i in 1 2 3 4 5; do
-            sleep 20
-            xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345' && break
-            [ $i != 5 ]
+          # Safari takes minutes to start the first time, longer than openurl waits.
+          # So the server's log says whether the page got the whole game.
+          xcrun simctl launch $phone com.apple.mobilesafari || true
+          for i in 1 2 3 4 5 6; do
+            sleep 30
+            xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345' || true
+            grep -q 'GET /play/.*/pack1.bin 200' $out/server.log && break
           done
           for i in 1 2 3 4 5; do
             sleep 20
@@ -136,6 +138,7 @@ jobs:
             echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
           done
           tail -20 $out/server.log
+          grep -q 'GET /play/.*/pack1.bin 200' $out/server.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
