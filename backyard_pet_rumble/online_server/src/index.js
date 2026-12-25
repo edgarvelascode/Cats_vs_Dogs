@@ -14,6 +14,7 @@
 //   /cup/12345                          a Friends cup, see cup.js
 //   /i/12345, /i/c12345                 an invitation, as a page for people
 //   /get                                a page to download the Android app
+//   /play/                              the game itself, in a browser
 //   /backup, /report, /reports, /board  see backup.js, reports.js and board.js
 //
 // "who" is the random id of the player's game, and "no" are the ids that the
@@ -392,17 +393,18 @@ ${body}
 
 // Shows when the game isn't installed, or when the phone asks the browser first.
 // Codes for a Friends cup start with a "c".
-const invitation = (code, hasApp) => {
+const invitation = (code, hasApp, canPlay, isAndroid) => {
 	const isCup = code.startsWith("c");
 	const digits = code.replace("c", "");
 	return page(
 		isCup ? "Join my cup in Backyard Pet Rumble!" : "Fight me in Backyard Pet Rumble!",
 		`${isCup ? "Join my cup" : "Join my room"}: ${digits}`,
 		`<h1>${isCup ? "You're invited to a Friends cup!" : "A friend wants to fight you!"}</h1>
-<a href="intent://join/${code}#Intent;scheme=petrumble;package=${APP};end">Open the game</a>
+${isAndroid || !canPlay ? `<a href="intent://join/${code}#Intent;scheme=petrumble;package=${APP};end">Open the game</a>` : `<a href="/play/?join=${code}">Play in the browser</a>`}
 <p class="code">${digits}</p>
 <p>If the button does nothing, open Backyard Pet Rumble, pick ${isCup ? "Friends cup, then Join a cup," : "Online, then Join a room,"} and type in this code.</p>
 <p lang="es"><small>Si el botón no hace nada, abre Backyard Pet Rumble, elige ${isCup ? "Copa de amigos, luego Unirse a una copa," : "En línea, luego Unirse a una sala,"} y escribe este código.</small></p>
+${isAndroid && canPlay ? `<p>Or play without installing anything:</p>\n<a class="second" href="/play/?join=${code}">Play in the browser</a>` : ""}
 ${hasApp ? '<p>Don\'t have the game yet?</p>\n<a class="second" href="/get">Get it for Android</a>' : "<p>Don't have the game yet? Ask your friend to send it to you.</p>"}`,
 	);
 };
@@ -425,6 +427,24 @@ const download = (size) =>
 
 const FILE = "BackyardPetRumble.apk";
 const html = (text) => new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+
+// The game in a browser, as made by tools/make_play_page.py. Without it, there
+// is no such page.
+const canPlay = async (env, base) => (await env.ASSETS?.fetch(new URL("/play/manifest.json", base)))?.ok ?? false;
+
+const play = async (request, env, url) => {
+	if (url.pathname === "/play") return Response.redirect(new URL(`/play/${url.search}`, url), 302);
+	const isEngine = url.pathname.endsWith("/index.wasm");
+	const file = await env.ASSETS?.fetch(new Request(new URL(url.pathname + (isEngine ? ".gz" : ""), url), request));
+	if (!file || file.status >= 400) return new Response("Not found", { status: 404 });
+	const headers = new Headers(file.headers);
+	// Everything big is in a folder that never changes.
+	headers.set("Cache-Control", /^\/play\/[0-9a-f]{12}\//.test(url.pathname) ? "public, max-age=31536000, immutable" : "no-cache");
+	if (!isEngine) return new Response(file.body, { status: file.status, headers });
+	headers.set("Content-Type", "application/wasm");
+	headers.set("Content-Encoding", "gzip");
+	return new Response(file.body, { status: file.status, headers, encodeBody: "manual" });
+};
 
 // The app is too big for one file here, so it is stored in parts. Which ones is
 // in parts.json. Without the app, there is nothing to download.
@@ -460,7 +480,11 @@ export default {
 		const version = url.searchParams.get("v") ?? "";
 		const [, what, code = ""] = url.pathname.split("/");
 		if (url.pathname === "/.well-known/assetlinks.json") return Response.json(VOUCH);
-		if (what === "i" && /^c?\d{5}$/.test(code)) return html(invitation(code, await getParts(env, url)));
+		if (what === "i" && /^c?\d{5}$/.test(code)) {
+			const isAndroid = /Android/.test(request.headers.get("User-Agent") ?? "");
+			return html(invitation(code, await getParts(env, url), await canPlay(env, url), isAndroid));
+		}
+		if (what === "play") return play(request, env, url);
 		if (what === "backup") return backup(request, env);
 		if (what === "report") return report(request, env);
 		if (what === "reports") return reports(request, env);

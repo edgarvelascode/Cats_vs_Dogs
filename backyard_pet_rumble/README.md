@@ -77,7 +77,10 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
   `online_server/` is the small Cloudflare Worker that introduces two players. Its address, starting with `wss://`, goes in `online/server` in `project.godot` only while the Windows and Android versions are exported. Don't commit it, because this repository is public.
   `cup.js` runs the online cups, `backup.js` the backup codes, and `reports.js` collects reported players on a page at `/reports#KEY`, where they can be banned. The key isn't in this repository.
   When a connection breaks, the server keeps the place free for 25 seconds. The game gets back in by itself, and `lockstep.gd` sends again what got lost.
-  Without an address, and in the web version, the Online tile stays hidden. Only players with the same game version can meet.
+  Without an address, the Online tile stays hidden. Only players with the same game version can meet.
+  The server also shows the game itself at `/play/`, where it can go online as well. `online_server/play/index.html` is that page.
+  Export the Web preset, and `tools/make_play_page.py` turns the files into a folder for the server's `public/`. Do that for every version,
+  or players in the browser can't meet the others. In any other page, such as a plain web export, the Online tile stays hidden.
   To try it at home, run `npx wrangler dev` in that folder and start the game twice with `-- server=ws://127.0.0.1:8787`.
 - `store/` has the big app icon. It stays out of the game itself.
 - `input/controls.gd` lists every key and gamepad button.
@@ -92,6 +95,9 @@ godot --headless -s tests/run_tests.gd -- balance
 ```
 
 The second one also plays 600 computer matches at each difficulty and prints who wins.
+
+`tests/same_fights.tscn` plays 56 matches and prints a number that has to be the same in the browser, on a PC and on a phone.
+Online, every device works out the fight by itself.
 
 ## Making a build
 

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backyard Pet Rumble</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2b1f33">
+<meta name="description" content="Grumpy pets, one ring. Play in the browser, also online against friends.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Pet Rumble">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+html, body, canvas { margin: 0; padding: 0; border: 0; }
+html, body { height: 100%; }
+body { position: fixed; inset: 0; overflow: hidden; background: #2b1f33; color: #fff6e3; font: 700 1.1rem/1.4 system-ui, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { display: block; outline: none; }
+.sheet { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; text-align: center; background: #2b1f33; }
+.sheet[hidden] { display: none; }
+.sheet img { width: 7rem; border-radius: 1.4rem; }
+.sheet p { margin: 0; max-width: 26rem; }
+#bar { width: min(20rem, 70vw); height: 1.1rem; border: 4px solid #fff6e3; border-radius: 1rem; overflow: hidden; }
+#fill { width: 0; height: 100%; background: #f6b52c; }
+#turn { display: none; z-index: 2; }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
+/* A keyboard on the screen takes room, and that is no reason to turn. */
+.typing #turn { display: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="loading" class="sheet">
+	<img src="icon.png" alt="">
+	<p id="words">Waking up the pets...</p>
+	<div id="bar"><div id="fill"></div></div>
+</div>
+<div id="turn" class="sheet">
+	<p>Turn your phone sideways to play.</p>
+	<p lang="es"><small>Gira el teléfono para jugar.</small></p>
+</div>
+<script src="BUILD/index.js"></script>
+<script>
+"use strict";
+// tools/make_play_page.py fills these in.
+const build = "BUILD";
+const packParts = PACK_PARTS;
+const packSize = PACK_SIZE;
+const wasmSize = WASM_SIZE;
+
+// What the game asks the page. See online/online_link.gd and online/invite.gd.
+window.petRumbleOnline = true;
+window.petRumbleInvite = () => {
+	const code = new URLSearchParams(location.search).get("join");
+	if (code) history.replaceState(null, "", location.pathname);
+	return code ? `join/${code}` : "";
+};
+window.petRumbleShare = (text) => {
+	if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+		navigator.share({ text }).catch(() => {});
+		return true;
+	}
+	navigator.clipboard?.writeText(text).catch(() => {});
+	return false;
+};
+
+const words = document.getElementById("words");
+const fill = document.getElementById("fill");
+const fail = (why) => {
+	console.error(why);
+	document.getElementById("bar").hidden = true;
+	words.textContent = "The game couldn't start. Check your connection and reload the page. An older phone may need an update first.";
+};
+document.addEventListener("focusin", (event) => document.body.classList.toggle("typing", /INPUT|TEXTAREA/.test(event.target.tagName)));
+document.addEventListener("focusout", () => document.body.classList.remove("typing"));
+
+let packLoaded = 0;
+let wasmLoaded = 0;
+const show = () => { fill.style.width = `${Math.min(100, (packLoaded + wasmLoaded) * 100 / (packSize + wasmSize))}%`; };
+
+// The pictures and sounds come in parts, because one file would be too big for
+// the server.
+const getPack = async () => {
+	const pack = new Uint8Array(packSize);
+	const starts = [];
+	let start = 0;
+	for (const size of packParts) {
+		starts.push(start);
+		start += size;
+	}
+	await Promise.all(packParts.map(async (size, i) => {
+		const answer = await fetch(`${build}/pack${i}.bin`);
+		if (!answer.ok) throw new Error(`pack ${i}: ${answer.status}`);
+		const reader = answer.body.getReader();
+		let at = starts[i];
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			pack.set(value, at);
+			at += value.length;
+			packLoaded += value.length;
+			show();
+		}
+		if (at !== starts[i] + size) throw new Error(`pack ${i} is cut short`);
+	}));
+	return pack.buffer;
+};
+
+(async () => {
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length) throw new Error(missing.join(", "));
+	const engine = new Engine({
+		canvas: document.getElementById("canvas"),
+		canvasResizePolicy: 2,
+		executable: `${build}/index`,
+		experimentalVK: true,
+		focusCanvas: true,
+		fileSizes: { [`${build}/index.wasm`]: wasmSize },
+		onProgress: (current) => {
+			wasmLoaded = current;
+			show();
+		},
+	});
+	const [pack] = await Promise.all([getPack(), engine.init(`${build}/index`)]);
+	await engine.preloadFile(pack, "index.pck");
+	await engine.start({ args: ["--main-pack", "index.pck"] });
+	document.getElementById("loading").hidden = true;
+})().catch(fail);
+</script>
+</body>
+</html>

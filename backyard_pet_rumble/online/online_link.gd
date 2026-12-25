@@ -113,12 +113,20 @@ static func server() -> String:
 	for word in OS.get_cmdline_user_args():
 		if word.begins_with("server="):
 			return word.trim_prefix("server=")
+	if OS.has_feature("web"):
+		return _server_of_page()
 	return ProjectSettings.get_setting(SERVER_SETTING, "")
 
 
-## The web version runs inside a page that may not call other servers.
+## In a browser, only the page that the server itself sends (/play) can go
+## online. It says so with "petRumbleOnline". Other pages may not call servers.
+static func _server_of_page() -> String:
+	var address: Variant = JavaScriptBridge.eval("window.petRumbleOnline ? location.origin.replace(/^http/, 'ws') : ''", true)
+	return address if address is String else ""
+
+
 static func is_possible() -> bool:
-	return server() != "" and not OS.has_feature("web")
+	return server() != ""
 
 
 func _ready() -> void:

@@ -1,0 +1,50 @@
+"""Turns a web export into the page that the online server shows at /play.
+
+    python3 tools/make_play_page.py exported_folder icon.png target_folder
+
+Cloudflare takes files of up to 25 MiB, so the engine is zipped and the pack is
+cut into parts. They are in a folder named after their contents: browsers may
+keep them forever, and a new version gets a new folder.
+"""
+
+import gzip
+import hashlib
+import json
+import pathlib
+import shutil
+import sys
+
+PART = 20 * 1024 * 1024
+PAGE = pathlib.Path(__file__).parent.parent / "online_server/play/index.html"
+
+
+def main(source, icon, target):
+    source, target = pathlib.Path(source), pathlib.Path(target)
+    names = ["index.js", "index.wasm", "index.pck", "index.audio.worklet.js", "index.audio.position.worklet.js"]
+    files = {name: (source / name).read_bytes() for name in names}
+    build = hashlib.sha256(b"".join(files.values())).hexdigest()[:12]
+    shutil.rmtree(target, ignore_errors=True)
+    folder = target / build
+    folder.mkdir(parents=True)
+    pack, wasm = files.pop("index.pck"), files.pop("index.wasm")
+    for name, data in files.items():
+        (folder / name).write_bytes(data)
+    (folder / "index.wasm.gz").write_bytes(gzip.compress(wasm, 9, mtime=0))
+    parts = [pack[at : at + PART] for at in range(0, len(pack), PART)]
+    for i, part in enumerate(parts):
+        (folder / f"pack{i}.bin").write_bytes(part)
+    page = PAGE.read_text()
+    page = page.replace("PACK_PARTS", str([len(part) for part in parts])).replace("PACK_SIZE", str(len(pack)))
+    page = page.replace("WASM_SIZE", str(len(wasm))).replace("BUILD", build)
+    (target / "index.html").write_text(page)
+    shutil.copy(icon, target / "icon.png")
+    (target / "manifest.json").write_text(json.dumps({
+        "name": "Backyard Pet Rumble", "short_name": "Pet Rumble", "start_url": "/play/", "scope": "/play/",
+        "display": "fullscreen", "orientation": "landscape", "background_color": "#2b1f33", "theme_color": "#2b1f33",
+        "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}],
+    }))
+    print(build, len(pack), len(wasm))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

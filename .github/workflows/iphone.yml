@@ -1,4 +1,5 @@
-# Builds the iPhone version on a Mac and looks at it in an iPhone simulator.
+# Builds the iPhone version on a Mac and looks at it in an iPhone simulator, and
+# opens the browser version there in Safari.
 # The app comes out unsigned and without the address of the online server,
 # because everybody can download what a public repository makes.
 name: iPhone
@@ -17,17 +18,21 @@ env:
   TEMPLATES: 4.8.stable
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        kind: [phone, simulator]
+        kind: [phone, simulator, safari]
     defaults:
       run:
         working-directory: backyard_pet_rumble
     steps:
       - uses: actions/checkout@v4
+      - name: Take the newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
       - name: Get Godot
         run: |
           from=https://github.com/godotengine/godot/releases/download/$GODOT
@@ -37,10 +42,11 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
           folder="$HOME/Library/Application Support/Godot/export_templates/$TEMPLATES"
           mkdir -p "$folder"
-          unzip -qoj "$RUNNER_TEMP/templates.zip" templates/ios.zip templates/version.txt -d "$folder"
+          unzip -qoj "$RUNNER_TEMP/templates.zip" templates/ios.zip templates/web_nothreads_release.zip templates/version.txt -d "$folder"
           rm "$RUNNER_TEMP/templates.zip"
           echo "$RUNNER_TEMP/Godot.app/Contents/MacOS" >> "$GITHUB_PATH"
       - name: Make the Xcode project
+        if: matrix.kind != 'safari'
         run: |
           # Godot wants a team, but nothing is signed here.
           sed -i '' 's/app_store_team_id=""/app_store_team_id="ABCDE12345"/' export_presets.cfg
@@ -56,6 +62,7 @@ jobs:
           Godot --headless --export-release iOS build/ios/BackyardPetRumble.ipa
           ls build/ios
       - name: Build the app
+        if: matrix.kind != 'safari'
         run: |
           xcodebuild -version
           sdk=${{ matrix.kind == 'phone' && 'iphoneos' || 'iphonesimulator' }}
@@ -96,6 +103,34 @@ jobs:
             echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
           done
           grep -q 'TOUR DONE' $out/tour.log
+      - name: Open the browser version in Safari
+        if: matrix.kind == 'safari'
+        run: |
+          Godot --headless --import
+          mkdir -p build/web build/ios/out
+          Godot --headless --export-release Web build/web/index.html
+          python3 tools/make_play_page.py build/web icon.png build/site/public/play
+          cp -R online_server/src online_server/package.json build/site/
+          sed 's|"durable_objects"|"assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true }, &|' \
+            online_server/wrangler.jsonc > build/site/wrangler.jsonc
+          out=$PWD/build/ios/out
+          cd build/site
+          npm install > /dev/null 2>&1
+          npx wrangler dev --port 8787 > $out/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8787/play/ > /dev/null && break; sleep 1; done
+          phone=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $phone
+          xcrun simctl bootstatus $phone -b > /dev/null
+          xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345'
+          for i in 1 2 3 4 5; do
+            sleep 20
+            xcrun simctl io $phone screenshot $out/safari$i.png
+          done
+          for picture in $out/*.png; do
+            sips -s format jpeg -s formatOptions 60 -Z 1100 $picture --out small.jpg > /dev/null
+            echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
+          done
+          tail -20 $out/server.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
