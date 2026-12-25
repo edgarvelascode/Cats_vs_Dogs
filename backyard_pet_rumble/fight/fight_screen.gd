@@ -446,6 +446,7 @@ func _process(delta: float) -> void:
 		elif fight.round_number == 1 and fight.phase == Fight.Phase.INTRO and not is_practice:
 			fighter = _enter(i)
 			at += _entrances[i].offset
+		_rigs[i].dances = fight.pets[i].state == Fighter.State.WON
 		_rigs[i].position = to_screen(at.x, at.y)
 		if fight.freeze > 0 and fighter.state == Fighter.State.STUNNED:
 			_rigs[i].position.x += randf_range(-5.0, 5.0)
@@ -789,7 +790,7 @@ func _on_finisher_started(winner: int) -> void:
 	if not lockstep or winner == lockstep.side:
 		Ladder.remember_once("finisher", Scenes.finisher_id(pet, fight.finisher))
 	_banner.text = tr("%s!") % tr(move.title)
-	_show = FinisherShow.new()
+	_show = FinisherShow.for_move(move)
 	_show.effects = _effects
 	add_child(_show)
 	_show.start(move, _rigs[winner], _rigs[1 - winner], pet, fight.pets[1 - winner].pet, fight.pets[winner].facing)

@@ -13,9 +13,6 @@
 [ext_resource type="AudioStream" path="res://sounds/bubbles_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/bubbles/glob.png" id="glob_picture"]
 [ext_resource type="Texture2D" path="res://pets/bubbles/snail.png" id="snail_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/toilet.png" id="toilet_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/snail_shell.png" id="snail_shell_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/fish_bowl.png" id="fish_bowl_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -106,21 +103,21 @@ push = 18.0
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "One More Flush"
-kind = 11
-prop = ExtResource("toilet_prop")
+title = "Unclogged"
+kind = 29
+act = &"unclogged"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Escar-Go"
-kind = 4
-prop = ExtResource("snail_shell_prop")
+kind = 29
+act = &"escargot"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Fishbowl Friend"
-kind = 3
-prop = ExtResource("fish_bowl_prop")
+title = "Old Faithful"
+kind = 29
+act = &"old_faithful"
 
 [resource]
 script = ExtResource("pet")
@@ -156,4 +153,5 @@ story_start = Array[String](["Bubbles was won at a fair, lived for a week, and w
 story_middle = Array[String](["He has scared everybody in the yard, twice, because he forgot that he already had.", "One more fight. Somebody has hidden the plunger. Good."])
 ending = "Bubbles won a cup, and it even holds water. He lives in it now, on the edge of the bathtub, and stares at whoever brushes their teeth. Nobody has flushed anything since."
 entrance = 3
+dance = 8
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

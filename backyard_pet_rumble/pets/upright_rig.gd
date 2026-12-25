@@ -379,7 +379,7 @@ func _place(fighter: Fighter) -> void:
 	var turned := 1.0 - 2.0 * pose.flip
 	turned = maxf(turned, 0.45) if turned > 0.0 else minf(turned, -0.45)
 	_parts.transform = (
-		Transform2D(0.0, middle + Vector2(26, 14) * fallen) * Transform2D(pose.roll + _spin, Vector2(turned, 1.0), 0.0, Vector2.ZERO)
+		Transform2D(0.0, middle + Vector2(26, 14) * fallen - Vector2(0, _lift)) * Transform2D(pose.roll + _spin, Vector2(turned, 1.0), 0.0, Vector2.ZERO)
 		* Transform2D(0.0, -middle)
 	)
 	_show_held(fighter)

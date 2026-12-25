@@ -55,6 +55,7 @@ func _ready() -> void:
 		_actors.append(actor)
 		var rig: PetRig = pet.rig.instantiate()
 		rig.scale = Vector2.ONE * PET_SIZE
+		rig.dances = true
 		add_child(rig)
 		_rigs.append(rig)
 	_lines = newcomer.reveal_lines if is_reveal else newcomer.join_lines

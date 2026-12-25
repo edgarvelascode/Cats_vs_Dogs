@@ -12,7 +12,6 @@
 [ext_resource type="AudioStream" path="res://sounds/sniffles_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/sniffles_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/sniffles/tissue.png" id="tissue_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/hanky_box.png" id="hanky_box_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -98,20 +97,21 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "Bless You"
-kind = 15
-prop = ExtResource("tissue_picture")
+title = "Now You Have It"
+kind = 29
+act = &"contagious"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Cover Your Nose"
-kind = 20
-prop = ExtResource("hanky_box_prop")
+title = "Say Aah"
+kind = 29
+act = &"say_aah"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Gone with the Sneeze"
-kind = 2
+title = "Wastebasket"
+kind = 29
+act = &"wastebasket"
 
 [resource]
 script = ExtResource("pet")
@@ -146,4 +146,5 @@ story_start = Array[String](["Sniffles was supposed to pull something important 
 story_middle = Array[String](["Forty boxes down to three. The yard is white, and most of it isn't snow.", "One more fight. After that, she is going to bed until spring, collar and all."])
 ending = "Sniffles sneezed on the trophy during the photo. Nobody has wanted to touch it since, so it is hers forever. She sleeps next to it, with soup. Everyone in the yard has a cold now. She calls it sharing."
 entrance = 0
+dance = 1
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

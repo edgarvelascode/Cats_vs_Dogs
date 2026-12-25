@@ -14,9 +14,6 @@
 [ext_resource type="Texture2D" path="res://pets/flurry/ice.png" id="ice_picture"]
 [ext_resource type="Texture2D" path="res://pets/flurry/icicle.png" id="icicle_picture"]
 [ext_resource type="Texture2D" path="res://pets/flurry/snowball.png" id="snowball_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/snow_boulder.png" id="snow_boulder_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/ice_cube.png" id="ice_cube_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/ice_patch.png" id="ice_patch_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -120,21 +117,21 @@ lingers = 4.0
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "Snowball Express"
-kind = 4
-prop = ExtResource("snow_boulder_prop")
+title = "Some Snowman"
+kind = 29
+act = &"snowman"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "On the Rocks"
-kind = 3
-prop = ExtResource("ice_cube_prop")
+title = "Catch of the Day"
+kind = 29
+act = &"ice_fishing"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Mind the Ice"
-kind = 10
-prop = ExtResource("ice_patch_prop")
+title = "Bullseye"
+kind = 29
+act = &"curling"
 
 [resource]
 script = ExtResource("pet")
@@ -170,4 +167,5 @@ story_start = Array[String](["Every year, Flurry's grandma knits him a sweater. 
 story_middle = Array[String](["One sleeve has come off. Grandma must never find out.", "The last one is waiting. If anybody pulls on the loose thread now, it's over for all of us."])
 ending = "Flurry sent the cup home to his grandma. A parcel came back within the week. Inside was a sweater for the cup. It fits perfectly, and he is trying hard not to be jealous."
 entrance = 2
+dance = 2
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

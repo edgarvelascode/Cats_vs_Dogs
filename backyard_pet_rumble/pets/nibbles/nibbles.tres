@@ -15,8 +15,6 @@
 [ext_resource type="Texture2D" path="res://pets/nibbles/beagle_bat.png" id="beagle_bat_picture"]
 [ext_resource type="Texture2D" path="res://pets/nibbles/garlic.png" id="garlic_picture"]
 [ext_resource type="Texture2D" path="res://pets/nibbles/chihuahua_bat.png" id="chihuahua_bat_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/coffin.png" id="coffin_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/bat_nap.png" id="bat_nap_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -110,21 +108,21 @@ push = 16.0
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "Good Evening"
-kind = 9
-prop = ExtResource("coffin_prop")
+title = "Garlic Press"
+kind = 29
+act = &"garlic_press"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Bat Nap"
-kind = 3
-prop = ExtResource("bat_nap_prop")
+title = "Does Not Fit"
+kind = 29
+act = &"does_not_fit"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Garlic Breath"
-kind = 15
-prop = ExtResource("garlic_picture")
+title = "Hang Out with Us"
+kind = 29
+act = &"hang_out"
 
 [resource]
 script = ExtResource("pet")
@@ -160,4 +158,5 @@ story_start = Array[String](["Count Nibbles comes from a long line of terrible v
 story_middle = Array[String](["The fruit bowls of the whole street are empty, and the Count is still thirsty. He says it's a curse. It's mostly sugar.", "One more fight, before the sun comes up and he has to be dramatic about it."])
 ending = "The Count drinks from the golden cup now, with a tiny straw. He has asked the others to call him Your Juiciness. They call him Nibbles. He sulks about it in the closet, upside down."
 entrance = 4
+dance = 9
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

@@ -151,6 +151,7 @@ func _show_champion() -> void:
 	_scene.add_child(column)
 	_dancer = Fighter.new(ladder.pet)
 	_dancer.act_out(Fighter.State.WON)
+	_rig.dances = true
 	_rig = ladder.pet.rig.instantiate()
 	_rig.scale = Vector2.ONE * 0.98
 	_rig.position = Vector2(330, 480)

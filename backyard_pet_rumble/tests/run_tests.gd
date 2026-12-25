@@ -988,16 +988,29 @@ func _test_every_pet_has_words() -> void:
 	var pets := _all_pets()
 	pets.append(_pet("bandit"))
 	pets.append_array(_legends() + _visitors() + _undead())
+	var acts := {}
+	var dances := {}
+	var shows := FileAccess.get_file_as_string("res://fight/visitor_show.gd") + FileAccess.get_file_as_string("res://fight/undead_show.gd")
 	for pet in pets:
 		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending
 			and pet.story_start.size() >= 2 and pet.story_middle.size() >= 2)
 		_check("%s has three finishers" % pet.name, pet.finishers.size() == 3)
 		var kinds := {}
 		for move in pet.finishers:
-			kinds[move.kind] = true
+			kinds[move.act if move.kind == FinisherData.Kind.OWN else move.kind] = true
+			if move.kind == FinisherData.Kind.OWN:
+				# A show runs in a scene, which this test can't open. The names are enough.
+				_check("%s can be played" % move.title, shows.contains("func %s(ground: Vector2, fall: float)" % move.act))
+				_check("Nobody else does %s" % move.title, move.act not in acts)
+				acts[move.act] = true
 			_check("%s has what it takes" % move.title, move.title and (move.prop or move.kind in [
-				FinisherData.Kind.LAUNCH, FinisherData.Kind.FETCH, FinisherData.Kind.COOK, FinisherData.Kind.YOYO]))
+				FinisherData.Kind.OWN, FinisherData.Kind.LAUNCH, FinisherData.Kind.FETCH, FinisherData.Kind.COOK, FinisherData.Kind.YOYO]))
 		_check("%s never does the same thing twice" % pet.name, kinds.size() == 3)
+	for pet in _visitors() + _undead():
+		_check("%s has a dance of its own" % pet.name, pet.dance != PetData.Dance.HOP and pet.dance not in dances)
+		dances[pet.dance] = true
+		for move in pet.finishers:
+			_check("%s has finishers nobody else has" % pet.name, move.kind == FinisherData.Kind.OWN)
 
 
 func _test_homes() -> void:

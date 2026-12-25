@@ -95,7 +95,7 @@ func _begin() -> void:
 	Wardrobe.dress(_rigs[0], pet.name, look)
 	_effects = Effects.new()
 	_stage.add_child(_effects)
-	_show = FinisherShow.new()
+	_show = FinisherShow.for_move(pet.finishers[which])
 	_show.effects = _effects
 	_stage.add_child(_show)
 	_show.start(pet.finishers[which], _rigs[0], _rigs[1], pet, victim, 1)

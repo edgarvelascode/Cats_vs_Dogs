@@ -13,9 +13,6 @@
 [ext_resource type="AudioStream" path="res://sounds/patches_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/patches/button.png" id="button_picture"]
 [ext_resource type="Texture2D" path="res://pets/patches/needle.png" id="needle_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/lab_machine.png" id="lab_machine_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/sewing_machine.png" id="sewing_machine_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/thread_spool.png" id="thread_spool_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -106,21 +103,21 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "It's Alive!"
-kind = 20
-prop = ExtResource("lab_machine_prop")
+title = "Mini You"
+kind = 29
+act = &"mini_you"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Sewing Lesson"
-kind = 0
-prop = ExtResource("sewing_machine_prop")
+title = "Loose Thread"
+kind = 29
+act = &"loose_thread"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Loose Thread"
-kind = 5
-prop = ExtResource("thread_spool_prop")
+title = "Wrong Way Up"
+kind = 29
+act = &"wrong_way_up"
 
 [sub_resource type="Resource" id="borrowed_1"]
 script = ExtResource("move")
@@ -199,4 +196,5 @@ story_start = Array[String](["Somebody found a box of parts in a shed and though
 story_middle = Array[String](["She came with two left feet. She has three now, and one of them kicks by itself.", "One more fight. If she wins, she keeps the cup. If she loses, she keeps an arm."])
 ending = "Patches took the cup apart to see how it works, and sewed one of its handles on. It makes a very good ear. The others say she looks lovely. She has asked them, with a needle in her hand, to stop."
 entrance = 5
+dance = 10
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

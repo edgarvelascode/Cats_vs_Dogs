@@ -13,9 +13,6 @@
 [ext_resource type="AudioStream" path="res://sounds/fizz_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/fizz/popper.png" id="popper_picture"]
 [ext_resource type="Texture2D" path="res://pets/fizz/rocket.png" id="rocket_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/big_rocket.png" id="big_rocket_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/firecracker.png" id="firecracker_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/party_ball.png" id="party_ball_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -103,21 +100,21 @@ push = 16.0
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "Liftoff"
-kind = 7
-prop = ExtResource("big_rocket_prop")
+title = "Catherine Wheel"
+kind = 29
+act = &"catherine_wheel"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Ten, Nine, Boom"
-kind = 20
-prop = ExtResource("firecracker_prop")
+title = "Famous at Last"
+kind = 29
+act = &"name_in_lights"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "The Ball Drop"
-kind = 0
-prop = ExtResource("party_ball_prop")
+title = "Wait for It"
+kind = 29
+act = &"wait_for_it"
 
 [resource]
 script = ExtResource("pet")
@@ -152,4 +149,5 @@ story_start = Array[String](["Fizz sleeps for three hundred and sixty-four days 
 story_middle = Array[String](["The neighbors have called about the noise. Fizz answered, in person, on fire.", "One more. If the last one goes down exactly at midnight, it counts as fireworks."])
 ending = "The cup went up at midnight, with Fizz in it, and the whole street said ooh. It came down again on January the second. She has filed a complaint about the landing. Next year, she wants a bigger box."
 entrance = 1
+dance = 5
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

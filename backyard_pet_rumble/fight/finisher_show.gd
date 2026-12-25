@@ -50,6 +50,17 @@ var _eyes := Vector2.INF
 var _hole := Vector2.INF
 
 
+## The kind of show that knows this move.
+static func for_move(which: FinisherData) -> FinisherShow:
+	if which.kind != FinisherData.Kind.OWN:
+		return FinisherShow.new()
+	var show: FinisherShow = VisitorShow.new()
+	if not show.has_method(which.act):
+		show.free()
+		show = UndeadShow.new()
+	return show
+
+
 func start(which: FinisherData, winning: PetRig, losing: PetRig, champion: PetData, victim: PetData, facing: int) -> void:
 	move = which
 	winner = winning
@@ -61,6 +72,7 @@ func start(which: FinisherData, winning: PetRig, losing: PetRig, champion: PetDa
 	suffering = Fighter.new(victim)
 	suffering.facing = -way
 	suffering.act_out(Fighter.State.DIZZY)
+	winner.dances = true
 	if move.prop == null:
 		return
 	_unit = 0.5 if move.prop.get_width() > LARGE else 1.0
@@ -119,7 +131,7 @@ func play(share: float, delta: float) -> void:
 	loser.scale = Vector2(signf(loser.scale.x), 1.0) * absf(winner.scale.y)
 	var ground := loser.position
 	var fall := clampf((share - STRIKE) / (LANDED - STRIKE), 0.0, 1.0)
-	if fall >= 1.0 and move.kind != FinisherData.Kind.NUDGE:
+	if fall >= 1.0 and move.kind not in [FinisherData.Kind.NUDGE, FinisherData.Kind.OWN]:
 		_bump("landed", ground, 1.0)
 	match move.kind:
 		FinisherData.Kind.DROP, FinisherData.Kind.DROP_IN, FinisherData.Kind.CAGE:
@@ -168,9 +180,16 @@ func play(share: float, delta: float) -> void:
 			_yoyo(ground, fall)
 		FinisherData.Kind.STUCK:
 			_stick(ground, fall)
+		FinisherData.Kind.OWN:
+			_play_own(ground, fall, share)
 		_:
 			_wrap(ground, fall, share)
 	queue_redraw()
+
+
+## See OwnShow.
+func _play_own(_ground: Vector2, _fall: float, _share: float) -> void:
+	pass
 
 
 func _pose_winner(share: float) -> void:

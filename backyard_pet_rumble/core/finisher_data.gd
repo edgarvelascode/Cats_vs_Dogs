@@ -51,10 +51,14 @@ enum Kind {
 	YOYO,
 	## Stuck to a web, upside down.
 	STUCK,
+	## Nobody else does this one. See `act`.
+	OWN,
 }
 
 @export var title := ""
 @export var kind := Kind.DROP
+## For OWN: the function in VisitorShow or UndeadShow that plays it.
+@export var act := &""
 ## Drawn very large. Some moves can do without.
 @export var prop: Texture2D
 ## Other props that fall along with it, for a finisher with many pieces.

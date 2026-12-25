@@ -15,8 +15,6 @@
 [ext_resource type="Texture2D" path="res://pets/crumbs/gumdrop.png" id="gumdrop_picture"]
 [ext_resource type="Texture2D" path="res://pets/crumbs/gumdrop_gold.png" id="gumdrop_gold_picture"]
 [ext_resource type="Texture2D" path="res://pets/crumbs/gumdrop_red.png" id="gumdrop_red_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/cookie_house.png" id="cookie_house_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/cocoa.png" id="cocoa_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -107,20 +105,21 @@ push = 16.0
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "Gingerbread Home"
-kind = 0
-prop = ExtResource("cookie_house_prop")
+title = "Rolled Out"
+kind = 29
+act = &"rolled_out"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Dunked"
-kind = 1
-prop = ExtResource("cocoa_prop")
+title = "One of a Dozen"
+kind = 29
+act = &"cookie_cutter"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Extra Crispy"
-kind = 21
+title = "Icing on Top"
+kind = 29
+act = &"icing"
 
 [resource]
 script = ExtResource("pet")
@@ -155,4 +154,5 @@ story_start = Array[String](["Crumbs was baked on a Monday, iced on a Tuesday, a
 story_middle = Array[String](["Everybody's teeth have been checked. Nobody matches. Crumbs is starting to look at the people in the house.", "One more fight, and then the kitchen. Nobody gets a cookie this year."])
 ending = "It was the mailman. It is always the mailman. Crumbs kept the cup, filled it with icing and mended the ear. It came out as a much bigger ear. Nobody has said a word about it."
 entrance = 3
+dance = 3
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

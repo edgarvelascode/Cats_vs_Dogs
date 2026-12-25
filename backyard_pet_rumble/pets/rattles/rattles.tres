@@ -13,7 +13,6 @@
 [ext_resource type="AudioStream" path="res://sounds/rattles_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/rattles/boot.png" id="boot_picture"]
 [ext_resource type="Texture2D" path="res://pets/rattles/rib.png" id="rib_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/grave.png" id="grave_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -104,20 +103,21 @@ push = 16.0
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "It's Raining Rattles"
-kind = 15
-prop = ExtResource("boot_picture")
+title = "Dig Site"
+kind = 29
+act = &"dig_site"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Six Feet Under"
-kind = 1
-prop = ExtResource("grave_prop")
+title = "Bone Solo"
+kind = 29
+act = &"bone_solo"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Fetch This"
-kind = 23
+title = "Chew Toy"
+kind = 29
+act = &"chew_toy"
 
 [resource]
 script = ExtResource("pet")
@@ -153,4 +153,5 @@ story_start = Array[String](["Rattles was put to rest under the apple tree. He d
 story_middle = Array[String](["He has lost his left leg twice and found it three times. He isn't asking questions.", "One more fight. Then he would like some peace and quiet, on top of the ground this time."])
 ending = "Rattles buried the cup under the apple tree, exactly where he used to lie. Whoever digs there now gets a trophy and then, very shortly after that, gets Rattles."
 entrance = 5
+dance = 6
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

@@ -53,6 +53,9 @@ class Pose:
 
 @onready var _parts: Node2D = $Parts
 
+## Celebrates in its own way. Whoever strikes a winning pose without having won
+## gets the plain one.
+var dances := false
 ## Holds the pose it is in, whatever happens.
 var is_frozen := false
 ## For fights with big heads.
@@ -71,6 +74,8 @@ var _bounce_speed := 0.0
 var _held: Sprite2D
 ## Turns the pet like a wheel.
 var _spin := 0.0
+## How far off the ground a dance takes it.
+var _lift := 0.0
 
 
 func _ready() -> void:
@@ -133,6 +138,7 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 	var breath := sin(_clock * 5.0)
 	pose.tail = sin(_clock * 3.5) * 0.1
 	_spin = 0.0
+	_lift = 0.0
 	match fighter.state:
 		Fighter.State.READY:
 			var pace := clampf(absf(fighter.speed) / 0.6, 0.0, 1.0)
@@ -225,6 +231,8 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			return 9.0
 		Fighter.State.WON:
 			_show_face(head_attack)
+			if dances and fighter.pet.dance != PetData.Dance.HOP:
+				return _dance_pose(fighter.pet.dance, pose)
 			var leap := absf(sin(_clock * 6.0))
 			pose.shift = Vector2(0, -40.0 * leap)
 			pose.squash = 0.94 + 0.1 * leap
@@ -237,6 +245,120 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			pose.tail = sin(_clock * 16.0) * 0.4
 			return 22.0
 	return 20.0
+
+
+## The steps of every victory dance but the hop.
+func _dance_pose(dance: PetData.Dance, pose: Pose) -> float:
+	match dance:
+		PetData.Dance.SNEEZE:
+			# Ah... ah... CHOO, which nearly knocks her over.
+			var t := fmod(_clock, 1.5) / 1.5
+			var ah := smoothstep(0.0, 0.62, t) * (1.0 - smoothstep(0.62, 0.66, t))
+			var choo := smoothstep(0.62, 0.66, t) * (1.0 - smoothstep(0.72, 0.98, t))
+			_show_face(head_hurt if t < 0.62 else head_attack)
+			pose.lean = -0.36 * ah + 0.62 * choo
+			pose.head_turn = -0.34 * ah + 0.4 * choo
+			pose.squash = 1.0 + 0.1 * ah - 0.14 * choo
+			pose.shift = Vector2(-8.0 * ah - 34.0 * choo, -20.0 * choo)
+			pose.limbs[HAND_NEAR] = Vector2(-30, -40) * ah + Vector2(-90, -30) * choo
+			pose.limbs[HAND_FAR] = Vector2(-20, -46) * ah + Vector2(-80, -50) * choo
+			return 40.0
+		PetData.Dance.SNOW_ANGEL:
+			# On his back, arms and legs in and out.
+			var flap := sin(_clock * 6.0)
+			_show_face(head_calm)
+			pose.roll = FALLEN
+			pose.head = Vector2(18, 10)
+			pose.limbs[HAND_NEAR] = Vector2(-60, -50.0 - 62.0 * flap)
+			pose.limbs[HAND_FAR] = Vector2(50, -50.0 - 62.0 * flap)
+			pose.limbs[FOOT_NEAR] = Vector2(-20.0 - 22.0 * flap, -8)
+			pose.limbs[FOOT_FAR] = Vector2(20.0 + 22.0 * flap, -8)
+			pose.tail = 0.9
+			return 14.0
+		PetData.Dance.TWIRL:
+			# A pirouette on one foot, and a stamp.
+			var t := fmod(_clock, 1.3) / 1.3
+			var turning := float(t < 0.7)
+			pose.flip = 0.5 - 0.5 * cos(t / 0.7 * TAU * 2.0) if t < 0.7 else 0.0
+			pose.shift = Vector2(0, -22.0 * sin(minf(1.0, t / 0.7) * PI))
+			pose.squash = 1.07 if t < 0.7 else 0.88
+			pose.limbs[HAND_NEAR] = Vector2(-46, -150) * turning + Vector2(-90, -30) * (1.0 - turning)
+			pose.limbs[HAND_FAR] = Vector2(26, -150) * turning + Vector2(66, -30) * (1.0 - turning)
+			pose.limbs[FOOT_FAR] = Vector2(-24, -44) * turning
+			return 36.0
+		PetData.Dance.BELLY_LAUGH:
+			# Ho. Ho. Ho.
+			var ho := absf(sin(_clock * 8.0))
+			pose.lean = -0.24
+			pose.head_turn = -0.22 + 0.1 * ho
+			pose.head = Vector2(-4, -7.0 * ho)
+			pose.squash = 0.96 - 0.09 * ho
+			pose.limbs[HAND_NEAR] = Vector2(18, 30.0 - 9.0 * ho)
+			pose.limbs[HAND_FAR] = Vector2(4, 34.0 - 9.0 * ho)
+			return 44.0
+		PetData.Dance.SOMERSAULT:
+			var t := fmod(_clock, 0.95) / 0.95
+			var up := sin(minf(1.0, t / 0.75) * PI)
+			_spin = minf(1.0, t / 0.75) * TAU
+			pose.squash = 1.0 - 0.18 * float(t > 0.78)
+			pose.limbs[HAND_NEAR] = Vector2(-84, -84) * up
+			pose.limbs[HAND_FAR] = Vector2(70, -84) * up
+			pose.limbs[FOOT_NEAR] = Vector2(-14, -26) * up
+			pose.limbs[FOOT_FAR] = Vector2(14, -26) * up
+			_lift = 120.0 * up
+			return 40.0
+		PetData.Dance.HEAD_TOSS:
+			# Up it goes. He catches it, mostly.
+			var t := fmod(_clock, 1.0)
+			var up := 4.0 * t * (1.0 - t)
+			pose.head = Vector2(10.0 * sin(t * TAU), -150.0 * up)
+			pose.head_turn = t * TAU
+			pose.squash = 0.93 + 0.07 * up
+			pose.limbs[HAND_NEAR] = Vector2(-20, -70.0 - 24.0 * up)
+			pose.limbs[HAND_FAR] = Vector2(24, -76.0 - 24.0 * up)
+			return 400.0
+		PetData.Dance.LOOP:
+			# Round and round through the air, bored.
+			_show_face(head_calm)
+			var turn := _clock * 3.2
+			_spin = fmod(turn, TAU)
+			_lift = 90.0 - 70.0 * cos(turn)
+			pose.limbs[HAND_NEAR] = Vector2(-40, 20)
+			pose.limbs[HAND_FAR] = Vector2(-30, 24)
+			pose.tail = 0.4 * sin(turn)
+			return 24.0
+		PetData.Dance.BELLY_UP:
+			# As he was found.
+			var t := fmod(_clock, 2.4)
+			_show_face(head_hurt if t < 1.7 else head_attack)
+			_spin = PI * (smoothstep(0.0, 0.3, t) + smoothstep(1.7, 1.95, t))
+			_lift = 128.0 * absf(sin(_spin * 0.5)) + 14.0 * sin(_clock * 3.0)
+			pose.limbs[HAND_NEAR] = Vector2(-50, 20)
+			pose.limbs[HAND_FAR] = Vector2(40, 20)
+			return 30.0
+		PetData.Dance.BOW:
+			# To the left of the castle, and to the right.
+			var t := fmod(_clock, 1.9) / 1.9
+			var down := smoothstep(0.1, 0.3, t) * (1.0 - smoothstep(0.55, 0.72, t))
+			var up := smoothstep(0.72, 0.8, t) * (1.0 - smoothstep(0.93, 1.0, t))
+			_show_face(head_calm if down > 0.4 else head_attack)
+			pose.lean = 0.62 * down - 0.12 * up
+			pose.head = Vector2(18, 20) * down
+			pose.head_turn = 0.36 * down - 0.14 * up
+			pose.limbs[HAND_NEAR] = Vector2(-96, -20) * down + Vector2(-110, -110) * up
+			pose.limbs[HAND_FAR] = Vector2(-20, 30) * down + Vector2(70, -110) * up
+			pose.limbs[FOOT_NEAR] = Vector2(-26, 0) * down
+			return 30.0
+		PetData.Dance.WINDMILL:
+			# One arm goes all the way round. It isn't hers anyway.
+			var arm := Vector2.from_angle(_clock * 15.0) * 96.0
+			pose.limbs[HAND_NEAR] = Vector2(-50, -50) + arm
+			pose.limbs[HAND_FAR] = Vector2(50, -96.0 + 10.0 * sin(_clock * 9.0))
+			pose.lean = 0.1 * sin(_clock * 7.5)
+			pose.head_turn = 0.3 * sin(_clock * 3.75)
+			pose.shift = Vector2(0, -12.0 * absf(sin(_clock * 7.5)))
+			return 60.0
+	return 22.0
 
 
 ## Ground covered between two footfalls.

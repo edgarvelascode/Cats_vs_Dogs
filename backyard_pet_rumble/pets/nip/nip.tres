@@ -13,8 +13,6 @@
 [ext_resource type="AudioStream" path="res://sounds/nip_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/nip/coal.png" id="coal_picture"]
 [ext_resource type="Texture2D" path="res://pets/nip/present.png" id="present_picture"]
-[ext_resource type="Texture2D" path="res://art/finishers/gift_box.png" id="gift_box_prop"]
-[ext_resource type="Texture2D" path="res://art/finishers/chimney.png" id="chimney_prop"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -107,21 +105,21 @@ breaks_guard = true
 
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
-title = "Gift Wrapped"
-kind = 3
-prop = ExtResource("gift_box_prop")
+title = "Checked Twice"
+kind = 29
+act = &"checked_twice"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
-title = "Stuck in the Chimney"
-kind = 1
-prop = ExtResource("chimney_prop")
+title = "In the Sack"
+kind = 29
+act = &"in_the_sack"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
-title = "Naughty List"
-kind = 15
-prop = ExtResource("coal_picture")
+title = "All Lit Up"
+kind = 29
+act = &"lit_up"
 
 [resource]
 script = ExtResource("pet")
@@ -156,4 +154,5 @@ story_start = Array[String](["Saint Nip answered an ad. Seasonal work, suit incl
 story_middle = Array[String](["Nearly everyone on the list has a tick next to the name. Some have a bump next to the ear.", "One more delivery. The suit is due back at nine, and it has three new holes."])
 ending = "The rental shop would not take the suit back. Nip says it's his skin now. The cup stands on the chimney, full of coal, and all year long he shouts at the neighbors that he's watching. He is."
 entrance = 5
+dance = 4
 finishers = Array[ExtResource("finisher")]([SubResource("finisher_1"), SubResource("finisher_2"), SubResource("finisher_3")])

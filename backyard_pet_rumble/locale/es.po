@@ -2830,9 +2830,6 @@ msgstr "Hielo negro: su Fuerte deja una placa de hielo en la que resbalan los ri
 msgid "Bless ME, thank you very much."
 msgstr "Salud para MÍ, muchas gracias."
 
-msgid "Bless You"
-msgstr "Salud"
-
 msgid "Boom in %d"
 msgstr "Bum en %d"
 
@@ -2860,9 +2857,6 @@ msgstr "Calle galleta"
 msgid "Countdown: she counts down from ten, and then her next hit goes boom."
 msgstr "Cuenta atrás: cuenta desde diez, y entonces su siguiente golpe hace bum."
 
-msgid "Cover Your Nose"
-msgstr "Tápate la nariz"
-
 msgid "Crumble Rumble"
 msgstr "Migas y mamporros"
 
@@ -2875,9 +2869,6 @@ msgstr "¿Quieres sopa? Ven a quedarte con nosotros."
 msgid "Down the Chimney"
 msgstr "Por la chimenea"
 
-msgid "Dunked"
-msgstr "Remojado"
-
 msgid "Every year, Flurry's grandma knits him a sweater. Every year, she knits it for the cub he used to be."
 msgstr "Cada año, la abuela de Flurry le teje un suéter. Cada año, lo teje para el osito que él ya no es."
 
@@ -2886,9 +2877,6 @@ msgstr "Todos comieron demasiado. Míralos."
 
 msgid "Everybody's teeth have been checked. Nobody matches. Crumbs is starting to look at the people in the house."
 msgstr "Ya se revisaron los dientes de todos. Ninguno coincide. Crumbs empieza a mirar a la gente de la casa."
-
-msgid "Extra Crispy"
-msgstr "Extra crujiente"
 
 msgid "Finally, a holiday that gets it."
 msgstr "Por fin una fiesta que lo entiende."
@@ -2913,12 +2901,6 @@ msgstr "Plaza de la mecha"
 
 msgid "Gingerbread Cat"
 msgstr "Gato de jengibre"
-
-msgid "Gingerbread Home"
-msgstr "Casita de jengibre"
-
-msgid "Gone with the Sneeze"
-msgstr "Lo que el estornudo se llevó"
 
 msgid "Good enough! Do we get presents?"
 msgstr "¡Nos sirve! ¿Hay regalos?"
@@ -3016,9 +2998,6 @@ msgstr "Último rencor del año. Que valga la pena."
 msgid "Life bar frame '26"
 msgstr "Marco de vida '26"
 
-msgid "Liftoff"
-msgstr "Despegue"
-
 msgid "Lump of Coal"
 msgstr "Trozo de carbón"
 
@@ -3037,9 +3016,6 @@ msgstr "Estornudo potente: su Gran estornudo tira todo lo que vuela."
 msgid "Milk? Did somebody say MILK? Where?"
 msgstr "¿Leche? ¿Alguien dijo LECHE? ¿Dónde?"
 
-msgid "Mind the Ice"
-msgstr "Cuidado con el hielo"
-
 msgid "Mitten Jab"
 msgstr "Golpe de manopla"
 
@@ -3057,9 +3033,6 @@ msgstr "Marco de nombre '26"
 
 msgid "Naughty %d/3"
 msgstr "Travieso %d/3"
-
-msgid "Naughty List"
-msgstr "Lista de traviesos"
 
 msgid "Naughty List: every third special from Saint Nip hits half as hard again."
 msgstr "Lista de traviesos: uno de cada tres especiales de Saint Nip pega la mitad más fuerte."
@@ -3093,9 +3066,6 @@ msgstr "Ahora va camino a un lugar más cálido, para que lo dejen en paz. No fu
 
 msgid "Oh, I know what YOU did in July."
 msgstr "Ah, yo sé lo que TÚ hiciste en julio."
-
-msgid "On the Rocks"
-msgstr "En las rocas"
 
 msgid "One day to go. What could go wrong?"
 msgstr "Falta un día. ¿Qué podría salir mal?"
@@ -3154,9 +3124,6 @@ msgstr "Sniffles tenía que tirar de algo importante este mes. Entonces empezaro
 msgid "Snowball"
 msgstr "Bola de nieve"
 
-msgid "Snowball Express"
-msgstr "Bola de nieve exprés"
-
 msgid "So Fizz decided to count everybody down herself. From ten. Rather quickly."
 msgstr "Así que Fizz decidió hacer ella misma la cuenta atrás de todos. Desde diez. Bastante rápido."
 
@@ -3190,9 +3157,6 @@ msgstr "Quédate abajo. Ahí hace más fresco."
 msgid "Stop sniffing me. That is how I lost the ear."
 msgstr "Deja de olerme. Así perdí la oreja."
 
-msgid "Stuck in the Chimney"
-msgstr "Atascado en la chimenea"
-
 msgid "Stuffy Stampede"
 msgstr "Estampida constipada"
 
@@ -3201,9 +3165,6 @@ msgstr "Zarpa de azúcar"
 
 msgid "Sweet Tooth: every special that lands gives Crumbs some life back."
 msgstr "Goloso: cada especial que acierta le devuelve algo de vida a Crumbs."
-
-msgid "Ten, Nine, Boom"
-msgstr "Diez, nueve, bum"
 
 msgid "Ten, Nine, Fight!"
 msgstr "¡Diez, nueve, pelea!"
@@ -3216,9 +3177,6 @@ msgstr "Lanzamiento de prueba"
 
 msgid "That was loud! Do it again!"
 msgstr "¡Qué ruido! ¡Hazlo otra vez!"
-
-msgid "The Ball Drop"
-msgstr "La caída de la bola"
 
 msgid "The Bigger Sneeze"
 msgstr "El estornudo mayor"
@@ -3517,15 +3475,6 @@ msgstr "Una pelea más. Después quiere paz y tranquilidad, esta vez encima de l
 msgid "Rattles buried the cup under the apple tree, exactly where he used to lie. Whoever digs there now gets a trophy and then, very shortly after that, gets Rattles."
 msgstr "Rattles enterró la copa bajo el manzano, justo donde antes descansaba él. Quien cave ahí ahora encuentra un trofeo y, muy poco después, encuentra a Rattles."
 
-msgid "It's Raining Rattles"
-msgstr "Llueven Rattles"
-
-msgid "Six Feet Under"
-msgstr "Dos metros bajo tierra"
-
-msgid "Fetch This"
-msgstr "A ver si traes esto"
-
 msgid "Ghost Cat"
 msgstr "Gata fantasma"
 
@@ -3597,12 +3546,6 @@ msgstr "Una pelea más y se va a acostar. Para siempre, si se puede."
 
 msgid "Nine put the cup upstairs, under the portraits. All eight of them say they won it. Life six will not say how."
 msgstr "Nine puso la copa arriba, debajo de los retratos. Las ocho dicen que la ganaron ellas. La vida seis no quiere contar cómo."
-
-msgid "One of Us"
-msgstr "Una de nosotros"
-
-msgid "Ashes to Ashes"
-msgstr "Cenizas a las cenizas"
 
 msgid "The Other Eight"
 msgstr "Las otras ocho"
@@ -3679,14 +3622,8 @@ msgstr "Una pelea más. Alguien ha escondido el destapacaños. Qué bien."
 msgid "Bubbles won a cup, and it even holds water. He lives in it now, on the edge of the bathtub, and stares at whoever brushes their teeth. Nobody has flushed anything since."
 msgstr "Bubbles ganó una copa, y hasta guarda el agua. Ahora vive en ella, al borde de la bañera, y mira fijamente a quien se lava los dientes. Desde entonces nadie jala la palanca."
 
-msgid "One More Flush"
-msgstr "Otra descarga"
-
 msgid "Escar-Go"
 msgstr "Caracol rodante"
-
-msgid "Fishbowl Friend"
-msgstr "Amigo de pecera"
 
 msgid "Vampire Fruit Bat"
 msgstr "Murciélago frutero vampiro"
@@ -3759,15 +3696,6 @@ msgstr "Una pelea más, antes de que salga el sol y tenga que hacer un drama."
 
 msgid "The Count drinks from the golden cup now, with a tiny straw. He has asked the others to call him Your Juiciness. They call him Nibbles. He sulks about it in the closet, upside down."
 msgstr "Ahora el conde bebe de la copa dorada, con un popote diminuto. Les pidió a los demás que lo llamen Su Jugosidad. Lo llaman Nibbles. Se enfurruña en el clóset, de cabeza."
-
-msgid "Good Evening"
-msgstr "Buenas noches"
-
-msgid "Bat Nap"
-msgstr "Siesta de murciélago"
-
-msgid "Garlic Breath"
-msgstr "Aliento a ajo"
 
 msgid "Stitched-up Rabbit"
 msgstr "Coneja remendada"
@@ -3850,11 +3778,95 @@ msgstr "Una pelea más. Si gana, se queda con la copa. Si pierde, se queda con u
 msgid "Patches took the cup apart to see how it works, and sewed one of its handles on. It makes a very good ear. The others say she looks lovely. She has asked them, with a needle in her hand, to stop."
 msgstr "Patches desarmó la copa para ver cómo funciona y se cosió una de las asas. Queda muy bien de oreja. Los demás dicen que se ve preciosa. Ella les ha pedido, con una aguja en la mano, que ya basta."
 
-msgid "It's Alive!"
-msgstr "¡Está viva!"
-
-msgid "Sewing Lesson"
-msgstr "Clase de costura"
-
 msgid "Loose Thread"
 msgstr "Hilo suelto"
+
+msgid "Now You Have It"
+msgstr "Ahora lo tienes tú"
+
+msgid "Say Aah"
+msgstr "Di aaa"
+
+msgid "Wastebasket"
+msgstr "Al bote"
+
+msgid "Some Snowman"
+msgstr "Vaya muñeco de nieve"
+
+msgid "Catch of the Day"
+msgstr "La pesca del día"
+
+msgid "Bullseye"
+msgstr "Justo en el blanco"
+
+msgid "Rolled Out"
+msgstr "Bien amasado"
+
+msgid "One of a Dozen"
+msgstr "Uno de la docena"
+
+msgid "Icing on Top"
+msgstr "Con betún encima"
+
+msgid "Checked Twice"
+msgstr "Lista revisada"
+
+msgid "In the Sack"
+msgstr "Al costal"
+
+msgid "All Lit Up"
+msgstr "Bien encendido"
+
+msgid "Catherine Wheel"
+msgstr "Rueda de fuego"
+
+msgid "Famous at Last"
+msgstr "Por fin eres famoso"
+
+msgid "Wait for It"
+msgstr "Espera tantito"
+
+msgid "Dig Site"
+msgstr "Zona de excavación"
+
+msgid "Bone Solo"
+msgstr "Solo de huesos"
+
+msgid "Chew Toy"
+msgstr "Juguete para morder"
+
+msgid "Stop Hitting Yourself"
+msgstr "Deja de pegarte"
+
+msgid "Hang in There"
+msgstr "Quédate colgado"
+
+msgid "Unclogged"
+msgstr "Destapado"
+
+msgid "Old Faithful"
+msgstr "Géiser puntual"
+
+msgid "Garlic Press"
+msgstr "Prensa de ajos"
+
+msgid "Does Not Fit"
+msgstr "No cabe"
+
+msgid "Hang Out with Us"
+msgstr "Cuélgate con nosotros"
+
+msgid "Mini You"
+msgstr "Tu miniatura"
+
+msgid "Wrong Way Up"
+msgstr "Mal armado"
+
+msgid "NICE"
+msgstr "BUENO"
+
+msgid "NAUGHTY"
+msgstr "MALCRIADO"
+
+msgid "z"
+msgstr "z"

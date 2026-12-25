@@ -41,6 +41,8 @@ enum Element {
 
 ## How a pet comes into the yard before the first round.
 enum Entrance { WALK, DASH, ROLL, HOP, FLY, DROP }
+## What a pet does when it has won. PetRig knows the steps.
+enum Dance { HOP, SNEEZE, SNOW_ANGEL, TWIRL, BELLY_LAUGH, SOMERSAULT, HEAD_TOSS, LOOP, BELLY_UP, BOW, WINDMILL }
 
 @export var name := ""
 @export var species := ""
@@ -101,5 +103,6 @@ var robbed := ""
 ## What happens after this pet wins the tournament.
 @export_multiline var ending := ""
 @export var entrance := Entrance.WALK
+@export var dance := Dance.HOP
 ## The comic last moves on a dizzy rival. Each fight picks one.
 @export var finishers: Array[FinisherData] = []
