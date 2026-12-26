@@ -43,7 +43,7 @@ SieuAmThanh (Iggy), iwanPlays (Iggy)
 saraonsins (Pocket)
 antumdeluge (Matilda)
 SilentStrikeZ (Axel), swordofkings128 (Axel)
-dinoroki (Petunia), JarredGibb (Petunia)
+dinoroki (Petunia), JarredGibb (Petunia), taure (Petunia)
 h_sylvan (Bandit)
 %s
 Music and voices were given to everyone under CC0,

@@ -30,12 +30,12 @@ const MODES: Array[Array] = [
 	["duel", "2 players", "Two people, one screen", Color("8ab8ff")],
 	["online", "Online", "Fight somebody on another phone or PC", Color("7fe0dc")],
 	["friends", "Friends cup", "A knockout cup for up to eight", Color("8fdc9a")],
+	["extras", "Extras", "Training, the daily challenge, scenes and wardrobes", Color("c4b4f4")],
 	["settings", "Settings", "Music, sounds and credits", Color("c8d0e4")],
 ]
 const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
 const SCENES_PICTURE: Texture2D = preload("res://art/modes/scenes.png")
 const TRAINING_PICTURE: Texture2D = preload("res://art/modes/training.png")
-const EXTRAS_PICTURE: Texture2D = preload("res://art/modes/extras.png")
 const WARDROBE_PICTURE: Texture2D = preload("res://art/modes/wardrobe.png")
 const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
 const HOLIDAY_DAILY_PICTURE: Texture2D = preload("res://art/modes/holiday_daily.png")
@@ -294,7 +294,7 @@ func _show_modes() -> void:
 	_is_in_extras = false
 	_clear_tiles()
 	var actions: Array[Callable] = [
-		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, _show_settings,
+		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, _show_extras, _show_settings,
 	]
 	var shown := range(MODES.size())
 	var tile := NARROW_TILE
@@ -335,8 +335,6 @@ func _show_modes() -> void:
 	board.visible = badge.visible
 	board.pressed.connect(leaderboard_wanted.emit)
 	_tiles.add_child(board)
-	_add_tile(EXTRAS_PICTURE, "Extras", "Training, the daily challenge, scenes and wardrobes", Color("c4b4f4"),
-		Rect2(28, 236, 162, 176), shown.size(), _show_extras)
 
 
 func _show_extras() -> void:
