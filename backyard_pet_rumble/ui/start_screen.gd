@@ -30,11 +30,11 @@ const MODES: Array[Array] = [
 	["duel", "2 players", "Two people, one screen", Color("8ab8ff")],
 	["online", "Online", "Fight somebody on another phone or PC", Color("7fe0dc")],
 	["friends", "Friends cup", "A knockout cup for up to eight", Color("8fdc9a")],
-	["training", "Training", "Learn the moves with nothing to lose", Color("e0a8f0")],
 	["settings", "Settings", "Music, sounds and credits", Color("c8d0e4")],
 ]
 const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
 const SCENES_PICTURE: Texture2D = preload("res://art/modes/scenes.png")
+const TRAINING_PICTURE: Texture2D = preload("res://art/modes/training.png")
 const EXTRAS_PICTURE: Texture2D = preload("res://art/modes/extras.png")
 const WARDROBE_PICTURE: Texture2D = preload("res://art/modes/wardrobe.png")
 const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
@@ -294,7 +294,7 @@ func _show_modes() -> void:
 	_is_in_extras = false
 	_clear_tiles()
 	var actions: Array[Callable] = [
-		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, training_chosen.emit, _show_settings,
+		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, _show_settings,
 	]
 	var shown := range(MODES.size())
 	var tile := NARROW_TILE
@@ -335,24 +335,26 @@ func _show_modes() -> void:
 	board.visible = badge.visible
 	board.pressed.connect(leaderboard_wanted.emit)
 	_tiles.add_child(board)
+	_add_tile(EXTRAS_PICTURE, "Extras", "Training, the daily challenge, scenes and wardrobes", Color("c4b4f4"),
+		Rect2(28, 236, 162, 176), shown.size(), _show_extras)
+
+
+func _show_extras() -> void:
+	_is_in_extras = true
+	_clear_tiles()
 	var streak := Daily.streak()
 	var note := "Two pets and one odd rule, new every day"
 	if streak:
 		note = "%s %s" % [DailyScreen.days(streak), tr("Done for today!" if Daily.is_done() else "Win today to keep it going!")]
 	if Season.is_on() and not Daily.is_done():
 		note = "A holiday challenge, new every day until January 6"
-	_add_tile(HOLIDAY_DAILY_PICTURE if Season.is_on() else DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), Rect2(1090, 236, 162, 176), shown.size(), daily_chosen.emit)
-	_add_tile(EXTRAS_PICTURE, "Extras", "Scenes to watch again, and everyone's wardrobe", Color("c4b4f4"),
-		Rect2(28, 236, 162, 176), shown.size() + 1, _show_extras)
-
-
-func _show_extras() -> void:
-	_is_in_extras = true
-	_clear_tiles()
-	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"),
-		Rect2(640.0 - TILE.x - 8.0, 490, TILE.x, TILE.y), 0, scenes_chosen.emit)
-	_add_tile(WARDROBE_PICTURE, "Wardrobe", "See how every pet is dressed, and change it", Color("8ab8ff"),
-		Rect2(648, 490, TILE.x, TILE.y), 1, wardrobe_chosen.emit)
+	var places: Array[Rect2] = []
+	for i in 4:
+		places.append(Rect2(640.0 + (i - 1.5) * (TILE.x + 16.0) - TILE.x / 2.0, 490, TILE.x, TILE.y))
+	_add_tile(TRAINING_PICTURE, "Training", "Learn the moves with nothing to lose", Color("e0a8f0"), places[0], 0, training_chosen.emit)
+	_add_tile(HOLIDAY_DAILY_PICTURE if Season.is_on() else DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), places[1], 1, daily_chosen.emit)
+	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"), places[2], 2, scenes_chosen.emit)
+	_add_tile(WARDROBE_PICTURE, "Wardrobe", "See how every pet is dressed, and change it", Color("8ab8ff"), places[3], 3, wardrobe_chosen.emit)
 	var back := Style.button("Back", Style.PAPER, 28)
 	back.position = Vector2(1070, 554)
 	back.pressed.connect(_show_modes)

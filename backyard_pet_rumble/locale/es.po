@@ -3943,8 +3943,8 @@ msgstr "%s. Gana sin perder ni una para el de oro."
 msgid "Extras"
 msgstr "Extras"
 
-msgid "Scenes to watch again, and everyone's wardrobe"
-msgstr "Escenas para volver a ver y el armario de todos"
+msgid "Training, the daily challenge, scenes and wardrobes"
+msgstr "Práctica, el reto diario, escenas y armarios"
 
 msgid "See how every pet is dressed, and change it"
 msgstr "Mira cómo va vestida cada mascota y cámbialo"

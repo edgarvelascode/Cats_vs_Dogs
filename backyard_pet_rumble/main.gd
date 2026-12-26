@@ -326,7 +326,8 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD, is_settled := 
 	if _invited_to:
 		screen.go_text = "Join your friend!"
 	screen.is_settled = is_settled
-	screen.back_wanted.connect(_pick_level.bind(mode, cup) if mode in [PetSelect.Mode.TOURNAMENT, PetSelect.Mode.SINGLE] else show_start)
+	screen.back_wanted.connect(_pick_level.bind(mode, cup) if mode in [PetSelect.Mode.TOURNAMENT, PetSelect.Mode.SINGLE]
+		else show_start.bind(false, true) if mode == PetSelect.Mode.TRAINING else show_start as Callable)
 	screen.dress_wanted.connect(_dress_up.bind(mode, cup))
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
 		if mode == PetSelect.Mode.TOURNAMENT:
@@ -973,7 +974,7 @@ func _start_rush(rush: Rush) -> void:
 func _show_daily() -> void:
 	var screen := DailyScreen.new()
 	screen.daily = Daily.new(PETS, Daily.today(), VISITORS if Season.is_on() else [] as Array[PetData])
-	screen.back_wanted.connect(show_start)
+	screen.back_wanted.connect(show_start.bind(false, true))
 	screen.fight_wanted.connect(_start_daily.bind(screen.daily))
 	_show(screen)
 	Sound.play_music("menu")
