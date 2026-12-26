@@ -1095,6 +1095,8 @@ func _on_finisher_boom(at: Vector2, strength: float, pet: PetData) -> void:
 
 func _on_round_started(number: int) -> void:
 	fight.pets[0].life = fight.pets[0].pet.life * life_left
+	if fight.is_tag():
+		fight.bench[0].life = fight.bench[0].pet.life * life_left
 	if opening and number == 1:
 		_banner.text = opening
 		_play("bell.wav", 1.0, -6.0)

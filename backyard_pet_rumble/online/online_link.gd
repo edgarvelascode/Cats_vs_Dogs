@@ -84,6 +84,14 @@ var _retry_in := 0.0
 var _silence := 0.0
 var _is_done := false
 var _their_pet := ""
+## Tag team: the partner picked on this device, then the other player's, and the
+## two in the order of the sides. The list stays empty unless both picked one.
+var partner := ""
+var partner_look := Vector2i.ZERO
+var partners: Array = []
+var partner_looks: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+var _their_partner := ""
+var _their_partner_look := Vector2i.ZERO
 var _pings: Array[float] = []
 var _ping_sent := 0.0
 var _wants_again := [false, false]
@@ -214,7 +222,7 @@ func is_rival_ready() -> bool:
 
 
 func _tell_again() -> void:
-	_tell({ "t": "again", "pet": pet, "look": [look.x, look.y] })
+	_tell({ "t": "again", "pet": pet, "look": [look.x, look.y], "mate": partner, "mate_look": [partner_look.x, partner_look.y] })
 
 
 func hang_up() -> void:
@@ -356,7 +364,7 @@ func _read(text: String) -> void:
 			_forget_room()
 			side = 0 if said.get("side") == 0 else 1
 			_key = str(said.get("key", ""))
-			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "frames": [Wardrobe.frames().x, Wardrobe.frames().y], "yard": Sound.surprises, "name": Rivals.my_name(), "id": Rivals.my_id() })
+			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "mate": partner, "mate_look": [partner_look.x, partner_look.y], "frames": [Wardrobe.frames().x, Wardrobe.frames().y], "yard": Sound.surprises, "name": Rivals.my_name(), "id": Rivals.my_id() })
 		"away":
 			trouble = "Your rival's connection broke. Waiting..."
 			if not _is_playing:
@@ -410,6 +418,9 @@ func _read(text: String) -> void:
 ## Takes down who the other player has picked.
 func _meet(said: Dictionary) -> void:
 	_their_pet = str(said.get("pet", _their_pet))
+	_their_partner = str(said.get("mate", ""))
+	var theirs: Variant = said.get("mate_look")
+	_their_partner_look = Wardrobe.checked(Vector2i(int(theirs[0]), int(theirs[1]))) if theirs is Array and theirs.size() == 2 else Vector2i.ZERO
 	var worn: Variant = said.get("look")
 	if worn is Array and worn.size() == 2:
 		_their_look = Wardrobe.checked(Vector2i(int(worn[0]), int(worn[1])))
@@ -500,11 +511,15 @@ func _start(seed_value: int, delay: int) -> void:
 	_wants_again = [false, false]
 	var names: Array[String] = [pet, _their_pet]
 	looks = [look, _their_look]
+	partners = [partner, _their_partner] if partner and _their_partner else []
+	partner_looks = [partner_look, _their_partner_look]
 	frames = [Wardrobe.frames(), _their_frames]
 	surprises = Sound.surprises and _they_like_surprises
 	if side == 1:
 		names.reverse()
 		looks.reverse()
+		partners.reverse()
+		partner_looks.reverse()
 		frames.reverse()
 	match_ready.emit(names, seed_value, delay)
 

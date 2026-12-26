@@ -57,6 +57,7 @@ var _cup: CupLink
 var _watcher: ShowWatcher
 var _sender: ShowSender
 var _tag: TagLine
+const MATES_FILE := "user://partners.cfg"
 ## Shows on top of a fight, while the player changes pets for a rematch.
 var _picker: PetSelect
 ## The room from a friend's link, until the player is in it.
@@ -333,14 +334,18 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD, is_settled := 
 		else show_start.bind(false, true) if mode == PetSelect.Mode.TRAINING else show_start as Callable)
 	screen.dress_wanted.connect(_dress_up.bind(mode, cup))
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
+		var mates := screen.partners() if PetSelect.is_tag else [] as Array[PetData]
+		var mate: PetData = mates[0] if mates else null
 		if mode == PetSelect.Mode.TOURNAMENT:
+			_remember_mate("%d/%s" % [cup, left.name], mate)
 			_climb(left, cup, level)
 		elif mode == PetSelect.Mode.ONLINE:
 			_go_online(left)
 		elif mode == PetSelect.Mode.RUSH:
+			_remember_mate("rush", mate)
 			_start_rush(Rush.new(left, PETS, _playable().filter(func(pet: PetData) -> bool: return pet in HIDDEN)))
 		else:
-			_pick_place(mode, left, right, level))
+			_pick_place(mode, left, right, level, mates))
 	_show(screen)
 	Sound.play_music("menu")
 
@@ -389,7 +394,37 @@ func _reward(screen: FightScreen, side := 0, then := Callable()) -> void:
 		screen.prizes = Wardrobe.open_names(id).filter(func(what: String) -> bool: return what not in before))
 
 
-func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int) -> void:
+## Who was picked as a partner for a tournament or a rush that may go on later.
+func _remember_mate(key: String, mate: PetData) -> void:
+	var saved := ConfigFile.new()
+	saved.load(MATES_FILE)
+	saved.set_value("partners", key, mate.name if mate else "")
+	saved.save(MATES_FILE)
+
+
+func _mate_of(key: String) -> PetData:
+	var saved := ConfigFile.new()
+	saved.load(MATES_FILE)
+	var found := _named([saved.get_value("partners", key, "")])
+	return found[0] if found else null
+
+
+## A partner for a pet that the computer plays. The same `number` finds the same
+## one again, for a rematch.
+func _computer_mate(rival: PetData, number: int) -> PetData:
+	var others := PETS.filter(func(pet: PetData) -> bool: return pet != rival)
+	return others[absi(hash(rival.name) + number * 7) % others.size()]
+
+
+## Makes a fight a tag team fight. With `is_duel` a second person plays the
+## pets on the right, or else the computer does.
+func _team_up(screen: FightScreen, left_mate: PetData, right_mate: PetData, is_duel := false) -> void:
+	screen.partners = [_dressed(left_mate, screen.right), _dressed(right_mate, screen.left)]
+	screen.partner_looks = [Wardrobe.look_of(left_mate.name), Wardrobe.look_of(right_mate.name) if is_duel else Vector2i.ZERO]
+	screen.computer_run = [false, not is_duel, false, not is_duel]
+
+
+func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int, mates: Array[PetData] = []) -> void:
 	var screen := PlaceSelect.new()
 	screen.rival = right
 	screen.back_wanted.connect(_pick_pets.bind(mode, Ladder.Cup.BACKYARD, true))
@@ -397,10 +432,13 @@ func _pick_place(mode: PetSelect.Mode, left: PetData, right: PetData, level: int
 		var rival := right if right else _surprise(left)
 		if place == Location.RIVALS_HOME:
 			place = Location.home(rival)
+		var both: Array[PetData] = []
+		if mates:
+			both = [mates[0], mates[1] if mates[1] else _surprise(rival)]
 		if mode == PetSelect.Mode.TRAINING:
-			_practise(left, rival, place)
+			_practise(left, rival, place, both)
 		else:
-			_start(left, rival, -1 if mode == PetSelect.Mode.DUEL else level, place))
+			_start(left, rival, -1 if mode == PetSelect.Mode.DUEL else level, place, false, both))
 	_show(screen)
 
 
@@ -453,6 +491,7 @@ func _go_online(pet: PetData) -> void:
 	_link = OnlineLink.new()
 	_link.pet = pet.name
 	_link.look = Wardrobe.look_of(pet.name)
+	_set_online_mate(PetSelect.chosen[2])
 	add_child(_link)
 	_link.match_ready.connect(_start_online)
 	_link.lost.connect(func(_reason: String) -> void:
@@ -474,6 +513,14 @@ func _go_online(pet: PetData) -> void:
 	_show(screen)
 
 
+## Tag team online takes a partner from both players.
+func _set_online_mate(index: int) -> void:
+	var everyone := PETS + HIDDEN + VISITORS + UNDEAD
+	var mate: PetData = everyone[index] if PetSelect.is_tag and index >= 0 and index < everyone.size() else null
+	_link.partner = mate.name if mate else ""
+	_link.partner_look = Wardrobe.look_of(mate.name) if mate else Vector2i.ZERO
+
+
 ## A fight against the computer until a rival turns up. _start_online() then
 ## takes over from it.
 func _warm_up(pet: PetData) -> void:
@@ -486,6 +533,10 @@ func _warm_up(pet: PetData) -> void:
 	screen.has_introductions = false
 	screen.computer_level = PetSelect.chosen_level
 	screen.note = "Still looking for a rival..."
+	if _link and _link.partner:
+		var mate := _named([_link.partner])
+		if mate:
+			_team_up(screen, mate[0], _surprise(rival))
 	screen.menu_wanted.connect(show_start)
 	screen.rematch_wanted.connect(_warm_up.bind(pet))
 	_reward(screen)
@@ -508,9 +559,15 @@ func _start_online(names: Array[String], seed_value: int, delay: int) -> void:
 	screen.lockstep_seed = seed_value
 	screen.looks = _link.looks
 	screen.frames = _link.frames.duplicate()
+	var mates := _named(_link.partners)
+	if mates.size() == 2:
+		screen.partners = [_dressed(mates[0], pair[1], seed_value % 2), _dressed(mates[1], pair[0], seed_value % 2)]
+		screen.partner_looks = _link.partner_looks
 	if _screen is FightScreen and (_screen as FightScreen).lockstep == null:
 		Sound.play(preload("res://sounds/bell.wav"), 1.2)
 		screen.note = tr("Rival found: %s!") % _link.their_name
+	if _link.partner and mates.size() != 2:
+		screen.note = "Tag team starts when you both turn it on."
 	screen.players = [Rivals.my_name(), _link.their_name]
 	if _link.side == 1:
 		screen.players.reverse()
@@ -545,6 +602,8 @@ func _change_pet(screen: FightScreen) -> void:
 	var picker := _pick_on_top(screen, _link.pet, "Rematch!", func(pet: PetData) -> void:
 		_link.pet = pet.name
 		_link.look = Wardrobe.look_of(pet.name)
+		if not _link.is_cup:
+			_set_online_mate(PetSelect.chosen[2])
 		screen.show_result(true)
 		screen.ask_for_rematch())
 	picker.back_wanted.connect(screen.show_result.bind(true))
@@ -1031,6 +1090,9 @@ func _start_ladder_fight(ladder: Ladder, is_rematch := false) -> void:
 	screen.computer_level = ladder.level()
 	screen.ladder_fight = ladder.step + 1
 	screen.is_ladder_final = ladder.is_final()
+	var mate := _mate_of("%d/%s" % [ladder.cup, ladder.pet.name])
+	if mate:
+		_team_up(screen, mate, _computer_mate(ladder.rival(), ladder.step))
 	screen.match_won.connect(func(winner: int) -> void:
 		if winner != 0:
 			ladder.record(false))
@@ -1065,7 +1127,7 @@ func _surprise(pet: PetData) -> PetData:
 
 
 ## `level` is -1 when a second person plays the pet on the right.
-func _start(left: PetData, right: PetData, level: int, place: int, is_rematch := false) -> void:
+func _start(left: PetData, right: PetData, level: int, place: int, is_rematch := false, mates: Array[PetData] = []) -> void:
 	var screen := FightScreen.new()
 	screen.left = _dressed(left, right)
 	screen.right = _dressed(right, left)
@@ -1078,8 +1140,10 @@ func _start(left: PetData, right: PetData, level: int, place: int, is_rematch :=
 	else:
 		screen.frames = [Wardrobe.frames(), Wardrobe.frames()]
 		screen.match_won.connect(func(_winner: int) -> void: Season.played())
+	if mates:
+		_team_up(screen, mates[0], mates[1], level < 0)
 	screen.menu_wanted.connect(show_start)
-	screen.rematch_wanted.connect(_start.bind(left, right, level, place, true))
+	screen.rematch_wanted.connect(_start.bind(left, right, level, place, true, mates))
 	_show(screen)
 
 
@@ -1102,6 +1166,9 @@ func _start_rush(rush: Rush) -> void:
 	screen.computer_level = rush.level()
 	screen.rounds_to_win = 1
 	screen.life_left = rush.life
+	var mate := _mate_of("rush")
+	if mate:
+		_team_up(screen, mate, _computer_mate(rival, rush.step))
 	screen.music = "boss"
 	screen.opening = tr("%d of %d: %s") % [rush.step + 1, Rush.FIGHTS, rival.name]
 	screen.next_button = "Finish" if rush.is_final() else "Next one!"
@@ -1109,7 +1176,7 @@ func _start_rush(rush: Rush) -> void:
 		tr("%s beat them all!") % rush.pet.name if rush.is_final() else tr("%s is out! %d to go") % [rival.name, Rush.FIGHTS - rush.step - 1],
 		tr("%s ends the rush. You beat %d.") % [rival.name, rush.step],
 	]
-	_reward(screen, 0, func() -> void: rush.win(screen.fight.pets[0].life / screen.left.life))
+	_reward(screen, 0, func() -> void: rush.win(screen.fight.side_share(0)))
 	screen.match_won.connect(func(winner: int) -> void:
 		if winner != 0:
 			rush.lose())
@@ -1140,6 +1207,11 @@ func _start_daily(daily: Daily) -> void:
 	screen.place = daily.place
 	screen.twist = daily.twist
 	screen.computer_level = daily.level
+	if PetSelect.is_tag:
+		var mate := _computer_mate(daily.pet, daily.rival.name.length())
+		if mate == daily.rival:
+			mate = _computer_mate(daily.pet, daily.rival.name.length() + 1)
+		_team_up(screen, mate, _computer_mate(daily.rival, daily.pet.name.length()))
 	screen.has_introductions = false
 	screen.opening = daily.title if daily.note else Twist.TITLES[daily.twist]
 	screen.next_button = "Go on"
@@ -1151,7 +1223,7 @@ func _start_daily(daily: Daily) -> void:
 	_show(screen)
 
 
-func _practise(pet: PetData, rival: PetData, place: int) -> void:
+func _practise(pet: PetData, rival: PetData, place: int, mates: Array[PetData] = []) -> void:
 	var screen := FightScreen.new()
 	screen.left = pet
 	screen.right = rival
@@ -1159,6 +1231,8 @@ func _practise(pet: PetData, rival: PetData, place: int) -> void:
 	screen.computer_level = 0.0
 	screen.is_practice = true
 	screen.place = place
+	if mates:
+		_team_up(screen, mates[0], mates[1])
 	screen.menu_wanted.connect(show_start)
 	_show(screen)
 

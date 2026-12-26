@@ -18,6 +18,11 @@ const TITLES: Array[Array] = [
 	["Pick your pet"], ["Pick your pet", "Pick your rival"], ["Player 1, pick your pet", "Player 2, pick your pet"],
 	["Pick who trains", "Pick your rival"], ["Pick your pet"], ["Boss Rush"],
 ]
+## With tag team on, each side also has a partner: places 2 and 3.
+const PARTNER_TITLES: Array[Array] = [
+	["Pick your partner"], ["Pick your partner", "Pick your rival's partner"], ["Player 1, pick your partner", "Player 2, pick your partner"],
+	["Pick your partner", "Pick your rival's partner"], ["Pick your partner"], ["Pick your partner"],
+]
 const SURPRISE := -1
 const CARD := Vector2(112, 112)
 ## For when there are visitors, too.
@@ -25,8 +30,11 @@ const SMALL_CARD := Vector2(98, 98)
 ## The cards scroll when they need more height than this.
 const MOST_HEIGHT := 446.0
 
-## Remembered between visits. The first is player 1's pet.
-static var chosen := [0, SURPRISE]
+## Remembered between visits. The first is player 1's pet, the second the
+## rival's, and then their partners.
+static var chosen := [0, SURPRISE, SURPRISE, SURPRISE]
+## Tag team: two pets on each side.
+static var is_tag := false
 static var chosen_level := 1
 
 var mode := Mode.SINGLE
@@ -43,9 +51,9 @@ var is_settled := false
 ## What scrolls: the cards, and whatever goes below them.
 var rows: VBoxContainer
 
-## Which of the two the next tap on a pet will change, and who is selected.
+## Which place the next tap on a pet will change, and who is selected.
 var _side := 0
-var _is_selected := [false, false]
+var _is_selected := [false, false, false, false]
 var _title: Label
 var _scroll: ScrollContainer
 var _slots: Array[Button] = []
@@ -54,6 +62,7 @@ var _grid: GridContainer
 var _crypt: CryptRow
 var _about: Label
 var _go: Button
+var _tag_button: Button
 ## Tells how far along a tournament is.
 var _progress: Label
 ## Everyone on the cards: `pets`, then `hidden`.
@@ -82,9 +91,10 @@ func _ready() -> void:
 	picker.alignment = BoxContainer.ALIGNMENT_CENTER
 	picker.add_theme_constant_override("separation", 16)
 	column.add_child(picker)
-	picker.add_child(_make_slot(0))
+	_slots.resize(4)
+	picker.add_child(_make_side(0))
 	picker.add_child(_make_scroll())
-	picker.add_child(_make_cup_card() if mode in [Mode.TOURNAMENT, Mode.RUSH] else _make_stranger() if mode == Mode.ONLINE else _make_slot(1))
+	picker.add_child(_make_cup_card() if mode in [Mode.TOURNAMENT, Mode.RUSH] else _make_stranger() if mode == Mode.ONLINE else _make_side(1))
 
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
@@ -93,14 +103,16 @@ func _ready() -> void:
 	strip.add_child(_about)
 	column.add_child(strip)
 	column.add_child(_make_buttons())
-	for side in 2:
-		if chosen[side] != SURPRISE and not Ladder.has_joined(_fighters[chosen[side]].name):
+	for side in 4:
+		if chosen[side] != SURPRISE and (chosen[side] >= _fighters.size() or not Ladder.has_joined(_fighters[chosen[side]].name)):
 			chosen[side] = SURPRISE # All wins were thrown away.
 	if chosen[0] == SURPRISE:
 		chosen[0] = 0
+	_need_partner()
 	if is_settled:
-		_is_selected = [true, true]
-		_side = 0 if mode in ALONE else 1
+		for place in _order():
+			_is_selected[place] = true
+		_side = _order()[-1]
 	refresh()
 	_go.grab_focus()
 
@@ -124,8 +136,10 @@ func go_back() -> void:
 
 ## Takes the last selection back. Returns false when there is none.
 func _undo() -> bool:
-	for side: int in [1, 0]:
-		if _is_selected[side] and not (side == 1 and mode in ALONE):
+	var order := _order()
+	order.reverse()
+	for side: int in order:
+		if _is_selected[side]:
 			_side = side
 			_is_selected[side] = false
 			return true
@@ -135,6 +149,41 @@ func _undo() -> bool:
 ## There is nobody left to pick a pet for.
 func leave(_reason: String) -> void:
 	queue_free()
+
+
+## The places to fill, in the order in which they are picked.
+func _order() -> Array[int]:
+	if is_tag:
+		return [0, 2] if mode in ALONE else [0, 2, 1, 3]
+	return [0] if mode in ALONE else [0, 1]
+
+
+## Your own partner is never a surprise.
+func _need_partner() -> void:
+	if is_tag and chosen[2] == SURPRISE:
+		chosen[2] = (chosen[0] + 1 + randi() % (pets.size() - 1)) % pets.size()
+
+
+## The partners of the left and the right pet, with null for a surprise.
+func partners() -> Array[PetData]:
+	return [_pet_on(2), null if mode in ALONE else _pet_on(3)]
+
+
+func _toggle_tag() -> void:
+	is_tag = not is_tag
+	_need_partner()
+	_is_selected = [false, false, false, false]
+	_side = 0
+	refresh()
+
+
+## One side of the screen: its pet, and the partner below in tag team.
+func _make_side(side: int) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	for place: int in [side, side + 2]:
+		column.add_child(_make_slot(place))
+	return column
 
 
 func _make_slot(side: int) -> Button:
@@ -148,7 +197,7 @@ func _make_slot(side: int) -> Button:
 	stamp.pivot_offset = Vector2(107, 25)
 	stamp.rotation = -0.12
 	slot.add_child(stamp)
-	_slots.append(slot)
+	_slots[side] = slot
 	return slot
 
 
@@ -297,6 +346,9 @@ func _make_buttons() -> HBoxContainer:
 		if _pet_on(_side):
 			dress_wanted.emit(_pet_on(_side)))
 	row.add_child(dress)
+	_tag_button = Style.button("", Style.PAPER, 26)
+	_tag_button.pressed.connect(_toggle_tag)
+	row.add_child(_tag_button)
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 24
 	row.add_child(gap)
@@ -317,13 +369,15 @@ func _press_go() -> void:
 		Crypt.find(_pet_on(_side).name)
 		Sound.cry(_pet_on(_side), false, 0.7)
 	Sound.play(preload("res://sounds/smack.wav"), 1.2, -4.0)
-	if not _is_done():
-		_side = 1 - _side
+	for place in _order():
+		if not _is_selected[place]:
+			_side = place
+			break
 	refresh()
 
 
 func _is_done() -> bool:
-	return _is_selected[0] and (_is_selected[1] or mode in ALONE)
+	return _order().all(func(place: int) -> bool: return _is_selected[place])
 
 
 func _words_to_go() -> String:
@@ -347,8 +401,8 @@ func _fill(card: Button, pet: PetData, title: String) -> void:
 
 func _choose_side(side: int) -> void:
 	# Tapping the rival's side again goes back to a surprise.
-	if side == 1 and _side == 1 and not _is_selected[1]:
-		chosen[1] = SURPRISE
+	if side % 2 == 1 and _side == side and not _is_selected[side]:
+		chosen[side] = SURPRISE
 	_side = side
 	_is_selected[side] = false
 	refresh()
@@ -356,7 +410,7 @@ func _choose_side(side: int) -> void:
 
 func _choose_surprise() -> void:
 	_is_selected[_side] = false
-	chosen[_side] = SURPRISE if _side == 1 else randi() % pets.size()
+	chosen[_side] = SURPRISE if _side % 2 == 1 else randi() % pets.size()
 	refresh()
 
 
@@ -373,18 +427,27 @@ func refresh() -> void:
 	for page in _mirror.get_children():
 		page.queue_free()
 	var is_done := _is_done()
-	_title.text = Ladder.NAMES[cup] if mode == Mode.TOURNAMENT else "Ready to rumble?" if is_done else TITLES[mode][mini(_side, TITLES[mode].size() - 1)]
+	var titles: Array = PARTNER_TITLES[mode] if _side >= 2 else TITLES[mode]
+	_title.text = "Ready to rumble?" if is_done else Ladder.NAMES[cup] if mode == Mode.TOURNAMENT and _side < 2 else titles[mini(_side % 2, titles.size() - 1)]
 	_go.text = _words_to_go() if is_done else "Select"
+	_tag_button.text = "Tag team: on" if is_tag else "Tag team: off"
+	Style.mark(_tag_button, false, Style.SUN if is_tag else Style.PAPER)
 	_scroll.modulate = Color(0.72, 0.7, 0.78) if is_done else Color.WHITE
 	for side in _slots.size():
+		var slot := _slots[side]
+		if slot == null:
+			continue
+		slot.visible = side < 2 or is_tag
+		slot.custom_minimum_size.y = 172 if is_tag else 354
+		(slot.get_node("Question") as Label).add_theme_font_size_override("font_size", 80 if is_tag else 170)
 		var pet := _pet_on(side)
-		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival"][side]
-		_fill(_slots[side], pet, "%s: %s" % [tr(who), pet.name if pet else tr("surprise!")])
-		if pet and (side == 0 or mode == Mode.DUEL):
+		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival", "Partner", "Partner"][side]
+		_fill(slot, pet, "%s: %s" % [tr(who), pet.name if pet else tr("surprise!")])
+		if pet and (side % 2 == 0 or mode == Mode.DUEL):
 			# What this pet wears shows here.
-			(_slots[side].get_node("Picture") as TextureRect).texture = Wardrobe.picture(_mirror, pet, Wardrobe.look_of(pet.name), pet.portrait, 0.6)
-		(_slots[side].get_node("Stamp") as Label).visible = _is_selected[side]
-		Style.mark(_slots[side], side == _side and not is_done, pet.color.lightened(0.45) if pet else Style.PAPER)
+			(slot.get_node("Picture") as TextureRect).texture = Wardrobe.picture(_mirror, pet, Wardrobe.look_of(pet.name), pet.portrait, 0.6)
+		(slot.get_node("Stamp") as Label).visible = _is_selected[side]
+		Style.mark(slot, side == _side and not is_done, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
 		Style.mark(_cards[i], i == chosen[_side], _fighters[i].color.lightened(0.45))
 	if mode == Mode.TOURNAMENT:
