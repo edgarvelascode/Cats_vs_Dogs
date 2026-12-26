@@ -3,11 +3,14 @@ extends Node
 ## .github/workflows/iphone.yml runs it in an iPhone simulator. At home:
 ##     godot --resolution 1560x720 res://tests/phone_tour.tscn -- cutout=110 shots=/tmp/tour
 
-const HOLD := 7.0
+const HOLD := 20.0
+## On an iPhone, print() goes to the system's log. So the lines are in this file too.
+const NOTES := "user://tour.txt"
 
 
 func _ready() -> void:
 	var folder := ""
+	FileAccess.open(NOTES, FileAccess.WRITE).close()
 	for word in OS.get_cmdline_user_args():
 		if word.begins_with("cutout="):
 			SafeArea.pretend = word.trim_prefix("cutout=").to_float()
@@ -37,12 +40,20 @@ func _ready() -> void:
 		steps[what].call()
 		await get_tree().create_timer(3.5, true).timeout
 		# Whoever takes the picture waits for this line.
-		print("SHOT %s, screen %s, free %s, side %.1f, %d fps" % [what, DisplayServer.window_get_size(),
+		_tell("SHOT %s, screen %s, free %s, side %.1f, %d fps" % [what, DisplayServer.window_get_size(),
 			DisplayServer.get_display_safe_area(), SafeArea.side(main._screen), Engine.get_frames_per_second()])
 		if folder:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg(folder.path_join(what + ".jpg"), 0.9)
 		else:
 			await get_tree().create_timer(HOLD, true).timeout
-	print("TOUR DONE")
+	_tell("TOUR DONE")
 	get_tree().quit()
+
+
+func _tell(line: String) -> void:
+	print(line)
+	var file := FileAccess.open(NOTES, FileAccess.READ_WRITE)
+	file.seek_end()
+	file.store_line(line)
+	file.close()

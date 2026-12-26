@@ -103,17 +103,20 @@ jobs:
           xcrun simctl boot $phone
           xcrun simctl bootstatus $phone -b > /dev/null
           xcrun simctl install $phone "$APP"
-          xcrun simctl launch --console-pty $phone com.backyardpetrumble.game > $out/tour.log 2>&1 &
+          xcrun simctl launch --console-pty $phone com.backyardpetrumble.game > $out/console.log 2>&1 &
+          home=$(xcrun simctl get_app_container $phone com.backyardpetrumble.game data)
+          touch $out/tour.log
           for i in $(seq 1 480); do
+            find "$home" -name tour.txt -exec cp {} $out/tour.log \;
             grep -oE 'SHOT [a-z]+' $out/tour.log | cut -d' ' -f2 | while read -r shot; do
               [ -e $out/$shot.png ] || xcrun simctl io $phone screenshot $out/$shot.png
             done
             grep -q 'TOUR DONE' $out/tour.log && break
             # Stops when the app has closed.
-            kill -0 $! 2> /dev/null || break
+            kill -0 $! 2> /dev/null || { sleep 2; find "$home" -name tour.txt -exec cp {} $out/tour.log \;; break; }
             sleep 1
           done
-          cat $out/tour.log
+          cat $out/console.log $out/tour.log
           xcrun simctl io $phone screenshot $out/last.png || true
           # Small copies in the log, for whoever can read only that.
           for picture in $out/*.png; do
