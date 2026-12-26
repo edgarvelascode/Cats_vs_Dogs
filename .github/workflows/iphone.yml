@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   group: iphone-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 env:
   GODOT: 4.8-stable
   TEMPLATES: 4.8.stable
@@ -56,11 +56,25 @@ jobs:
             # This one shows a tour of the screens instead of the game.
             sed -i '' 's|exclude_filter="tests/\*,|exclude_filter="|' export_presets.cfg
             sed -i '' 's|^run/main_scene=.*|run/main_scene="res://tests/phone_tour.tscn"|' project.godot
+            printf '\n[accessibility]\n\ngeneral/accessibility_support=2\n' >> project.godot
           fi
           Godot --headless --import
           mkdir -p build/ios
           Godot --headless --export-release iOS build/ios/BackyardPetRumble.ipa
           ls build/ios
+          if [ ${{ matrix.kind }} = simulator ]; then
+            # Godot's library for the simulator is for Intel only, and the screen
+            # reader library beside it for Apple chips only. The tour does without
+            # a screen reader, so empty functions take the place of that library.
+            cd build/ios
+            nm -u BackyardPetRumble.xcframework/*simulator/libgodot.a 2> /dev/null | grep -oE '_accesskit_[a-z0-9_]+' | sort -u |
+              sed 's/^_\(.*\)/void *\1(void) { return 0; }/' > no_reader.c
+            wc -l no_reader.c
+            xcrun -sdk iphonesimulator clang -target x86_64-apple-ios14.0-simulator -c no_reader.c -o no_reader.o
+            rm AccessKit.xcframework/ios-arm64-simulator/libaccesskit.a
+            xcrun ar rcs AccessKit.xcframework/ios-arm64-simulator/libaccesskit.a no_reader.o
+            sed -i '' 's|<string>arm64</string>|<string>x86_64</string>|' AccessKit.xcframework/Info.plist
+          fi
       - name: Build the app
         if: matrix.kind != 'safari'
         run: |
@@ -68,7 +82,7 @@ jobs:
           sdk=${{ matrix.kind == 'phone' && 'iphoneos' || 'iphonesimulator' }}
           cd build/ios
           xcodebuild -project BackyardPetRumble.xcodeproj -scheme BackyardPetRumble -configuration Release \
-            -sdk $sdk -derivedDataPath derived ${{ matrix.kind == 'simulator' && 'ARCHS=arm64' || '' }} \
+            -sdk $sdk -derivedDataPath derived ${{ matrix.kind == 'simulator' && 'ARCHS=x86_64' || '' }} \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > xcode.log || { grep -E 'error|warning: ' xcode.log | head -40; tail -30 xcode.log; exit 1; }
           mkdir -p out
           app=$(ls -d derived/Build/Products/Release-$sdk/*.app)
@@ -82,20 +96,25 @@ jobs:
         if: matrix.kind == 'simulator'
         run: |
           out=$PWD/build/ios/out
-          xcrun simctl list devices available | grep iPhone
-          phone=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+          xcrun simctl list devices available | grep -E '^--|iPhone'
+          # iOS 18 still runs apps for Intel in its simulator.
+          phone=$(xcrun simctl list devices available | awk '/^-- /{ios=$3} ios ~ /^18/ && /iPhone [0-9]+ Pro \(/' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $phone
           xcrun simctl bootstatus $phone -b > /dev/null
           xcrun simctl install $phone "$APP"
-          xcrun simctl launch --console-pty $phone com.backyardpetrumble.game > $out/tour.log 2>&1 &
-          for i in $(seq 1 240); do
+          xcrun simctl launch --console-pty $phone com.backyardpetrumble.game > $out/console.log 2>&1 &
+          home=$(xcrun simctl get_app_container $phone com.backyardpetrumble.game data)
+          touch $out/tour.log
+          for i in $(seq 1 900); do
+            find "$home" -name tour.txt -exec cp {} $out/tour.log \;
             grep -oE 'SHOT [a-z]+' $out/tour.log | cut -d' ' -f2 | while read -r shot; do
               [ -e $out/$shot.png ] || xcrun simctl io $phone screenshot $out/$shot.png
             done
             grep -q 'TOUR DONE' $out/tour.log && break
             sleep 1
           done
-          cat $out/tour.log
+          cat $out/console.log $out/tour.log
           xcrun simctl io $phone screenshot $out/last.png || true
           # Small copies in the log, for whoever can read only that.
           for picture in $out/*.png; do
@@ -121,9 +140,19 @@ jobs:
           phone=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $phone
           xcrun simctl bootstatus $phone -b > /dev/null
-          xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345'
-          for i in 1 2 3 4 5; do
+          # Safari takes minutes to start the first time, longer than openurl waits.
+          # So the server's log says whether the page got the whole game.
+          xcrun simctl launch $phone com.apple.mobilesafari || true
+          for i in 1 2 3 4 5 6; do
+            sleep 30
+            xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345' || true
+            grep -q 'GET /play/.*/pack1.bin 200' $out/server.log && break
+          done
+          for i in 1 2 3 4 5 6; do
             sleep 20
+            # Prints Safari's process number: another number means that it closed in between.
+            xcrun simctl launch $phone com.apple.mobilesafari || true
+            sleep 10
             xcrun simctl io $phone screenshot $out/safari$i.png
           done
           for picture in $out/*.png; do
@@ -131,6 +160,22 @@ jobs:
             echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
           done
           tail -20 $out/server.log
+          grep -q 'GET /play/.*/pack1.bin 200' $out/server.log
+      - name: Show what crashed
+        if: always() && matrix.kind != 'phone'
+        run: |
+          sleep 15
+          python3 - <<'END'
+          import glob, json, os
+          for path in glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/*.ips")):
+              report = json.loads(open(path).read().split("\n", 1)[1])
+              print("CRASH", report.get("procName"), report.get("captureTime"), report.get("exception"), report.get("termination"), report.get("asi"))
+              images = report.get("usedImages", [])
+              for thread in report.get("threads", []):
+                  if thread.get("triggered"):
+                      for frame in thread["frames"][:25]:
+                          print("   ", images[frame["imageIndex"]].get("name"), frame.get("symbol"), frame.get("imageOffset"))
+          END
       - uses: actions/upload-artifact@v4
         if: always()
         with:
