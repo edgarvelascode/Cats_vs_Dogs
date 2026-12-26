@@ -2,7 +2,7 @@
 
 A one-on-one pet fighting game for PC and phones, grown out of Cats vs Dogs.
 The start screen has a tile for each way to play: a tournament, a single fight, a
-fight between two people, an online fight, a cup for 4 or 8, and training. Then you pick from 12
+fight between two people, an online fight and a cup for 4 or 8, and training is under Extras. Then you pick from 12
 pets, and a map unless it is a tournament, which goes to each rival's home.
 
 There are two tournaments. The Backyard Cup has six fights. The first three
@@ -26,6 +26,8 @@ Whoever wins a Backyard Cup may try the Boss Rush: five tough rivals, one round 
 one life bar. The daily challenge is two pets and one odd rule, the same for everybody on
 that date. Wins open colors and things to wear, and the collar from a tournament can be worn by
 the pet that won it. They change nothing but looks.
+
+Extras on the start screen holds Training, the daily challenge, the Scenes page and everyone's wardrobe side by side (`ui/closet_screen.gd`).
 
 Every tournament, the Boss Rush and the friends cup on one device are saved after each fight. Coming
 back to one asks whether to go on (`ui/continue_screen.gd`).

@@ -125,7 +125,7 @@ func _notification(what: int) -> void:
 				(_screen as FightScreen).pause()
 
 
-func show_start(opens_cups := false) -> void:
+func show_start(opens_cups := false, opens_extras := false) -> void:
 	_invited_to = ""
 	_hang_up()
 	_look_away()
@@ -136,6 +136,7 @@ func show_start(opens_cups := false) -> void:
 	var screen := StartScreen.new()
 	screen.pets = _playable()
 	screen.opens_cups = opens_cups
+	screen.opens_extras = opens_extras
 	screen.tournament_chosen.connect(_enter_cup)
 	screen.cup_story_chosen.connect(func(cup: Ladder.Cup) -> void: _show_cup_story(cup, show_start.bind(true)))
 	screen.single_chosen.connect(_pick_level.bind(PetSelect.Mode.SINGLE))
@@ -146,6 +147,7 @@ func show_start(opens_cups := false) -> void:
 	screen.rush_chosen.connect(_enter_rush)
 	screen.daily_chosen.connect(_show_daily)
 	screen.scenes_chosen.connect(_show_scenes)
+	screen.wardrobe_chosen.connect(_show_closet)
 	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
 	screen.backup_wanted.connect(_show_backup)
 	screen.leaderboard_wanted.connect(_show_leaderboard.bind(show_start))
@@ -158,7 +160,7 @@ func _show_scenes() -> void:
 	var screen := ScenesScreen.new()
 	# Nobody hears of the ones that are still a secret.
 	screen.pets.assign((PETS + HIDDEN + (VISITORS if Season.has_visitors() else []) + UNDEAD).filter(func(pet: PetData) -> bool: return not Ladder.is_secret(pet.name)))
-	screen.back_wanted.connect(show_start)
+	screen.back_wanted.connect(show_start.bind(false, true))
 	screen.cup_chosen.connect(func(cup: Ladder.Cup) -> void: _show_cup_story(cup, _show_scenes))
 	screen.part_chosen.connect(_replay)
 	_show(screen)
@@ -324,7 +326,8 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD, is_settled := 
 	if _invited_to:
 		screen.go_text = "Join your friend!"
 	screen.is_settled = is_settled
-	screen.back_wanted.connect(_pick_level.bind(mode, cup) if mode in [PetSelect.Mode.TOURNAMENT, PetSelect.Mode.SINGLE] else show_start)
+	screen.back_wanted.connect(_pick_level.bind(mode, cup) if mode in [PetSelect.Mode.TOURNAMENT, PetSelect.Mode.SINGLE]
+		else show_start.bind(false, true) if mode == PetSelect.Mode.TRAINING else show_start as Callable)
 	screen.dress_wanted.connect(_dress_up.bind(mode, cup))
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
 		if mode == PetSelect.Mode.TOURNAMENT:
@@ -344,6 +347,20 @@ func _dress_up(pet: PetData, mode: PetSelect.Mode, cup: Ladder.Cup) -> void:
 	screen.pet = pet
 	screen.back_wanted.connect(_pick_pets.bind(mode, cup))
 	_show(screen)
+
+
+## Everyone's wardrobe in one place, from the Extras page.
+func _show_closet() -> void:
+	var screen := ClosetScreen.new()
+	screen.pets = _playable()
+	screen.back_wanted.connect(show_start.bind(false, true))
+	screen.pet_chosen.connect(func(pet: PetData) -> void:
+		var wardrobe := DressScreen.new()
+		wardrobe.pet = pet
+		wardrobe.back_wanted.connect(_show_closet)
+		_show(wardrobe))
+	_show(screen)
+	Sound.play_music("menu")
 
 
 ## Counts wins by the pet on `side` towards new outfits. `then` runs first, and
@@ -957,7 +974,7 @@ func _start_rush(rush: Rush) -> void:
 func _show_daily() -> void:
 	var screen := DailyScreen.new()
 	screen.daily = Daily.new(PETS, Daily.today(), VISITORS if Season.is_on() else [] as Array[PetData])
-	screen.back_wanted.connect(show_start)
+	screen.back_wanted.connect(show_start.bind(false, true))
 	screen.fight_wanted.connect(_start_daily.bind(screen.daily))
 	_show(screen)
 	Sound.play_music("menu")
