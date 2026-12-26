@@ -14,6 +14,7 @@ signal rush_chosen
 signal daily_chosen
 signal scenes_chosen
 signal wardrobe_chosen
+signal badges_chosen
 ## The player taps the username, or doesn't have one yet.
 signal name_wanted
 signal backup_wanted
@@ -36,6 +37,7 @@ const MODES: Array[Array] = [
 const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
 const SCENES_PICTURE: Texture2D = preload("res://art/modes/scenes.png")
 const TRAINING_PICTURE: Texture2D = preload("res://art/modes/training.png")
+const BADGES_PICTURE: Texture2D = preload("res://art/modes/badges.png")
 const WARDROBE_PICTURE: Texture2D = preload("res://art/modes/wardrobe.png")
 const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
 const HOLIDAY_DAILY_PICTURE: Texture2D = preload("res://art/modes/holiday_daily.png")
@@ -347,14 +349,15 @@ func _show_extras() -> void:
 	if Season.is_on() and not Daily.is_done():
 		note = "A holiday challenge, new every day until January 6"
 	var places: Array[Rect2] = []
-	for i in 4:
-		places.append(Rect2(640.0 + (i - 1.5) * (TILE.x + 16.0) - TILE.x / 2.0, 490, TILE.x, TILE.y))
+	for i in 5:
+		places.append(Rect2(640.0 + (i - 2.0) * (NARROW_TILE.x + 16.0) - NARROW_TILE.x / 2.0, 490, NARROW_TILE.x, NARROW_TILE.y))
 	_add_tile(TRAINING_PICTURE, "Training", "Learn the moves with nothing to lose", Color("e0a8f0"), places[0], 0, training_chosen.emit)
 	_add_tile(HOLIDAY_DAILY_PICTURE if Season.is_on() else DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), places[1], 1, daily_chosen.emit)
 	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"), places[2], 2, scenes_chosen.emit)
 	_add_tile(WARDROBE_PICTURE, "Wardrobe", "See how every pet is dressed, and change it", Color("8ab8ff"), places[3], 3, wardrobe_chosen.emit)
+	_add_tile(BADGES_PICTURE, "Achievements", "Goals to reach, with hats as prizes", Color("ffd86a"), places[4], 4, badges_chosen.emit)
 	var back := Style.button("Back", Style.PAPER, 28)
-	back.position = Vector2(1070, 554)
+	back.position = Vector2(1112, 554)
 	back.pressed.connect(_show_modes)
 	_tiles.add_child(back)
 

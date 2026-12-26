@@ -3951,3 +3951,132 @@ msgstr "Mira cómo va vestida cada mascota y cámbialo"
 
 msgid "Pick a pet to change what it wears."
 msgstr "Elige una mascota para cambiar lo que lleva."
+
+msgid "Achievements"
+msgstr "Logros"
+
+msgid "Goals to reach, with hats as prizes"
+msgstr "Metas por cumplir, con sombreros de premio"
+
+msgid "Done: %d of %d"
+msgstr "Logrados: %d de %d"
+
+msgid "Done!"
+msgstr "¡Hecho!"
+
+msgid "Prizes:"
+msgstr "Premios:"
+
+msgid "Achievement: %s"
+msgstr "Logro: %s"
+
+msgid "Earn %d achievements (%d so far)"
+msgstr "Consigue %d logros (llevas %d)"
+
+msgid "Headphones"
+msgstr "Audífonos"
+
+msgid "Flower crown"
+msgstr "Corona de flores"
+
+msgid "Pirate hat"
+msgstr "Sombrero pirata"
+
+msgid "Halo"
+msgstr "Aureola"
+
+msgid "First win"
+msgstr "Primera victoria"
+
+msgid "Win a fight"
+msgstr "Gana una pelea"
+
+msgid "Regular"
+msgstr "De la casa"
+
+msgid "Win 25 fights"
+msgstr "Gana 25 peleas"
+
+msgid "Backyard legend"
+msgstr "Leyenda del patio"
+
+msgid "Win 100 fights"
+msgstr "Gana 100 peleas"
+
+msgid "Best friends"
+msgstr "Mejores amigos"
+
+msgid "Win 10 fights with one pet"
+msgstr "Gana 10 peleas con la misma mascota"
+
+msgid "Try everyone"
+msgstr "Prueba a todos"
+
+msgid "Win with 10 different pets"
+msgstr "Gana con 10 mascotas distintas"
+
+msgid "Not a scratch"
+msgstr "Ni un rasguño"
+
+msgid "Win a round without losing any life"
+msgstr "Gana un asalto sin perder vida"
+
+msgid "Hands down"
+msgstr "A guardia baja"
+
+msgid "Win a fight without ever guarding"
+msgstr "Gana una pelea sin cubrirte"
+
+msgid "Show-off"
+msgstr "Presumido"
+
+msgid "Do 10 finishers"
+msgstr "Haz 10 remates"
+
+msgid "Top of the fence"
+msgstr "En lo alto de la cerca"
+
+msgid "Win the Backyard Cup"
+msgstr "Gana la Copa del Patio"
+
+msgid "Grand champion"
+msgstr "Gran campeón"
+
+msgid "Win the Grand Rumble"
+msgstr "Gana el Gran Rumble"
+
+msgid "Shiny"
+msgstr "Reluciente"
+
+msgid "Earn a gold collar"
+msgstr "Consigue un collar de oro"
+
+msgid "Collector"
+msgstr "Coleccionista"
+
+msgid "Earn 5 collars"
+msgstr "Consigue 5 collares"
+
+msgid "Last one standing"
+msgstr "El último en pie"
+
+msgid "Beat all 5 in one Boss Rush"
+msgstr "Vence a los 5 en un Boss Rush"
+
+msgid "Day by day"
+msgstr "Día a día"
+
+msgid "Win 7 daily challenges"
+msgstr "Gana 7 retos diarios"
+
+msgid "Good neighbor"
+msgstr "Buen vecino"
+
+msgid "Win an online fight"
+msgstr "Gana una pelea en línea"
+
+msgid "Dynamic duo"
+msgstr "Dúo dinámico"
+
+msgid "Win a tag team fight"
+msgstr "Gana una pelea por parejas"

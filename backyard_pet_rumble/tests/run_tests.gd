@@ -70,6 +70,7 @@ func _init() -> void:
 	_test_rush()
 	_test_daily()
 	_test_wardrobe()
+	_test_badges()
 	_test_season()
 	_test_holiday_cup()
 	_test_visitors_fight()
@@ -1293,8 +1294,8 @@ func _test_wardrobe() -> void:
 	_check("Nothing is open at first", Wardrobe.open_names("Biscuit").is_empty())
 	for i in 3:
 		Wardrobe.count_win("Biscuit")
-	_check("Three wins open a color and a cap", Wardrobe.open_names("Biscuit") == (["Berry for Biscuit", "Cap"] as Array[String]))
-	_check("Colors belong to one pet, hats to everybody", Wardrobe.open_names("Echo") == (["Cap"] as Array[String]))
+	_check("Three wins open a color and a cap", Wardrobe.open_names("Biscuit") == (["Berry for Biscuit", "Cap", "Achievement: First win"] as Array[String]))
+	_check("Colors belong to one pet, hats to everybody", Wardrobe.open_names("Echo") == (["Cap", "Achievement: First win"] as Array[String]))
 	_check("No collar without a cup", PetCollar.best("Biscuit", Ladder.Cup.GRAND) == 0)
 	var saved := ConfigFile.new()
 	saved.set_value("Biscuit", "collar", Ladder.Collar.SILVER)
@@ -1333,6 +1334,31 @@ func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1, left_
 
 func _on(month: int, day: int, year := 2026) -> void:
 	Season.pretend = { "year": year, "month": month, "day": day }
+
+
+func _test_badges() -> void:
+	Ladder.forget_everything()
+	_check("No achievements to begin with", Badges.earned() == 0)
+	Wardrobe.count_win("Biscuit")
+	_check("One win is the first achievement", Badges.earned() == 1 and "Achievement: First win" in Wardrobe.open_names("Biscuit"))
+	_check("A hat takes three of them", not Wardrobe.is_item_open(_item("headphones")))
+	var fight := Fight.new(_biscuit, _marmalade)
+	fight.wins = [2, 0]
+	fight.flawless = [1, 0]
+	fight.finished_by = 0
+	Badges.fought(fight, 0)
+	_check("A clean win counts twice more", Badges.earned() == 3 and Wardrobe.is_item_open(_item("headphones")))
+	fight.wins = [0, 2]
+	fight.has_guarded = [false, false]
+	var before := Badges.earned()
+	Badges.fought(fight, 0, true)
+	_check("A lost fight wins nothing online", Badges.earned() == before)
+	Ladder.forget_everything()
+	_check("Throwing everything away takes them too", Badges.earned() == 0)
+
+
+func _item(file: String) -> int:
+	return range(Wardrobe.ITEMS.size()).filter(func(i: int) -> bool: return Wardrobe.ITEMS[i][1] == file)[0]
 
 
 func _test_season() -> void:
@@ -1695,7 +1721,7 @@ func _test_spanish() -> void:
 	texts.append_array(Location.NAMES + Ladder.NAMES)
 	for day: Array in Daily.SPECIAL_DAYS.values():
 		texts.append_array([day[0], day[1]])
-	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Collars", "Collars, suits and frames", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
+	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Achievement: %s", "Done!", "Prizes:", "Done: %d of %d", "Collars", "Collars, suits and frames", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
 	texts.append_array(Wardrobe.SEASON_GOALS.values() + Wardrobe.SEASON_COUNTS.values())
 	_check("There are texts to translate", texts.size() > 700)
 	for text in texts:

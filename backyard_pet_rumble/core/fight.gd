@@ -107,6 +107,11 @@ var surprise: Surprise
 var last_winner := -1
 ## Which of the winner's finishers is played.
 var finisher := 0
+## For the achievements: rounds that each side won without a scratch, whether it
+## ever guarded, and who did a finisher, if anybody did.
+var flawless: Array[int] = [0, 0]
+var has_guarded: Array[bool] = [false, false]
+var finished_by := -1
 
 var _hits: Array[Dictionary] = []
 var _phase_frames := 0
@@ -194,6 +199,8 @@ func _play_frame(left: FightInput, right: FightInput) -> void:
 
 
 func _fight(left: FightInput, right: FightInput) -> void:
+	has_guarded[0] = has_guarded[0] or left.guard
+	has_guarded[1] = has_guarded[1] or right.guard
 	pets[0].listen(left)
 	pets[1].listen(right)
 	if freeze > 0:
@@ -249,6 +256,7 @@ func _wait_for_finisher(input: FightInput) -> void:
 		winner.speed = 0.0
 		winner.state = Fighter.State.READY
 		finisher = _pick_finisher(input)
+		finished_by = last_winner
 		finisher_started.emit(last_winner)
 	elif _phase_frames <= 0:
 		_finish_round()
@@ -512,6 +520,8 @@ func _end_round() -> void:
 func _finish_round() -> void:
 	if last_winner >= 0:
 		wins[last_winner] += 1
+		if pets[last_winner].life >= pets[last_winner].pet.life:
+			flawless[last_winner] += 1
 		pets[last_winner].state = Fighter.State.WON
 		pets[last_winner].y = 0.0
 		if pets[1 - last_winner].state == Fighter.State.DIZZY:

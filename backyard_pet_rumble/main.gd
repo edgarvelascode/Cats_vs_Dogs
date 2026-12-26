@@ -148,6 +148,7 @@ func show_start(opens_cups := false, opens_extras := false) -> void:
 	screen.daily_chosen.connect(_show_daily)
 	screen.scenes_chosen.connect(_show_scenes)
 	screen.wardrobe_chosen.connect(_show_closet)
+	screen.badges_chosen.connect(_show_badges)
 	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
 	screen.backup_wanted.connect(_show_backup)
 	screen.leaderboard_wanted.connect(_show_leaderboard.bind(show_start))
@@ -349,6 +350,13 @@ func _dress_up(pet: PetData, mode: PetSelect.Mode, cup: Ladder.Cup) -> void:
 	_show(screen)
 
 
+func _show_badges() -> void:
+	var screen := BadgesScreen.new()
+	screen.back_wanted.connect(show_start.bind(false, true))
+	_show(screen)
+	Sound.play_music("menu")
+
+
 ## Everyone's wardrobe in one place, from the Extras page.
 func _show_closet() -> void:
 	var screen := ClosetScreen.new()
@@ -371,6 +379,7 @@ func _reward(screen: FightScreen, side := 0, then := Callable()) -> void:
 		var id := screen.left.name if side == 0 else screen.right.name
 		var before := Wardrobe.open_names(id)
 		Season.played()
+		Badges.fought(screen.fight, side, screen.link != null)
 		if winner == side:
 			if then:
 				then.call()

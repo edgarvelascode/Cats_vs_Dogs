@@ -15,7 +15,7 @@ const COLORS: Array[Array] = [
 	["Midnight", 14, 0.0, 0.8, 0.7, Color("5b4fa8"), 0.6],
 	["Flipped", 20, 0.5, 1.0, 1.0, Color.WHITE, 0.0],
 ]
-enum By { NOTHING, WINS, DAILY, RUSH, SEASON }
+enum By { NOTHING, WINS, DAILY, RUSH, SEASON, BADGES }
 ## Name, picture, what opens it and how much of that. Glasses go on the eyes.
 ## Things from a season also have its year and what to count, see Season.count().
 const ITEMS: Array[Array] = [
@@ -31,6 +31,10 @@ const ITEMS: Array[Array] = [
 	["Santa hat '26", "santa_26", By.SEASON, 1, 2026, "fights"],
 	["Antlers '26", "antlers_26", By.SEASON, 1, 2026, "challenges"],
 	["Midnight hat '26", "midnight_26", By.SEASON, 1, 2026, "parties"],
+	["Headphones", "headphones", By.BADGES, 3],
+	["Flower crown", "flowers", By.BADGES, 6],
+	["Pirate hat", "pirate", By.BADGES, 10],
+	["Halo", "halo", By.BADGES, 14],
 ]
 ## The same for suits, then the colors of the sleeves and the cuffs. There can be
 ## nine of them, because the online server only passes on numbers up to 99.
@@ -263,6 +267,8 @@ static func goal(what: Array) -> String:
 			return Style.say("Win a daily challenge") if what[3] == 1 else Style.say("Win %d daily challenges (%d so far)") % [what[3], Daily.wins()]
 		By.RUSH:
 			return Style.say("Beat %d in one Boss Rush (best: %d)") % [what[3], Rush.record()]
+		By.BADGES:
+			return Style.say("Earn %d achievements (%d so far)") % [what[3], Badges.earned()]
 	return ""
 
 
@@ -280,6 +286,8 @@ static func _so_far(what: Array) -> int:
 			return Daily.wins()
 		By.RUSH:
 			return Rush.record()
+		By.BADGES:
+			return Badges.earned()
 	return 0
 
 
@@ -298,7 +306,18 @@ static func open_names(id: String) -> Array[String]:
 		var collar := PetCollar.best(id, cup)
 		if collar:
 			result.append(PetCollar.title(collar))
+	for i in Badges.LIST.size():
+		if Badges.is_earned(i):
+			result.append(Style.say("Achievement: %s") % Style.say(Badges.LIST[i][0]))
 	return result
+
+
+## Wins of every pet that has any.
+static func wins_by_pet() -> Array:
+	var saved := _saved()
+	if not saved.has_section("wins"):
+		return []
+	return Array(saved.get_section_keys("wins")).map(func(id: String) -> int: return saved.get_value("wins", id))
 
 
 static func count_win(id: String) -> void:
@@ -418,6 +437,10 @@ static func _worn(id: String, item: int) -> Sprite2D:
 		result.position = places[2]
 		result.scale = Vector2.ONE * places[3]
 		result.offset = Vector2(0, -32 if file == "bow" else -62)
+		if file == "headphones":
+			# Wide enough to reach down over both sides of the head.
+			result.scale *= 1.75
+			result.offset = Vector2(0, -8)
 	return result
 
 
