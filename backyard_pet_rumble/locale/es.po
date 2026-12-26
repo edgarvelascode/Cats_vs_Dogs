@@ -694,9 +694,6 @@ msgstr "Puedes salir a mandar el código. La copa sigue abierta una hora."
 msgid "The cup starts when the host says so."
 msgstr "La copa empieza cuando el anfitrión lo diga."
 
-msgid "Free place"
-msgstr "Lugar libre"
-
 msgid "Close the cup"
 msgstr "Cerrar la copa"
 
