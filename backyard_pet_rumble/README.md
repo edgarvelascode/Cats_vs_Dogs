@@ -31,7 +31,7 @@ Extras on the start screen holds Training, the daily challenge, the Scenes page 
 
 **Tag team** (Friends cup, on one device or online): teams of two pets, one long round, swap with E, M, the left trigger or the Swap button. The computer plays empty spots.
 
-**Achievements** live under Extras (`core/badges.gd`); some of them unlock hats.
+**Achievements** live under Extras (`core/badges.gd`); some of them unlock hats and champion belts.
 
 Every tournament, the Boss Rush and the friends cup on one device are saved after each fight. Coming
 back to one asks whether to go on (`ui/continue_screen.gd`).

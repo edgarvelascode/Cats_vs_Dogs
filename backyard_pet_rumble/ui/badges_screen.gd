@@ -65,7 +65,7 @@ func _make_row(index: int) -> Control:
 	return row
 
 
-## The hats along the bottom, dim until enough is done.
+## The hats and belts along the bottom, dim until enough is done.
 func _add_prizes(page: Control, earned: int) -> void:
 	var strip := HBoxContainer.new()
 	strip.position = Vector2(0, 646)
@@ -74,7 +74,7 @@ func _add_prizes(page: Control, earned: int) -> void:
 	strip.add_theme_constant_override("separation", 12)
 	page.add_child(strip)
 	strip.add_child(Style.label("Prizes:", 26, Style.PAPER, 12))
-	for what in Wardrobe.ITEMS:
+	for what: Array in Wardrobe.ITEMS + Wardrobe.BELTS:
 		if what[2] != Wardrobe.By.BADGES:
 			continue
 		var picture := TextureRect.new()
@@ -86,7 +86,8 @@ func _add_prizes(page: Control, earned: int) -> void:
 		if earned < what[3]:
 			picture.modulate = Color(0.6, 0.55, 0.75, 0.75)
 		strip.add_child(picture)
-		strip.add_child(Style.label("%s (%d)" % [tr(what[0]), what[3]], 20, Style.PAPER, 10))
+		picture.tooltip_text = tr(what[0])
+		strip.add_child(Style.label("(%d)" % what[3], 20, Style.PAPER, 10))
 
 
 func _unhandled_input(event: InputEvent) -> void:

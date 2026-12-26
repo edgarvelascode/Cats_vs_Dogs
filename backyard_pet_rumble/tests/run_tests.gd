@@ -1669,6 +1669,8 @@ func _test_season_rewards() -> void:
 	for what: Array in [Wardrobe.SUITS[1], Wardrobe.SUITS[2], Wardrobe.NAME_FRAMES[1], Wardrobe.BAR_FRAMES[1]]:
 		_check("%s stays for good" % what[0], Wardrobe.is_open(what))
 	var look := Vector2i(Wardrobe.outfit(3, 2), hat)
+	var belted := Wardrobe.with_belt(look, 3)
+	_check("A belt goes along with them", Wardrobe.belt_of(belted) == 3 and Wardrobe.suit_of(belted) == 2 and Wardrobe.color_of(belted) == 3 and Wardrobe.checked(belted) == belted and belted.x < 1000)
 	_check("A suit and a color fit in one number", Wardrobe.color_of(look) == 3 and Wardrobe.suit_of(look) == 2 and look.x < 100 and Wardrobe.checked(look) == look)
 	_check("Unknown suits are left out", Wardrobe.checked(Vector2i(95, 0)) == Vector2i.ZERO)
 	Wardrobe.hang(Vector2i(1, 1))
@@ -1793,7 +1795,7 @@ func _test_spanish() -> void:
 	texts.append_array(Location.NAMES + Ladder.NAMES)
 	for day: Array in Daily.SPECIAL_DAYS.values():
 		texts.append_array([day[0], day[1]])
-	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Achievement: %s", "Done!", "Prizes:", "Done: %d of %d", "Collars", "Collars, suits and frames", "Swap", "Team %d", "%d teams", "Tag team: on", "Tag team: off", "Change team", "Each column is a team. Tap Change team to move.", "Waiting for the other players...", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
+	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Achievement: %s", "Done!", "Prizes:", "Done: %d of %d", "Collars", "Collars, suits and frames", "Color and belt", "Belt", "Tap again for the next one.", "No belt", "Bronze belt", "Silver belt", "Gold belt", "Swap", "Team %d", "%d teams", "Tag team: on", "Tag team: off", "Change team", "Each column is a team. Tap Change team to move.", "Waiting for the other players...", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
 	texts.append_array(Wardrobe.SEASON_GOALS.values() + Wardrobe.SEASON_COUNTS.values())
 	_check("There are texts to translate", texts.size() > 700)
 	for text in texts:

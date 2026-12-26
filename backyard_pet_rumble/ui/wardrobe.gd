@@ -2,7 +2,8 @@ class_name Wardrobe
 extends RefCounted
 ## Colors and things to wear. They are earned by winning, and they change
 ## nothing but looks. A look is a Vector2i: the color and the suit in one number,
-## see outfit(), then what is worn on the head and around the neck, see neat().
+## see outfit() and with_belt(), then what is worn on the head and around the
+## neck, see neat().
 
 const FILE := "user://wardrobe.cfg"
 ## Name, wins with that pet before it opens, then what the shader needs: hue
@@ -35,6 +36,13 @@ const ITEMS: Array[Array] = [
 	["Flower crown", "flowers", By.BADGES, 6],
 	["Pirate hat", "pirate", By.BADGES, 10],
 	["Halo", "halo", By.BADGES, 14],
+]
+## Champion belts, worn around the middle. Every achievement counts.
+const BELTS: Array[Array] = [
+	["No belt", "", By.NOTHING, 0],
+	["Bronze belt", "belt_bronze", By.BADGES, 5],
+	["Silver belt", "belt_silver", By.BADGES, 11],
+	["Gold belt", "belt_gold", By.BADGES, 16],
 ]
 ## The same for suits, then the colors of the sleeves and the cuffs. There can be
 ## nine of them, because the online server only passes on numbers up to 99.
@@ -151,15 +159,17 @@ static func checked(look: Variant) -> Vector2i:
 		return Vector2i.ZERO
 	var color := color_of(look)
 	var suit := suit_of(look)
-	if look.x < 0 or color >= COLORS.size() or suit >= SUITS.size():
+	var belt := belt_of(look)
+	if look.x < 0 or color >= COLORS.size() or suit >= SUITS.size() or belt >= BELTS.size():
 		color = 0
 		suit = 0
+		belt = 0
 	var item := item_of(look)
 	var collar := collar_of(look)
 	if look.y < 0 or item >= ITEMS.size() or collar >= PetCollar.COUNT:
 		item = 0
 		collar = 0
-	return Vector2i(outfit(color, suit), neat(item, collar))
+	return Vector2i(outfit(color, suit) + belt * 100, neat(item, collar))
 
 
 ## The color and the suit in one number. Older versions of the game only knew
@@ -173,7 +183,15 @@ static func color_of(look: Vector2i) -> int:
 
 
 static func suit_of(look: Vector2i) -> int:
-	return look.x / 10
+	return look.x / 10 % 10
+
+
+static func belt_of(look: Vector2i) -> int:
+	return look.x / 100
+
+
+static func with_belt(look: Vector2i, belt: int) -> Vector2i:
+	return Vector2i(look.x % 100 + belt * 100, look.y)
 
 
 ## What is on the head and the collar in one number.
@@ -298,7 +316,7 @@ static func open_names(id: String) -> Array[String]:
 	for i in range(1, COLORS.size()):
 		if is_color_open(id, i):
 			result.append(Style.say("%s for %s") % [Style.say(COLORS[i][0]), id])
-	for list: Array[Array] in [ITEMS, SUITS, NAME_FRAMES, BAR_FRAMES]:
+	for list: Array[Array] in [ITEMS, BELTS, SUITS, NAME_FRAMES, BAR_FRAMES]:
 		for what in list.slice(1):
 			if is_open(what):
 				result.append(Style.say(what[0]))
@@ -352,12 +370,7 @@ static func cloth(suit: int, body: Texture2D) -> ShaderMaterial:
 	var result := ShaderMaterial.new()
 	result.shader = preload("res://ui/suit.gdshader")
 	result.set_shader_parameter("cloth", load("res://art/suits/%s.png" % SUITS[suit][1]))
-	if body not in _areas:
-		var picture := body.get_image()
-		if picture.is_compressed():
-			picture.decompress()
-		_areas[body] = Rect2(picture.get_used_rect())
-	var used: Rect2 = _areas[body]
+	var used := _used(body)
 	result.set_shader_parameter("area", Vector4(used.position.x, used.position.y, used.end.x, used.end.y) / Vector4(body.get_width(), body.get_height(), body.get_width(), body.get_height()))
 	return result
 
@@ -406,6 +419,7 @@ static func dress(rig: PetRig, id: String, look: Vector2i) -> void:
 	for part in rig.get_node("Parts").get_children():
 		if part != rig._held:
 			(part as CanvasItem).material = material
+	_buckle(rig, belt_of(look))
 	var head: Sprite2D = rig.get_node("Parts/Head")
 	if head.has_node("Worn"):
 		var old := head.get_node("Worn")
@@ -419,6 +433,42 @@ static func dress(rig: PetRig, id: String, look: Vector2i) -> void:
 		var collar := PetCollar.worn(id, collar_of(look))
 		collar.head = head
 		rig.get_node("Parts").add_child(collar)
+
+
+## A belt goes around the lower part of the body.
+static func _buckle(rig: PetRig, belt: int) -> void:
+	var parts := rig.get_node("Parts")
+	if parts.has_node("Belt"):
+		var old := parts.get_node("Belt")
+		parts.remove_child(old)
+		old.queue_free()
+	if not belt:
+		return
+	for name: String in TORSOS:
+		if not parts.has_node(name):
+			continue
+		var body := parts.get_node(name) as Sprite2D
+		var used := _used(body.texture)
+		var worn := PetBelt.new()
+		worn.name = "Belt"
+		worn.body = body
+		worn.texture = load("res://art/wear/%s.png" % BELTS[belt][1])
+		worn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var corner := body.offset - (body.texture.get_size() / 2.0 if body.centered else Vector2.ZERO)
+		var wide := used.size.x * 0.74 / worn.texture.get_width()
+		worn.at = Transform2D(0.0, Vector2.ONE * wide, 0.0, corner + used.position + used.size * Vector2(0.5, 0.74))
+		parts.add_child(worn)
+		return
+
+
+## The part of a picture that isn't empty.
+static func _used(body: Texture2D) -> Rect2:
+	if body not in _areas:
+		var picture := body.get_image()
+		if picture.is_compressed():
+			picture.decompress()
+		_areas[body] = Rect2(picture.get_used_rect())
+	return _areas[body]
 
 
 ## Something to wear, placed for a head picture with its corner at (0, 0).
