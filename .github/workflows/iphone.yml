@@ -106,14 +106,12 @@ jobs:
           xcrun simctl launch --console-pty $phone com.backyardpetrumble.game > $out/console.log 2>&1 &
           home=$(xcrun simctl get_app_container $phone com.backyardpetrumble.game data)
           touch $out/tour.log
-          for i in $(seq 1 480); do
+          for i in $(seq 1 900); do
             find "$home" -name tour.txt -exec cp {} $out/tour.log \;
             grep -oE 'SHOT [a-z]+' $out/tour.log | cut -d' ' -f2 | while read -r shot; do
               [ -e $out/$shot.png ] || xcrun simctl io $phone screenshot $out/$shot.png
             done
             grep -q 'TOUR DONE' $out/tour.log && break
-            # Stops when the app has closed.
-            kill -0 $! 2> /dev/null || { sleep 2; find "$home" -name tour.txt -exec cp {} $out/tour.log \;; break; }
             sleep 1
           done
           cat $out/console.log $out/tour.log
