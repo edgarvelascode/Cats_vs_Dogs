@@ -694,9 +694,6 @@ msgstr "Puedes salir a mandar el código. La copa sigue abierta una hora."
 msgid "The cup starts when the host says so."
 msgstr "La copa empieza cuando el anfitrión lo diga."
 
-msgid "Free place"
-msgstr "Lugar libre"
-
 msgid "Close the cup"
 msgstr "Cerrar la copa"
 
@@ -4137,3 +4134,21 @@ msgstr "Cinturón"
 
 msgid "Tap again for the next one."
 msgstr "Toca otra vez para ver el siguiente."
+
+msgid "Partner"
+msgstr "Compañero"
+
+msgid "Pick your partner"
+msgstr "Elige a tu compañero"
+
+msgid "Pick your rival's partner"
+msgstr "Elige al compañero de tu rival"
+
+msgid "Player 1, pick your partner"
+msgstr "Jugador 1, elige a tu compañero"
+
+msgid "Player 2, pick your partner"
+msgstr "Jugador 2, elige a tu compañero"
+
+msgid "Tag team starts when you both turn it on."
+msgstr "Las parejas empiezan cuando los dos las activan."

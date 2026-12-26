@@ -1283,7 +1283,7 @@ func _test_wardrobe() -> void:
 	pets.append(_pet("bandit"))
 	pets.append_array(_legends() + _visitors() + _undead())
 	for pet in pets:
-		_check("%s knows where a hat goes" % pet.name, pet.name in Wardrobe.PLACES)
+		_check("%s knows where a hat goes" % pet.name, pet.name in Wardrobe.FITS)
 		var rig := pet.rig.instantiate()
 		_check("%s knows where a collar goes" % pet.name, Wardrobe.NECKS.get(pet.name) == -(rig.get_node("Parts/Head") as Sprite2D).offset)
 		rig.free()

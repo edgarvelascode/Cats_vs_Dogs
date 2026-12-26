@@ -75,36 +75,54 @@ const SEASON_COUNTS := {
 ## The parts of a rig that wear the suit.
 const TORSOS: Array[String] = ["Body", "Coils"]
 const ON_EYES: Array[String] = ["specs", "shades"]
-## Where the head picture has the middle between the eyes and the top of the
-## head, each with a size.
-const PLACES := {
-	"Axel": [Vector2(327, 229), 1.78, Vector2(315, 73), 1.15],
-	"Bandit": [Vector2(285, 213), 1.58, Vector2(277, 47), 1.15],
-	"Biscuit": [Vector2(284, 261), 1.59, Vector2(266, 99), 1.15],
-	"Boulder": [Vector2(238, 163), 1.61, Vector2(204, 8), 1.01],
-	"Cinder": [Vector2(300, 222), 1.72, Vector2(289, 67), 1.15],
-	"Crumbs": [Vector2(235, 214), 1.70, Vector2(225, 58), 1.15],
-	"Echo": [Vector2(234, 247), 1.68, Vector2(202, 88), 0.95],
-	"Fizz": [Vector2(365, 270), 1.68, Vector2(345, 180), 1.30],
-	"Flurry": [Vector2(285, 196), 1.70, Vector2(266, 14), 1.20],
-	"Iggy": [Vector2(269, 217), 1.62, Vector2(243, 68), 1.10],
-	"Marmalade": [Vector2(251, 193), 1.56, Vector2(221, 24), 1.00],
-	"Matilda": [Vector2(252, 292), 1.52, Vector2(246, 146), 1.06],
-	"Midas": [Vector2(339, 326), 1.83, Vector2(292, 164), 1.15],
-	"Monty": [Vector2(235, 163), 1.65, Vector2(206, 8), 0.96],
-	"Peanut": [Vector2(326, 180), 1.43, Vector2(300, 21), 1.15],
-	"Petunia": [Vector2(244, 178), 1.61, Vector2(209, 8), 0.95],
-	"Pocket": [Vector2(286, 221), 1.62, Vector2(258, 58), 1.15],
-	"Rattles": [Vector2(335, 249), 1.60, Vector2(299, 100), 1.12],
-	"Nine": [Vector2(265, 271), 1.62, Vector2(245, 120), 1.12],
-	"Bubbles": [Vector2(271, 272), 1.32, Vector2(254, 18), 1.30],
-	"Count Nibbles": [Vector2(285, 279), 1.60, Vector2(278, 116), 1.00],
-	"Patches": [Vector2(308, 317), 1.62, Vector2(294, 153), 1.10],
-	"Saint Nip": [Vector2(250, 265), 1.62, Vector2(256, 70), 1.45],
-	"Sniffles": [Vector2(270, 300), 1.58, Vector2(255, 143), 1.15],
-	"Tiny": [Vector2(246, 167), 1.58, Vector2(188, 9), 1.15],
-	"Twinkle": [Vector2(325, 309), 1.52, Vector2(245, 155), 1.15],
-	"Velvet": [Vector2(265, 207), 1.53, Vector2(253, 37), 1.14],
+## How each head picture is shaped: the middle and the height of the crown, how
+## wide the skull is there, the two eyes, the two sides of the head and how high
+## up headphones sit on them, then how far a hat leans.
+const FITS := {
+	"Axel": [305, 72, 400, Vector2(232, 230), Vector2(425, 226), 95, 515, 225, 0.0],
+	"Bandit": [270, 47, 360, Vector2(195, 213), Vector2(365, 210), 60, 455, 215, 0.0],
+	"Biscuit": [255, 97, 390, Vector2(190, 262), Vector2(362, 257), 52, 457, 255, 0.0],
+	"Boulder": [208, 6, 390, Vector2(140, 168), Vector2(320, 165), 36, 399, 170, 0.0],
+	"Cinder": [275, 63, 330, Vector2(205, 224), Vector2(384, 222), 72, 486, 225, 0.0],
+	"Crumbs": [220, 55, 370, Vector2(155, 214), Vector2(322, 210), 34, 397, 215, 0.0],
+	"Echo": [200, 88, 350, Vector2(135, 248), Vector2(324, 244), 32, 365, 240, 0.0],
+	"Fizz": [245, 168, 290, Vector2(282, 270), Vector2(450, 265), 165, 570, 270, -0.3],
+	"Flurry": [265, 40, 380, Vector2(200, 200), Vector2(374, 195), 40, 495, 205, 0.0],
+	"Iggy": [245, 66, 380, Vector2(180, 220), Vector2(358, 218), 46, 436, 232, 0.0],
+	"Marmalade": [225, 22, 360, Vector2(160, 195), Vector2(335, 192), 40, 395, 195, 0.0],
+	"Matilda": [228, 146, 310, Vector2(168, 295), Vector2(330, 292), 45, 429, 300, 0.0],
+	"Midas": [300, 162, 340, Vector2(235, 325), Vector2(432, 320), 102, 474, 325, 0.0],
+	"Monty": [205, 6, 370, Vector2(140, 168), Vector2(328, 163), 34, 378, 165, 0.0],
+	"Peanut": [312, 16, 360, Vector2(246, 182), Vector2(412, 178), 105, 520, 185, 0.0],
+	"Petunia": [205, 6, 370, Vector2(140, 178), Vector2(315, 175), 34, 372, 180, 0.0],
+	"Pocket": [258, 46, 360, Vector2(195, 222), Vector2(358, 220), 35, 482, 212, 0.0],
+	"Rattles": [305, 97, 340, Vector2(253, 255), Vector2(417, 250), 90, 535, 240, 0.0],
+	"Nine": [245, 118, 370, Vector2(180, 272), Vector2(348, 270), 48, 442, 270, 0.0],
+	"Bubbles": [255, 6, 370, Vector2(195, 272), Vector2(340, 268), 34, 474, 235, 0.0],
+	"Count Nibbles": [282, 110, 320, Vector2(205, 280), Vector2(366, 277), 78, 482, 280, 0.0],
+	"Patches": [285, 150, 350, Vector2(216, 318), Vector2(394, 314), 94, 474, 320, 0.0],
+	"Saint Nip": [262, 72, 330, Vector2(175, 265), Vector2(330, 260), 45, 468, 270, 0.0],
+	"Sniffles": [268, 143, 290, Vector2(198, 300), Vector2(348, 298), 76, 494, 300, 0.0],
+	"Tiny": [200, 6, 340, Vector2(158, 168), Vector2(325, 163), 31, 420, 165, 0.0],
+	"Twinkle": [232, 146, 290, Vector2(238, 312), Vector2(405, 306), 102, 496, 312, -0.25],
+	"Velvet": [250, 22, 360, Vector2(175, 205), Vector2(342, 200), 33, 457, 200, 0.0],
+}
+## For each hat: the point of its picture that rests on the head, how wide it is
+## in the picture, how wide it is on a head as a share of the skull, and how far
+## below the crown it comes down, as a share of the same.
+const HATS := {
+	"cap": [Vector2(112, 208), 165.0, 0.64, 0.11],
+	"beanie": [Vector2(119, 208), 186.0, 0.68, 0.14],
+	"cowboy": [Vector2(119, 203), 228.0, 0.9, 0.13],
+	"crown": [Vector2(120, 210), 196.0, 0.48, 0.07],
+	"party": [Vector2(121, 205), 116.0, 0.3, 0.05],
+	"santa_26": [Vector2(112, 210), 185.0, 0.66, 0.13],
+	"antlers_26": [Vector2(125, 205), 180.0, 0.66, 0.11],
+	"midnight_26": [Vector2(119, 208), 232.0, 0.64, 0.09],
+	"flowers": [Vector2(120, 196), 212.0, 0.76, 0.12],
+	"pirate": [Vector2(119, 196), 220.0, 0.84, 0.13],
+	"halo": [Vector2(120, 182), 186.0, 0.58, -0.05],
+	"bow": [Vector2(119, 150), 204.0, 0.34, 0.09],
 }
 ## Where a head picture sits on the neck.
 const NECKS := {
@@ -432,6 +450,10 @@ static func dress(rig: PetRig, id: String, look: Vector2i) -> void:
 	if collar_of(look):
 		var collar := PetCollar.worn(id, collar_of(look))
 		collar.head = head
+		# Close under the chin with the tag to one side, clear of the raised hand.
+		collar.aside = -0.5
+		collar.size = 70.0
+		collar.drop -= 6.0
 		rig.get_node("Parts").add_child(collar)
 
 
@@ -455,9 +477,11 @@ static func _buckle(rig: PetRig, belt: int) -> void:
 		worn.texture = load("res://art/wear/%s.png" % BELTS[belt][1])
 		worn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var corner := body.offset - (body.texture.get_size() / 2.0 if body.centered else Vector2.ZERO)
-		var wide := used.size.x * 0.74 / worn.texture.get_width()
-		worn.at = Transform2D(0.0, Vector2.ONE * wide, 0.0, corner + used.position + used.size * Vector2(0.5, 0.74))
+		# Low on the waist, under the head and behind the hand in front.
+		var wide := minf(used.size.x * 0.82, 172.0) / worn.texture.get_width()
+		worn.at = Transform2D(0.0, Vector2(wide, wide * 0.82), 0.0, corner + used.position + used.size * Vector2(0.5, 0.82))
 		parts.add_child(worn)
+		parts.move_child(worn, parts.get_node("Head").get_index())
 		return
 
 
@@ -472,25 +496,47 @@ static func _used(body: Texture2D) -> Rect2:
 
 
 ## Something to wear, placed for a head picture with its corner at (0, 0).
-static func _worn(id: String, item: int) -> Sprite2D:
+static func _worn(id: String, item: int) -> Node2D:
 	var file: String = ITEMS[item][1]
 	# Bandit's twin looks just like Bandit.
-	var places: Array = PLACES.get(id, PLACES.Bandit)
+	var fit: Array = FITS.get(id, FITS.Bandit)
+	var middle: float = fit[0]
+	var crown: float = fit[1]
+	var skull: float = fit[2]
+	var left_eye: Vector2 = fit[3]
+	var right_eye: Vector2 = fit[4]
+	if file == "headphones":
+		var phones := PetHeadphones.new()
+		phones.name = "Worn"
+		phones.left = Vector2(fit[5], fit[7])
+		phones.right = Vector2(fit[6], fit[7])
+		phones.crown = Vector2(middle, crown)
+		phones.skull = skull
+		return phones
 	var result := Sprite2D.new()
 	result.name = "Worn"
 	result.texture = load("res://art/wear/%s.png" % file)
 	result.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if file in ON_EYES:
-		result.position = places[0]
-		result.scale = Vector2.ONE * places[1]
-	else:
-		result.position = places[2]
-		result.scale = Vector2.ONE * places[3]
-		result.offset = Vector2(0, -32 if file == "bow" else -62)
-		if file == "headphones":
-			# Wide enough to reach down over both sides of the head.
-			result.scale *= 1.75
-			result.offset = Vector2(0, -8)
+		# The middle of each glass goes over the middle of an eye.
+		var apart := right_eye - left_eye
+		result.position = (left_eye + right_eye) / 2.0
+		result.scale = Vector2.ONE * (apart.length() / 110.0)
+		result.rotation = apart.angle()
+		result.offset = Vector2(0, 0)
+		return result
+	var hat: Array = HATS[file]
+	var rest: Vector2 = hat[0]
+	# A hat rests on the crown and stays clear of the eyes.
+	var down := minf(crown + skull * hat[3], minf(left_eye.y, right_eye.y) - 66.0)
+	result.position = Vector2(middle, down)
+	result.scale = Vector2.ONE * (skull * hat[2] / hat[1])
+	result.offset = result.texture.get_size() / 2.0 - rest
+	result.rotation = fit[8]
+	if file == "bow":
+		# A bow is tied to one side.
+		result.position.x -= skull * 0.24
+		result.rotation = -0.3
 	return result
 
 

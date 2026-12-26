@@ -20,6 +20,11 @@ var number := 0
 var drop := 0.0
 ## The head it moves with, if it isn't a part of it.
 var head: Sprite2D
+## How far the tag hangs to one side, from -1 to 1. A raised hand would hide one
+## in the middle.
+var aside := 0.0
+## Half its width.
+var size := 86.0
 
 
 func _process(_delta: float) -> void:
@@ -28,7 +33,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	paint(self, Vector2(0, drop), 86.0, number, 0.17, 0.2)
+	paint(self, Vector2(0, drop), size, number, 0.18, 0.18, aside)
 
 
 static func number_of(cup: Ladder.Cup, metal: Ladder.Collar) -> int:
@@ -52,8 +57,7 @@ static func title(collar: int) -> String:
 	return Style.say("%s in gold" if is_gold(collar) else "%s in silver") % Style.say(TITLES[cup_of(collar)])
 
 
-## With its middle at the neck. It hangs in front of everything, or the fists
-## would hide it.
+## With its middle at the neck.
 static func worn(id: String, collar: int) -> PetCollar:
 	var result := PetCollar.new()
 	result.name = "Collar"
@@ -64,7 +68,7 @@ static func worn(id: String, collar: int) -> PetCollar:
 
 ## `at` is the middle of the top edge. The band is `thick` and hangs down by
 ## `sag`, both as a share of half the width.
-static func paint(on: CanvasItem, at: Vector2, half_width: float, collar: int, thick := 0.24, sag := 0.36) -> void:
+static func paint(on: CanvasItem, at: Vector2, half_width: float, collar: int, thick := 0.24, sag := 0.36, aside := 0.0) -> void:
 	var color := GOLD if is_gold(collar) else SILVER
 	var points := PackedVector2Array()
 	for i in 13:
@@ -72,7 +76,7 @@ static func paint(on: CanvasItem, at: Vector2, half_width: float, collar: int, t
 		points.append(at + Vector2(t * half_width, (1.0 - t * t) * half_width * sag))
 	on.draw_polyline(points, Style.INK, half_width * (thick + 0.13 + thick * 0.2), true)
 	on.draw_polyline(points, color, half_width * thick, true)
-	var tag := at + Vector2(0, half_width * (sag + 0.26))
+	var tag := at + Vector2(aside * half_width, half_width * ((1.0 - aside * aside) * sag + 0.26))
 	var size := half_width * 0.27
 	var bright := color.lightened(0.25)
 	match cup_of(collar):

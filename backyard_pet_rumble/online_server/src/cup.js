@@ -188,7 +188,7 @@ export class Cup extends DurableObject {
 			while (two.length < 2 && spare.length) two.push({ person: -1, pet: spare.shift(), look: [0, 0] });
 			return two;
 		});
-		if (teams.some((two) => two.length < 2) || cup.people.filter((person) => person.pet).length < 2) return false;
+		if (teams.some((two) => two.length < 2) || !cup.people.some((person) => person.pet)) return false;
 		const isBot = (two) => two.every((one) => one.person < 0);
 		const everybody = [...shuffled(teams.filter((two) => !isBot(two))), ...teams.filter(isBot)].map(([first, partner]) => ({
 			...first,
@@ -219,7 +219,7 @@ export class Cup extends DurableObject {
 		const size = people.length > 4 || said.size === 8 ? 8 : 4;
 		const bots = Array.isArray(said.bots) ? said.bots.map((pet) => tidy(pet, 16)).filter(Boolean) : [];
 		if (cup.teams) return this.startTeams(cup, bots);
-		if (people.length < 2 || people.length + bots.length < size) return false;
+		if (people.length < 1 || people.length + bots.length < size) return false;
 		const everybody = [
 			...shuffled(people).map(({ person, index }) => ({ person: index, pet: person.pet, look: person.look })),
 			...bots.map((pet) => ({ person: -1, pet, look: [0, 0] })),

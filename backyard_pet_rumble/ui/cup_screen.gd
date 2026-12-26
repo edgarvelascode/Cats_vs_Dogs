@@ -116,7 +116,7 @@ func _show_lobby() -> void:
 			var in_team := range(people.size()).filter(func(i: int) -> bool: return int(people[i].get("team", 0)) == slot % team_count)
 			places.append(in_team[slot / team_count] if slot / team_count < in_team.size() else -1)
 	else:
-		places.assign(range(MOST))
+		places.assign(range(8 if people.size() > 4 else size))
 	for i in places:
 		var is_there := i >= 0 and i < people.size()
 		var pet := _find(people[i].get("pet", "")) if is_there else null
@@ -127,7 +127,7 @@ func _show_lobby() -> void:
 		Style.mark(card, is_me, pet.color.lightened(0.45) if pet else Color(Style.PAPER, 0.35))
 		(card.get_node("Picture") as TextureRect).texture = pet.portrait if pet else null
 		var title := card.get_node("Title") as Label
-		title.text = ("%s (%s)" % [Rivals.shown(people[i].name), tr("you") if is_me else pet.name if pet else ""]) if is_there else "Computer" if team_count else "Free place"
+		title.text = ("%s (%s)" % [Rivals.shown(people[i].name), tr("you") if is_me else pet.name if pet else ""]) if is_there else "Computer"
 		card.modulate.a = 1.0 if is_there and people[i].here else 0.55
 		grid.add_child(card)
 	var buttons: Array[Button] = []
@@ -135,8 +135,6 @@ func _show_lobby() -> void:
 	var about_teams: Array[Button] = []
 	if link.is_host:
 		var start := Style.button("Start the cup", Style.HEAVY, 34)
-		start.disabled = people.size() < 2
-		start.modulate.a = 0.5 if start.disabled else 1.0
 		start.pressed.connect(func() -> void:
 			var taken := people.map(func(person: Dictionary) -> String: return person.pet)
 			var bots := pets.filter(func(pet: PetData) -> bool: return pet.name not in taken).map(func(pet: PetData) -> String: return pet.name)

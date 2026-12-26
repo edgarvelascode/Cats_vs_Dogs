@@ -50,6 +50,12 @@ func _ready() -> void:
 	var back := Style.button("Back", Style.PAPER, 28)
 	back.pressed.connect(go_back)
 	buttons.add_child(back)
+	var tag := Style.button("Tag team: on" if PetSelect.is_tag else "Tag team: off", Style.SUN if PetSelect.is_tag else Style.PAPER, 28)
+	tag.pressed.connect(func() -> void:
+		PetSelect.is_tag = not PetSelect.is_tag
+		tag.text = "Tag team: on" if PetSelect.is_tag else "Tag team: off"
+		Style.mark(tag, false, Style.SUN if PetSelect.is_tag else Style.PAPER))
+	buttons.add_child(tag)
 	var go := Style.button("Again!" if Daily.is_done() else "Fight!", Style.HEAVY, 36)
 	go.pressed.connect(fight_wanted.emit)
 	buttons.add_child(go)
