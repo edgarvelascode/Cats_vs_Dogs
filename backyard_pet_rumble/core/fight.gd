@@ -151,6 +151,11 @@ func is_tag() -> bool:
 	return bench[0] != null
 
 
+## How long a round is, in frames.
+func round_frames() -> int:
+	return (TAG_SECONDS if is_tag() else ROUND_SECONDS) * 60
+
+
 func can_swap(side: int) -> bool:
 	var fighter := pets[side]
 	return (is_tag() and phase == Phase.FIGHTING and not bench[side].is_out() and _swap_rest[side] == 0
@@ -176,7 +181,7 @@ func start_round() -> void:
 	round_number += 1
 	phase = Phase.INTRO
 	_phase_frames = INTRO_FRAMES
-	frames_left = (TAG_SECONDS if is_tag() else ROUND_SECONDS) * 60
+	frames_left = round_frames()
 	freeze = 0
 	tosses.clear()
 	traps.clear()

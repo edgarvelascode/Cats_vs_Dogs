@@ -4101,3 +4101,12 @@ msgstr "Cambiar de compañero (parejas)"
 
 msgid "Tag team: swap partners during the fight. Teammates share the controls, so hand them over."
 msgstr "Parejas: cambia de compañero durante la pelea. El equipo comparte los controles, así que pásenselos."
+
+msgid "Change team"
+msgstr "Cambiar de equipo"
+
+msgid "Waiting for the other players..."
+msgstr "Esperando a los demás jugadores..."
+
+msgid "Each column is a team. Tap Change team to move."
+msgstr "Cada columna es un equipo. Toca Cambiar de equipo para moverte."

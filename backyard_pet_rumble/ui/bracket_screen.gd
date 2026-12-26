@@ -285,12 +285,12 @@ func _add_label(text: String, font_size: int, color: Color, area: Rect2) -> void
 	_scene.add_child(label)
 
 
-func _add_buttons(buttons: Array[Button]) -> void:
+func _add_buttons(buttons: Array[Button], top := 630.0) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
-	row.position = Vector2(0, 630)
-	row.size = Vector2(1280, 76)
+	row.position = Vector2(0, top)
+	row.size = Vector2(1280, 76 if top > 600.0 else 56)
 	_scene.add_child(row)
 	for button in buttons:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER

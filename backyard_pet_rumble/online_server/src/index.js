@@ -14,6 +14,7 @@
 //   /watch/m...?v=1.14.0&from=0         watches a fight in a cup, see tape.js
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
 //   /cup/12345                          a Friends cup, see cup.js
+//   /tag/m...                           a tag team fight in a cup, see tag.js
 //   /i/12345, /i/c12345                 an invitation, as a page for people
 //   /get                                a page to download the Android app
 //   /play/                              the game itself, in a browser
@@ -30,6 +31,7 @@ import { Backup, backup } from "./backup.js";
 import { Board, board, player, theBoard } from "./board.js";
 import { Cup } from "./cup.js";
 import { Reports, isBanned, report, reports } from "./reports.js";
+import { tagged } from "./tag.js";
 import { ALIVE, isId, refuse, say } from "./talk.js";
 import { Tape } from "./tape.js";
 
@@ -63,6 +65,7 @@ export class Room extends DurableObject {
 
 	async fetch(request) {
 		const url = new URL(request.url);
+		if (url.pathname.startsWith("/tag/")) return this.joinTag(url.searchParams);
 		if (url.pathname.startsWith("/back/")) return this.comeBack(url.searchParams);
 		if (url.pathname.startsWith("/watch/")) return this.watch(Number(url.searchParams.get("from")) || 0);
 		if (url.pathname.startsWith("/show/")) return this.perform(url.searchParams.get("me") ?? "");
@@ -252,7 +255,7 @@ export class Room extends DurableObject {
 	}
 
 	async webSocketMessage(socket, message) {
-		const { isReplaced, isWatcher, isAlone, side } = socket.deserializeAttachment() ?? {};
+		const { isReplaced, isWatcher, isAlone, isTag, side } = socket.deserializeAttachment() ?? {};
 		if (isReplaced) return;
 		if (isWatcher) {
 			// They only look.
@@ -262,9 +265,10 @@ export class Room extends DurableObject {
 		const size = typeof message === "string" ? message.length : message.byteLength;
 		if (size > MAX_MESSAGE || this.isTooFast(socket)) {
 			socket.close(1008, "too much");
-			await this.sayGoodbye(socket);
+			await (isTag ? this.tagLose(socket) : this.sayGoodbye(socket));
 			return;
 		}
+		if (isTag) return this.tagMessage(socket, message);
 		if (isAlone) return this.film(message);
 		if (await this.ctx.storage.get("room")) {
 			if (message === HERE) await this.answer(socket);
@@ -338,8 +342,9 @@ export class Room extends DurableObject {
 	// Somebody hung up, or the connection broke. In that case the place stays
 	// free for a while.
 	async lose(socket, onPurpose) {
-		const { isReplaced, isWatcher } = socket.deserializeAttachment() ?? {};
+		const { isReplaced, isWatcher, isTag } = socket.deserializeAttachment() ?? {};
 		if (isReplaced || isWatcher) return;
+		if (isTag) return this.tagLose(socket);
 		// Only the host can close a room before the match.
 		const isGuest = socket.deserializeAttachment()?.side === 1;
 		if ((await this.ctx.storage.get("room")) && (isGuest || !onPurpose)) {
@@ -375,6 +380,8 @@ export class Room extends DurableObject {
 
 	// Nobody came, somebody forgot to hang up, or somebody didn't make it back.
 	async alarm() {
+		const tag = await this.ctx.storage.get("tag");
+		if (tag) return this.tagAlarm(tag);
 		const match = await this.ctx.storage.get("match");
 		const reason = match && Date.now() < match.ends - 1000 ? "left" : "timeout";
 		this.tape = undefined;
@@ -385,6 +392,8 @@ export class Room extends DurableObject {
 		await this.ctx.storage.deleteAll();
 	}
 }
+
+Object.assign(Room.prototype, tagged);
 
 const whoIs = (params) => ({ who: params.get("who")?.slice(0, 16), proof: params.get("proof")?.slice(0, 16) });
 
@@ -604,6 +613,10 @@ export default {
 		if (what !== "back" && (await isBanned(env, url.searchParams.get("who")))) return refuse("banned");
 		if (what === "cup" && /^\d{5}$/.test(code)) return env.CUPS.get(env.CUPS.idFromName(code)).fetch(request);
 		if (what === "find") return env.LOBBY.get(env.LOBBY.idFromName("everybody")).fetch(request);
+		if (what === "tag" && /^m[0-9a-f]{16}$/.test(code)) {
+			// Not the room that shows the fight, which goes by the plain code.
+			return env.ROOMS.get(env.ROOMS.idFromName(`tag-${code}`)).fetch(request);
+		}
 		if (["show", "watch"].includes(what) && /^m[0-9a-f]{16}$/.test(code)) {
 			return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
 		}

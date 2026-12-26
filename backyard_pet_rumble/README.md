@@ -29,7 +29,7 @@ the pet that won it. They change nothing but looks.
 
 Extras on the start screen holds Training, the daily challenge, the Scenes page and everyone's wardrobe side by side (`ui/closet_screen.gd`).
 
-**Tag team** (Friends cup, on one device): teams of two pets, one long round, swap with E, M, the left trigger or the Swap button. The computer plays empty spots.
+**Tag team** (Friends cup, on one device or online): teams of two pets, one long round, swap with E, M, the left trigger or the Swap button. The computer plays empty spots.
 
 **Achievements** live under Extras (`core/badges.gd`); some of them unlock hats.
 

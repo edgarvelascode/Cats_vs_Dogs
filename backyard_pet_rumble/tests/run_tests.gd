@@ -1793,7 +1793,7 @@ func _test_spanish() -> void:
 	texts.append_array(Location.NAMES + Ladder.NAMES)
 	for day: Array in Daily.SPECIAL_DAYS.values():
 		texts.append_array([day[0], day[1]])
-	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Achievement: %s", "Done!", "Prizes:", "Done: %d of %d", "Collars", "Collars, suits and frames", "Swap", "Team %d", "%d teams", "Tag team: on", "Tag team: off", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
+	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Achievement: %s", "Done!", "Prizes:", "Done: %d of %d", "Collars", "Collars, suits and frames", "Swap", "Team %d", "%d teams", "Tag team: on", "Tag team: off", "Change team", "Each column is a team. Tap Change team to move.", "Waiting for the other players...", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
 	texts.append_array(Wardrobe.SEASON_GOALS.values() + Wardrobe.SEASON_COUNTS.values())
 	_check("There are texts to translate", texts.size() > 700)
 	for text in texts:

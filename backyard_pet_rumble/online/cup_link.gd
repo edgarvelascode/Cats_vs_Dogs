@@ -93,6 +93,26 @@ func set_level(level: int) -> void:
 	_tell({ "t": "level", "level": level })
 
 
+## 0 for no teams, or how many teams of two there are.
+func set_teams(count: int) -> void:
+	_tell({ "t": "teams", "n": count })
+
+
+## Over to the next team with a free place.
+func change_team() -> void:
+	_tell({ "t": "move" })
+
+
+## The numbers of the people who play for this entrant: one, two or none.
+func members(entrant: int) -> Array[int]:
+	var result: Array[int] = []
+	var entry: Dictionary = cup.entrants[entrant]
+	for one: Variant in [entry, entry.get("partner")]:
+		if one is Dictionary and int(one.person) >= 0:
+			result.append(int(one.person))
+	return result
+
+
 ## `bots` are names of pets that the computer may play.
 func start(bots: Array, size: int) -> void:
 	_tell({ "t": "start", "bots": bots, "size": size })
@@ -124,8 +144,9 @@ func hang_up() -> void:
 
 
 ## The one fight that goes on right now: "round", "at", "room", "entrants" (the
-## numbers of the two) and "side", which is 0 or 1 for this player's own fight
-## and -1 for somebody else's. Empty between two fights.
+## numbers of the two), "side", which is 0 or 1 for this player's own fight and
+## -1 for somebody else's, and in a fight of teams "team" and this player's
+## "seat" (see TagLine). Empty between two fights.
 func fight_now() -> Dictionary:
 	var key := str(cup.get("now", ""))
 	if cup.get("phase") != "on" or key.length() != 3 or key[1] != "-" or not key[0].is_valid_int() or not key[2].is_valid_int():
@@ -137,8 +158,17 @@ func fight_now() -> Dictionary:
 	var two: Array[int] = [int(cup.rounds[i][at * 2]), int(cup.rounds[i][at * 2 + 1])]
 	if two.min() < 0:
 		return {}
-	var people := two.map(func(entrant: int) -> int: return int(cup.entrants[entrant].person))
-	return { "round": i, "at": at, "room": str(cup.rooms.get(key, "")), "entrants": two, "side": people.find(int(cup.you)) }
+	var result := { "round": i, "at": at, "room": str(cup.rooms.get(key, "")), "entrants": two, "side": -1, "seat": -1 }
+	result.team = cup.entrants[two[0]].has("partner")
+	for side in 2:
+		var entry: Dictionary = cup.entrants[two[side]]
+		if int(entry.person) == int(cup.you):
+			result.side = side
+			result.seat = side
+		elif entry.get("partner") is Dictionary and int(entry.partner.person) == int(cup.you):
+			result.side = side
+			result.seat = side + 2
+	return result
 
 
 ## The same, but only when it's this player's turn, with the other entrant as
@@ -148,7 +178,9 @@ func my_fight() -> Dictionary:
 	if fight.is_empty() or fight.side < 0:
 		return {}
 	fight.rival = cup.entrants[fight.entrants[1 - fight.side]]
-	fight.is_shared = int(fight.rival.person) >= 0
+	var others: Array[int] = members(fight.entrants[0]) + members(fight.entrants[1])
+	others.erase(int(cup.you))
+	fight.is_shared = not others.is_empty()
 	return fight
 
 
@@ -158,13 +190,16 @@ func onlookers(fighting: Array[int]) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var out: Array[Dictionary] = []
 	for i in cup.entrants.size():
-		var person := int(cup.entrants[i].person)
 		if i in fighting:
 			continue
-		if person >= 0 and not cup.people[person].get("hasLeft", false):
-			result.append(cup.entrants[i])
-		elif person < 0 and _is_beaten(i):
-			out.append(cup.entrants[i])
+		for one: Variant in [cup.entrants[i], cup.entrants[i].get("partner")]:
+			if one is not Dictionary:
+				continue
+			var person := int(one.person)
+			if person >= 0 and not cup.people[person].get("hasLeft", false):
+				result.append(one)
+			elif person < 0 and _is_beaten(i):
+				out.append(one)
 	return result + out
 
 
@@ -181,7 +216,7 @@ func is_in() -> bool:
 	if cup.get("phase") != "on":
 		return false
 	for i in cup.entrants.size():
-		if int(cup.entrants[i].person) == int(cup.you):
+		if int(cup.you) in members(i):
 			return not _is_beaten(i)
 	return false
 

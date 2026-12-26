@@ -56,7 +56,7 @@ export class Cup extends DurableObject {
 		let cup = await this.ctx.storage.get("cup");
 		if (params.get("host")) {
 			if (cup && cup.people[0].me !== me) return refuse("taken");
-			cup ??= { version, phase: "lobby", level: 1, people: [], entrants: [], rounds: [], fights: {}, ends: 0 };
+			cup ??= { version, phase: "lobby", level: 1, teams: 0, people: [], entrants: [], rounds: [], fights: {}, ends: 0 };
 		}
 		if (!cup) return refuse("no_room");
 		if (cup.version !== version) return refuse("version");
@@ -66,7 +66,8 @@ export class Cup extends DurableObject {
 			if (cup.phase !== "lobby") return refuse("started");
 			if (cup.people.length >= MOST_PEOPLE) return refuse("full");
 			index = cup.people.length;
-			cup.people.push({ me, name: "", pet: "", look: [0, 0], awaySince: 0, hasLeft: false });
+			cup.people.push({ me, name: "", pet: "", look: [0, 0], team: 0, awaySince: 0, hasLeft: false });
+			if (cup.teams) this.seat(cup, index);
 		}
 		for (const socket of this.sockets()) {
 			if (this.who(socket) !== me) continue;
@@ -121,6 +122,22 @@ export class Cup extends DurableObject {
 				if (!isHost || cup.phase !== "lobby") return;
 				cup.level = Math.min(2, Math.max(0, Math.floor(Number(said.level)) || 0));
 				break;
+			case "teams":
+				if (!isHost || cup.phase !== "lobby") return;
+				cup.teams = [0, 2, 4].includes(said.n) ? said.n : 0;
+				if (cup.teams) cup.people.forEach((_, i) => this.seat(cup, i));
+				break;
+			case "move":
+				// Over to the next team with a free place.
+				if (!cup.teams || cup.phase !== "lobby") return;
+				for (let step = 1; step < cup.teams; step++) {
+					const team = (cup.people[index].team + step) % cup.teams;
+					if (cup.people.filter((person) => person.team === team).length < 2) {
+						cup.people[index].team = team;
+						break;
+					}
+				}
+				break;
 			case "start":
 				if (!isHost || cup.phase !== "lobby" || !this.start(cup, said)) return;
 				break;
@@ -150,11 +167,58 @@ export class Cup extends DurableObject {
 		person.look = [0, 1].map((i) => Math.min(999, Math.max(0, Math.floor(Number(look[i])) || 0)));
 	}
 
+	// Puts somebody into the first team with a free place, among those before
+	// them. More people than two teams hold make it four.
+	seat(cup, index) {
+		if (index >= 4) cup.teams = 4;
+		const others = cup.people.slice(0, index);
+		let team = 0;
+		while (others.filter((person) => person.team === team).length >= 2) team++;
+		cup.people[index].team = team;
+	}
+
+	// Two pets to a team. The computer fills the empty places.
+	startTeams(cup, bots) {
+		const spare = [...bots];
+		const teams = [...Array(cup.teams).keys()].map((team) => {
+			const two = cup.people
+				.map((person, index) => ({ person: index, pet: person.pet, look: person.look, team: person.team }))
+				.filter((one) => one.pet && one.team === team)
+				.map(({ person, pet, look }) => ({ person, pet, look }));
+			while (two.length < 2 && spare.length) two.push({ person: -1, pet: spare.shift(), look: [0, 0] });
+			return two;
+		});
+		if (teams.some((two) => two.length < 2) || cup.people.filter((person) => person.pet).length < 2) return false;
+		const isBot = (two) => two.every((one) => one.person < 0);
+		const everybody = [...shuffled(teams.filter((two) => !isBot(two))), ...teams.filter(isBot)].map(([first, partner]) => ({
+			...first,
+			partner,
+		}));
+		cup.entrants = [];
+		(cup.teams === 4 ? SEATS[4] : [0, 1]).forEach((seat, i) => (cup.entrants[seat] = everybody[i]));
+		this.begin(cup);
+		return true;
+	}
+
+	begin(cup) {
+		cup.rounds = [cup.entrants.map((_, i) => i)];
+		for (let left = cup.entrants.length / 2; left >= 1; left /= 2) cup.rounds.push(Array(left).fill(-1));
+		cup.fights = {};
+		cup.phase = "on";
+	}
+
+	// The people who play for this entrant.
+	membersOf(cup, entrant) {
+		const { person, partner } = cup.entrants[entrant];
+		return [person, partner?.person ?? -1].filter((one) => one >= 0).map((one) => cup.people[one]);
+	}
+
 	// `bots` are the pets that the computer may play.
 	start(cup, said) {
 		const people = cup.people.map((person, index) => ({ person, index })).filter(({ person }) => person.pet);
 		const size = people.length > 4 || said.size === 8 ? 8 : 4;
 		const bots = Array.isArray(said.bots) ? said.bots.map((pet) => tidy(pet, 16)).filter(Boolean) : [];
+		if (cup.teams) return this.startTeams(cup, bots);
 		if (people.length < 2 || people.length + bots.length < size) return false;
 		const everybody = [
 			...shuffled(people).map(({ person, index }) => ({ person: index, pet: person.pet, look: person.look })),
@@ -162,10 +226,7 @@ export class Cup extends DurableObject {
 		];
 		cup.entrants = [];
 		SEATS[size].forEach((seat, i) => (cup.entrants[seat] = everybody[i]));
-		cup.rounds = [cup.entrants.map((_, i) => i)];
-		for (let left = size / 2; left >= 1; left /= 2) cup.rounds.push(Array(left).fill(-1));
-		cup.fights = {};
-		cup.phase = "on";
+		this.begin(cup);
 		return true;
 	}
 
@@ -175,17 +236,13 @@ export class Cup extends DurableObject {
 		return two.length === 2 && !two.includes(-1) ? two : null;
 	}
 
-	personOf(cup, entrant) {
-		return cup.people[cup.entrants[entrant].person];
-	}
-
 	// The game of either player tells how a fight went. `side` is 0 or 1.
 	settle(cup, index, said) {
 		const [round, at, side] = [said.round, said.at, said.side].map(Number);
 		if (cup.phase !== "on" || cup.rounds[round + 1]?.[at] !== -1 || ![0, 1].includes(side)) return false;
 		if (isOneByOne(cup.version) && cup.now !== `${round}-${at}`) return false;
 		const two = this.pair(cup, round, at);
-		if (!two?.some((entrant) => cup.entrants[entrant].person === index)) return false;
+		if (!two?.some((entrant) => this.membersOf(cup, entrant).includes(cup.people[index]))) return false;
 		cup.rounds[round + 1][at] = two[side];
 		return true;
 	}
@@ -201,27 +258,31 @@ export class Cup extends DurableObject {
 				if (cup.rounds[round + 1][at] !== -1) continue;
 				const two = this.pair(cup, round, at);
 				if (!two) continue;
-				const people = two.map((entrant) => this.personOf(cup, entrant));
+				// The people of both sides. A side without any is the computer's.
+				const sides = two.map((entrant) => this.membersOf(cup, entrant));
+				const isBot = sides.map((people) => people.length === 0);
 				const key = `${round}-${at}`;
-				const hasLeft = people.map((person) => !person || person.hasLeft);
+				const hasLeft = sides.map((people) => people.every((person) => person.hasLeft));
 				// Everybody else waits for their turn. There is no hurry for them to
 				// be here, and nothing to see when two computers meet.
 				if (takesTurns && cup.now && !(hasLeft[0] && hasLeft[1])) continue;
 				const called = takesTurns ? (cup.fights[key]?.since ?? now) : 0;
-				const isOut = people.map(
-					(person, i) =>
-						hasLeft[i] ||
-						(person.awaySince > 0 && now - person.awaySince >= AWAY_SECONDS * 1000 && now - called >= CALL_SECONDS * 1000),
+				const isOut = sides.map((people) =>
+					people.every(
+						(person) =>
+							person.hasLeft ||
+							(person.awaySince > 0 && now - person.awaySince >= AWAY_SECONDS * 1000 && now - called >= CALL_SECONDS * 1000),
+					),
 				);
 				const fight = (cup.fights[key] ??= {
-					room: takesTurns || (people[0] && people[1]) ? "m" + crypto.randomUUID().replaceAll("-", "").slice(0, 16) : "",
+					room: takesTurns || (!isBot[0] && !isBot[1]) ? "m" + crypto.randomUUID().replaceAll("-", "").slice(0, 16) : "",
 					since: now,
 				});
 				const isLate = now - fight.since > FIGHT_MINUTES * 60000;
 				// A computer gets a walkover against somebody who is gone. Two
 				// computers toss a coin, and so do two who never finish.
-				if (!people[0] !== !people[1]) {
-					if (isLate || (isOut[0] && isOut[1])) cup.rounds[round + 1][at] = two[people[0] ? 1 : 0];
+				if (isBot[0] !== isBot[1]) {
+					if (isLate || (isOut[0] && isOut[1])) cup.rounds[round + 1][at] = two[isBot[0] ? 0 : 1];
 				} else if (isOut[0] && isOut[1]) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
 				else if (isOut[0] || isOut[1]) cup.rounds[round + 1][at] = two[isOut[0] ? 1 : 0];
 				else if (isLate) cup.rounds[round + 1][at] = two[Math.random() < 0.5 ? 0 : 1];
@@ -239,10 +300,11 @@ export class Cup extends DurableObject {
 				s: "cup",
 				phase: cup.phase,
 				level: cup.level,
+				teams: cup.teams ?? 0,
 				you: cup.people.findIndex((person) => person.me === this.who(socket)),
 				// Nobody gets to see what lets somebody else back in.
-				people: cup.people.map(({ name, id, pet, look, awaySince, hasLeft }) => ({
-					name, id, pet, look, here: awaySince === 0 && !hasLeft, hasLeft,
+				people: cup.people.map(({ name, id, pet, look, team, awaySince, hasLeft }) => ({
+					name, id, pet, look, team, here: awaySince === 0 && !hasLeft, hasLeft,
 				})),
 				entrants: cup.entrants,
 				rounds: cup.rounds,

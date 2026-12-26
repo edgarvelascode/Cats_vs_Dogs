@@ -55,6 +55,15 @@ func _makes_sense(said: Dictionary) -> bool:
 			var pair: Variant = said[word][side]
 			if pair is not Array or pair.size() != 2 or pair[0] is not float or pair[1] is not float:
 				return false
+	# Tag team fights have a second pet on each side.
+	if said.has("partners"):
+		for word: String in ["partners", "partner_looks", "partner_people"]:
+			if said.get(word) is not Array or said[word].size() != 2:
+				return false
+		for side in 2:
+			var pair: Variant = said.partner_looks[side]
+			if said.partner_people[side] is not float or pair is not Array or pair.size() != 2 or pair[0] is not float or pair[1] is not float:
+				return false
 	return ["seed", "delay", "home"].all(func(word: String) -> bool: return said.get(word) is float)
 
 

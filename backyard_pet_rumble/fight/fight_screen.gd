@@ -97,6 +97,8 @@ var note := "":
 ## Both only for a fight with somebody on another device.
 var link: OnlineLink
 var lockstep: Lockstep
+## A tag team fight that several people play online. It has begun already.
+var tag_line: TagLine
 var lockstep_seed := 0
 ## Only for a fight between others in the cup, which this player looks at.
 var watched: ShowWatcher
@@ -114,6 +116,9 @@ var _spare_rigs: Array[PetRig] = []
 var _first_rig: PetRig
 ## Tag team: the pets the computer plays, and a computer for each side.
 var _computer_pets: Array[Fighter] = []
+## Everyone in a tag team fight, in the order of the seats.
+var _seated: Array[Fighter] = []
+var _tag_frame := 0
 var _helpers: Array[ComputerPlayer] = []
 var _toss_sprites := {}
 var _trap_sprites := {}
@@ -163,7 +168,9 @@ func _ready() -> void:
 		fight.has_surprises = watched.show.get("yard") == true
 	else:
 		fight.has_surprises = link.surprises if link and lockstep else Sound.surprises and not is_practice
-	fight.surprise_seed = lockstep_seed if lockstep or watched or sender else randi() % 1000000
+	if tag_line:
+		fight.has_surprises = tag_line.go.yard
+	fight.surprise_seed = lockstep_seed if lockstep or watched or sender or tag_line else randi() % 1000000
 	var is_late := watched and watched.waiting() > SHOW_VERY_LATE
 	if is_late:
 		_skip_ahead()
@@ -179,12 +186,14 @@ func _ready() -> void:
 	fight.swapped.connect(_on_swapped)
 	if partners:
 		fight.add_partners(partners[0], partners[1])
-		var everyone: Array[Fighter] = fight.pets + fight.bench
+		_seated = fight.pets + fight.bench
 		for i in computer_run.size():
 			if computer_run[i]:
-				_computer_pets.append(everyone[i])
+				_computer_pets.append(_seated[i])
 		for side in 2:
-			_helpers.append(ComputerPlayer.new(fight, side, computer_level if computer_level >= 0.0 else float(PetSelect.chosen_level)))
+			# Online, every device has to come up with the same moves.
+			var seed_value: int = tag_line.go.seed * 4 + side + 1 if tag_line else 0
+			_helpers.append(ComputerPlayer.new(fight, side, computer_level if computer_level >= 0.0 else float(PetSelect.chosen_level), seed_value))
 	if computer_level >= 0.0:
 		_computer = ComputerPlayer.new(fight, 1, computer_level)
 
@@ -248,6 +257,8 @@ func _ready() -> void:
 	add_child(_overlay)
 	_hud = Hud.new()
 	_hud.fight = fight
+	if tag_line:
+		_hud.mine = _my_side()
 	if lockstep:
 		_hud.mine = lockstep.side
 		_hud.players = players
@@ -270,7 +281,7 @@ func _ready() -> void:
 	_overlay.add_child(_touches)
 	for i in 0 if watched else 2 if _is_shared() else 1:
 		var touch := TouchControls.new()
-		touch.fighter = fight.pets[lockstep.side if lockstep else i]
+		touch.fighter = fight.pets[_side_of_touch(i)]
 		touch.has_partner = fight.is_tag()
 		if _is_shared():
 			touch.half = i
@@ -333,12 +344,17 @@ func _ready() -> void:
 
 ## Two people, one device.
 func _is_shared() -> bool:
-	return computer_level < 0.0 and lockstep == null and watched == null
+	return computer_level < 0.0 and lockstep == null and watched == null and tag_line == null
 
 
 ## The side of the player on this device, or -1 for somebody who just looks on.
 func _my_side() -> int:
-	return -1 if watched else lockstep.side if lockstep else 0
+	return -1 if watched else lockstep.side if lockstep else tag_line.seat % 2 if tag_line else 0
+
+
+## The side that the buttons number `index` play.
+func _side_of_touch(index: int) -> int:
+	return _my_side() if lockstep or tag_line else index
 
 
 func _touch(index: int) -> TouchControls:
@@ -400,6 +416,9 @@ func _physics_process(delta: float) -> void:
 	if lockstep:
 		_step_online(delta)
 		return
+	if tag_line:
+		_step_tagged(delta)
+		return
 	var inputs: Array[FightInput] = [Controls.read(0), Controls.read(1)]
 	for i in _touches.get_child_count():
 		_touch(i).add_to(inputs[i])
@@ -419,6 +438,56 @@ func _physics_process(delta: float) -> void:
 		inputs = sender.add(inputs)
 	fight.step(inputs[0], inputs[1])
 	_announce()
+
+
+## A tag team fight online: play the next frame once everybody is known.
+func _step_tagged(delta: float) -> void:
+	if fight.phase == Fight.Phase.MATCH_OVER:
+		return
+	var input := Controls.read(0)
+	if _touches.get_child_count():
+		_touch(0).add_to(input)
+	if _panel:
+		input = FightInput.new() # The fight goes on behind the pause menu.
+	tag_line.hear(input)
+	_remember_places()
+	if not tag_line.is_ready(_tag_frame):
+		_stalled += delta
+		if tag_line.is_closed or _stalled > STALL_LIMIT:
+			end_online("The connection was lost.")
+		elif _stalled > STALL_NOTE:
+			_banner.text = "Waiting for the other players..."
+			_banner.add_theme_font_size_override("font_size", 48)
+		return
+	if _stalled > STALL_NOTE:
+		_banner.text = ""
+		_banner.add_theme_font_size_override("font_size", 96)
+	_stalled = 0.0
+	var seats := tag_line.take(_tag_frame)
+	var inputs: Array[FightInput] = [_seat_input(0, seats), _seat_input(1, seats)]
+	if sender:
+		inputs = sender.add(inputs)
+	fight.step(inputs[0], inputs[1])
+	_tag_frame += 1
+	tag_line.compare(_tag_frame, fight)
+	if tag_line.is_broken:
+		end_online("The two games got out of step, so nobody wins this one.")
+		return
+	_announce()
+
+
+## What this side does: its player whose pet is in, or the computer. Somebody
+## who waits beside a computer's pet can call themselves in.
+func _seat_input(side: int, seats: Array) -> FightInput:
+	var active := _seated.find(fight.pets[side])
+	var pressed: FightInput = seats[active]
+	if pressed == null:
+		pressed = _helpers[side].read()
+		var waiting: FightInput = seats[(active + 2) % 4]
+		if waiting:
+			pressed.swap = pressed.swap or waiting.swap
+	# Exactly what the sidelines get to see.
+	return FightInput.unpack(pressed.pack())
 
 
 ## Tag team: a computer's pet is played by the computer. A person who is waiting
@@ -581,7 +650,7 @@ func ask_for_rematch() -> void:
 
 
 func _announce() -> void:
-	if fight.phase == Fight.Phase.FIGHTING and fight.frames_left > Fight.ROUND_SECONDS * 60 - 45:
+	if fight.phase == Fight.Phase.FIGHTING and fight.frames_left > fight.round_frames() - 45:
 		_banner.text = "" if is_practice else "Rumble!"
 	elif fight.phase == Fight.Phase.FIGHTING:
 		_banner.text = ""
@@ -762,10 +831,10 @@ func _on_swapped(side: int) -> void:
 	coming.visible = true
 	leaving.visible = false
 	for i in _touches.get_child_count():
-		_touch(i).fighter = fight.pets[lockstep.side if lockstep else i]
+		_touch(i).fighter = fight.pets[_side_of_touch(i)]
 	var fighter := fight.pets[side]
 	if member_names:
-		var now := member_names[side] if fighter.pet == (left if side == 0 else right) else member_names[2 + side]
+		var now := member_names[_seated.find(fighter)]
 		if _hud.players:
 			_hud.players[side] = now
 		for i in _touches.get_child_count():
@@ -1077,6 +1146,9 @@ func _on_match_ended(winner: int) -> void:
 	if watched:
 		var is_person: bool = int(watched.show.people[winner]) >= 0
 		_show_panel(tr("%s wins!") % (players[winner] if is_person else pet.name), "Back to the cup", climb_wanted.emit, words, false)
+	elif tag_line:
+		var names := " & ".join([member_names[winner], member_names[winner + 2]])
+		_show_panel(tr("You win!") if winner == _my_side() else tr("%s wins!") % names, "Back to the cup", climb_wanted.emit, words, false)
 	elif is_cup_fight and lockstep:
 		_show_panel(tr("You win!") if winner == lockstep.side else tr("%s wins!") % link.their_name, "Back to the cup", climb_wanted.emit, words, false)
 	elif lockstep:
@@ -1130,7 +1202,7 @@ func pause() -> void:
 		if not _is_over:
 			_show_panel("You're watching", "Keep watching", _resume, null, false)
 		return
-	if lockstep or sender:
+	if lockstep or sender or tag_line:
 		# The other player can't be made to wait.
 		if not _is_over:
 			_show_panel("The fight goes on!", "Keep fighting", _resume, _controls_help())
