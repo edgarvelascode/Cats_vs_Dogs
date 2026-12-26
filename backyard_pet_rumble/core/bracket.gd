@@ -1,6 +1,7 @@
 class_name Bracket
 extends RefCounted
 ## A knockout cup for 4 or 8 pets, each played by a person or the computer.
+## With teams of two it is for 2 or 4 teams.
 
 ## The cup that is going on, so that the game can be closed in the middle of it.
 const FILE := "user://friends_cup.cfg"
@@ -9,16 +10,27 @@ class Entrant:
 	var pet: PetData
 	## Empty for the computer.
 	var player := ""
-	var is_person: bool:
-		get:
-			return player != ""
+	## The team's second pet and who plays it, when there are teams.
+	var partner: PetData
+	var partner_player := ""
 
 	func _init(which: PetData, who := "") -> void:
 		pet = which
 		player = who
 
+	func join(which: PetData, who := "") -> Entrant:
+		partner = which
+		partner_player = who
+		return self
+
+	## Whether anybody has to play this one.
+	func has_person() -> bool:
+		return player != "" or partner_player != ""
+
 	func title() -> String:
-		return "%s (%s)" % [pet.name, player] if player else pet.name
+		var names := "%s & %s" % [pet.name, partner.name] if partner else pet.name
+		var people := " & ".join([player, partner_player].filter(func(who: String) -> bool: return who != ""))
+		return "%s (%s)" % [names, people] if people else names
 
 
 ## Who is in each round. The first list has everyone, the last only the winner.
@@ -30,7 +42,7 @@ var _winners: Array[int] = []
 
 
 func _init(entrants: Array[Entrant]) -> void:
-	assert(entrants.size() in [4, 8])
+	assert(entrants.size() in ([2, 4] if entrants[0].partner else [4, 8]))
 	rounds = [entrants.duplicate(), []]
 
 
@@ -72,6 +84,9 @@ func save(file := FILE) -> void:
 	var saved := ConfigFile.new()
 	saved.set_value("cup", "pets", rounds[0].map(func(entrant: Entrant) -> String: return entrant.pet.name))
 	saved.set_value("cup", "players", rounds[0].map(func(entrant: Entrant) -> String: return entrant.player))
+	if rounds[0][0].partner:
+		saved.set_value("cup", "partners", rounds[0].map(func(entrant: Entrant) -> String: return entrant.partner.name))
+		saved.set_value("cup", "partner_players", rounds[0].map(func(entrant: Entrant) -> String: return entrant.partner_player))
 	saved.set_value("cup", "winners", _winners)
 	saved.set_value("cup", "level", level)
 	saved.save(file)
@@ -84,12 +99,24 @@ static func open_cup(pets: Array[PetData], file := FILE) -> Bracket:
 		return null
 	var names: Array = saved.get_value("cup", "pets", [])
 	var players: Array = saved.get_value("cup", "players", [])
+	var partners: Array = saved.get_value("cup", "partners", [])
+	var partner_players: Array = saved.get_value("cup", "partner_players", [])
 	var entrants: Array[Entrant] = []
 	for i in names.size():
 		for other in pets:
 			if other.name == names[i] and i < players.size():
 				entrants.append(Entrant.new(other, players[i]))
-	if entrants.size() != names.size() or entrants.size() not in [4, 8]:
+	if entrants.size() != names.size():
+		return null
+	for i in partners.size():
+		for other in pets:
+			if i < entrants.size() and i < partner_players.size() and other.name == partners[i]:
+				entrants[i].join(other, partner_players[i])
+	var joined := entrants.filter(func(entrant: Entrant) -> bool: return entrant.partner != null).size()
+	if partners:
+		if joined != entrants.size() or entrants.size() not in [2, 4]:
+			return null
+	elif entrants.size() not in [4, 8]:
 		return null
 	var result := Bracket.new(entrants)
 	result.level = saved.get_value("cup", "level", 1.0)
@@ -114,6 +141,8 @@ func beaten() -> Array[Entrant]:
 func settle_next(seed_value := 0) -> void:
 	var pair := next_pair()
 	var fight := Fight.new(pair[0].pet, pair[1].pet)
+	if pair[0].partner:
+		fight.add_partners(pair[0].partner, pair[1].partner)
 	var players: Array[ComputerPlayer] = []
 	for side in 2:
 		players.append(ComputerPlayer.new(fight, side, 1.0, seed_value + side if seed_value else 0))

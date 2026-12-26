@@ -4080,3 +4080,24 @@ msgstr "Dúo dinámico"
 
 msgid "Win a tag team fight"
 msgstr "Gana una pelea por parejas"
+
+msgid "Swap"
+msgstr "Cambio"
+
+msgid "Team %d"
+msgstr "Equipo %d"
+
+msgid "%d teams"
+msgstr "%d equipos"
+
+msgid "Tag team: on"
+msgstr "Parejas: sí"
+
+msgid "Tag team: off"
+msgstr "Parejas: no"
+
+msgid "Swap partner (tag team)"
+msgstr "Cambiar de compañero (parejas)"
+
+msgid "Tag team: swap partners during the fight. Teammates share the controls, so hand them over."
+msgstr "Parejas: cambia de compañero durante la pelea. El equipo comparte los controles, así que pásenselos."

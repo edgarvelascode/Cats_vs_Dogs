@@ -5,11 +5,11 @@ extends Node
 const KEYS := [
 	{
 		"left": KEY_A, "right": KEY_D, "hop": KEY_W, "guard": KEY_S,
-		"quick": KEY_F, "heavy": KEY_G, "special": KEY_H, "toss": KEY_T, "big_move": KEY_R,
+		"quick": KEY_F, "heavy": KEY_G, "special": KEY_H, "toss": KEY_T, "big_move": KEY_R, "swap": KEY_E,
 	},
 	{
 		"left": KEY_LEFT, "right": KEY_RIGHT, "hop": KEY_UP, "guard": KEY_DOWN,
-		"quick": KEY_COMMA, "heavy": KEY_PERIOD, "special": KEY_SLASH, "toss": KEY_K, "big_move": KEY_L,
+		"quick": KEY_COMMA, "heavy": KEY_PERIOD, "special": KEY_SLASH, "toss": KEY_K, "big_move": KEY_L, "swap": KEY_M,
 	},
 ]
 
@@ -48,6 +48,7 @@ func _ready() -> void:
 		_add_axis(player, "left", JOY_AXIS_LEFT_X, -1.0)
 		_add_axis(player, "right", JOY_AXIS_LEFT_X, 1.0)
 		_add_axis(player, "big_move", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		_add_axis(player, "swap", JOY_AXIS_TRIGGER_LEFT, 1.0)
 		# Up on the stick or the D-pad hops, too.
 		_add_axis(player, "hop", JOY_AXIS_LEFT_Y, -1.0)
 		var up := InputEventJoypadButton.new()
@@ -60,7 +61,7 @@ func read(player: int) -> FightInput:
 	var input := FightInput.new()
 	input.move = signf(Input.get_axis(_action(player, "left"), _action(player, "right")))
 	input.guard = Input.is_action_pressed(_action(player, "guard"))
-	for press in ["hop", "quick", "heavy", "toss", "special", "big_move"]:
+	for press in ["hop", "quick", "heavy", "toss", "special", "big_move", "swap"]:
 		input.set(press, Input.is_action_just_pressed(_action(player, press)))
 	return input
 

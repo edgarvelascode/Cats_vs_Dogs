@@ -21,6 +21,8 @@ var frames: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 ## The pale part of a life bar, which trails behind the real one.
 var _trail := [1.0, 1.0]
 var _clock := 0.0
+## Which pet each side showed last, so that a tag swap starts a fresh bar.
+var _shown: Array[Fighter] = [null, null]
 ## How far the bars stay from the sides of the screen.
 var _edge := 40.0
 
@@ -34,7 +36,9 @@ func _process(delta: float) -> void:
 	_clock += delta
 	for i in 2:
 		var share := fight.pets[i].life / fight.pets[i].pet.life
-		_trail[i] = share if share > _trail[i] else move_toward(_trail[i], share, delta * 0.35)
+		var is_new := _shown[i] != fight.pets[i]
+		_shown[i] = fight.pets[i]
+		_trail[i] = share if is_new or share > _trail[i] else move_toward(_trail[i], share, delta * 0.35)
 	queue_redraw()
 
 
@@ -98,6 +102,25 @@ func _draw_side(side: int) -> void:
 		draw_set_transform(Vector2(_at(side, 118 + i * 46), row), -0.5, Vector2.ONE * 0.19)
 		draw_texture(toss, -toss.get_size() / 2.0, tint)
 	draw_set_transform(Vector2.ZERO)
+	if fight.is_tag():
+		_draw_partner(side, row + 44.0)
+
+
+## The pet that is waiting: its face and how much life it has left.
+func _draw_partner(side: int, y: float) -> void:
+	var waiting := fight.bench[side]
+	var face := Vector2(_at(side, 22), y)
+	draw_circle(face, 24, Style.INK)
+	draw_circle(face, 20, waiting.pet.color.lightened(0.5))
+	var picture: Texture2D = waiting.pet.portrait
+	var shrink := 38.0 / maxf(picture.get_width(), picture.get_height())
+	var area := Rect2(face - picture.get_size() * shrink / 2.0, picture.get_size() * shrink)
+	draw_texture_rect(picture, area, false, Color(0.4, 0.38, 0.45) if waiting.life <= 0.0 else Color.WHITE)
+	var share := clampf(waiting.life / waiting.pet.life, 0.0, 1.0)
+	var left := _at(side, 52) if side == 0 else _at(side, 52) - 130.0
+	draw_rect(Rect2(left - 4, y - 10, 138, 20), Style.INK)
+	draw_rect(Rect2(left, y - 6, 130, 12), Color("5d5366"))
+	draw_rect(Rect2(left if side == 0 else left + 130.0 * (1.0 - share), y - 6, 130.0 * share, 12), WELL if share > DANGER else LOW)
 
 
 ## Notches at every quarter, and moving stripes when it gets dangerous.

@@ -16,11 +16,22 @@ signal dizzy(loser: int)
 signal finisher_started(winner: int)
 ## The yard joins in. See Surprise.
 signal surprise_started(surprise: Surprise)
+## Tag team: `side` has sent in its other pet.
+signal swapped(side: int)
 
 enum Phase { INTRO, FIGHTING, DIZZY, FINISHER, ROUND_OVER, MATCH_OVER }
 
 const ROUND_SECONDS := 60
 const ROUNDS_TO_WIN := 2
+## A tag team match is one long round: a side is beaten when both pets are.
+const TAG_SECONDS := 90
+## Life the waiting partner gets back each second.
+const BENCH_HEAL := 1.0
+## Frames between two swaps, that nothing can touch the pet that comes in, and
+## that a knocked out pet lies there before the partner takes over.
+const SWAP_REST := 90
+const SWAP_SAFE := 24
+const DOWN_FRAMES := 60
 const INTRO_FRAMES := 100
 const ROUND_OVER_FRAMES := 170
 ## How long a dizzy rival stays up, and how long a finisher plays.
@@ -112,8 +123,13 @@ var finisher := 0
 var flawless: Array[int] = [0, 0]
 var has_guarded: Array[bool] = [false, false]
 var finished_by := -1
+## Tag team: each side's waiting partner, or nothing.
+var bench: Array[Fighter] = [null, null]
 
 var _hits: Array[Dictionary] = []
+var _swap_wanted: Array[int] = [0, 0]
+var _swap_rest: Array[int] = [0, 0]
+var _down: Array[int] = [0, 0]
 var _phase_frames := 0
 var _random := RandomNumberGenerator.new()
 var _until_surprise := 0
@@ -123,11 +139,44 @@ func _init(left: PetData, right: PetData) -> void:
 	pets = [Fighter.new(left), Fighter.new(right)]
 
 
+## Turns this into a tag team match. Call before the first round.
+func add_partners(left: PetData, right: PetData) -> void:
+	bench = [Fighter.new(left), Fighter.new(right)]
+	rounds_to_win = 1
+	for fighter in bench:
+		Twist.bend(twist, fighter)
+
+
+func is_tag() -> bool:
+	return bench[0] != null
+
+
+func can_swap(side: int) -> bool:
+	var fighter := pets[side]
+	return (is_tag() and phase == Phase.FIGHTING and not bench[side].is_out() and _swap_rest[side] == 0
+		and fighter.can_act() and fighter.y <= 0.0 and not fighter.is_undead())
+
+
+## Whether every pet on this side is beaten.
+func side_is_out(side: int) -> bool:
+	return pets[side].is_out() and (bench[side] == null or bench[side].is_out())
+
+
+## How much of its life this side has left, from 0 to 1.
+func side_share(side: int) -> float:
+	var life := pets[side].life
+	var full := pets[side].pet.life
+	if bench[side]:
+		life += bench[side].life
+		full += bench[side].pet.life
+	return life / full
+
+
 func start_round() -> void:
 	round_number += 1
 	phase = Phase.INTRO
 	_phase_frames = INTRO_FRAMES
-	frames_left = ROUND_SECONDS * 60
+	frames_left = (TAG_SECONDS if is_tag() else ROUND_SECONDS) * 60
 	freeze = 0
 	tosses.clear()
 	traps.clear()
@@ -139,6 +188,12 @@ func start_round() -> void:
 	var offset := (START_GAP + Fighter.BODY) / 2.0
 	pets[0].start_round(middle - offset, 1)
 	pets[1].start_round(middle + offset, -1)
+	for side in 2:
+		if bench[side]:
+			bench[side].start_round(pets[side].x, pets[side].facing)
+		_swap_wanted[side] = 0
+		_swap_rest[side] = 0
+		_down[side] = 0
 	round_started.emit(round_number)
 
 
@@ -150,6 +205,9 @@ func step(left: FightInput, right: FightInput) -> void:
 	_play_frame(left, right)
 	for pet in pets:
 		pet.settle()
+	if is_tag():
+		for pet in bench:
+			pet.settle()
 	for toss in tosses:
 		toss.x = rounded(toss.x)
 		toss.y = rounded(toss.y)
@@ -170,6 +228,9 @@ func digest() -> int:
 		facts.append_array([pet.x, pet.y, pet.life, pet.meter, pet.state, pet.frames, pet.tosses_left, pet.facing, pet.fuse, pet.last_breath, pet.glue_frames])
 	for toss in tosses:
 		facts.append_array([toss.x, toss.y])
+	if is_tag():
+		for pet in bench:
+			facts.append_array([pet.pet.name, pet.life, pet.meter])
 	return hash(facts) & 0xffffffff
 
 
@@ -203,6 +264,9 @@ func _fight(left: FightInput, right: FightInput) -> void:
 	has_guarded[1] = has_guarded[1] or right.guard
 	pets[0].listen(left)
 	pets[1].listen(right)
+	for side in 2:
+		if (left if side == 0 else right).swap:
+			_swap_wanted[side] = Fighter.EARLY_PRESS_FRAMES + 1
 	if freeze > 0:
 		freeze -= 1
 		return
@@ -210,14 +274,51 @@ func _fight(left: FightInput, right: FightInput) -> void:
 		_keep_practising()
 	else:
 		frames_left -= 1
+	if is_tag():
+		_step_tag()
 	_step_pets(left, right)
 	_step_tosses()
 	_step_traps()
 	if has_surprises:
 		_step_surprise()
 	_apply_hits()
-	if pets[0].is_out() or pets[1].is_out() or frames_left <= 0:
+	if side_is_out(0) or side_is_out(1) or frames_left <= 0:
 		_end_round()
+
+
+func _step_tag() -> void:
+	for side in 2:
+		var waiting := bench[side]
+		if waiting.life > 0.0:
+			waiting.life = minf(waiting.pet.life, waiting.life + BENCH_HEAL / 60.0)
+		_swap_rest[side] = maxi(0, _swap_rest[side] - 1)
+		if pets[side].is_out():
+			if not waiting.is_out():
+				_down[side] += 1
+				if _down[side] >= DOWN_FRAMES:
+					_swap(side)
+		elif _swap_wanted[side] > 0:
+			_swap_wanted[side] -= 1
+			if can_swap(side):
+				_swap(side)
+
+
+## The partner steps in where the other pet stood. What that one had thrown or
+## left behind leaves with it.
+func _swap(side: int) -> void:
+	var leaving := pets[side]
+	var coming := bench[side]
+	coming.step_in(leaving)
+	coming.safe_frames = SWAP_SAFE
+	pets[side] = coming
+	bench[side] = leaving
+	tosses = tosses.filter(func(toss: Toss) -> bool: return toss.owner != leaving)
+	traps = traps.filter(func(trap: Trap) -> bool: return trap.owner != leaving)
+	_swap_wanted[side] = 0
+	_swap_rest[side] = SWAP_REST
+	_down[side] = 0
+	_keep_apart()
+	swapped.emit(side)
 
 
 func _keep_practising() -> void:
@@ -497,18 +598,22 @@ func report(what: String, who: Fighter) -> void:
 func _end_round() -> void:
 	# Whoever outlasts the other after dying gets to call it a win.
 	for i in 2:
-		if pets[i].is_undead() and pets[1 - i].is_out():
+		if pets[i].is_undead() and side_is_out(1 - i):
 			pets[i].life = 1.0
 		pets[i].last_breath = 0
-	var left := pets[0].life / pets[0].pet.life
-	var right := pets[1].life / pets[1].pet.life
+	# A side that is still in it doesn't finish with a pet on the floor.
+	for i in 2:
+		if is_tag() and pets[i].is_out() and not bench[i].is_out():
+			_swap(i)
+	var left := side_share(0)
+	var right := side_share(1)
 	last_winner = -1
 	if not is_equal_approx(left, right):
 		last_winner = 0 if left > right else 1
 	tosses.clear()
 	traps.clear()
 	surprise = null
-	if last_winner >= 0 and wins[last_winner] + 1 >= rounds_to_win and pets[1 - last_winner].life <= 0.0:
+	if last_winner >= 0 and wins[last_winner] + 1 >= rounds_to_win and side_is_out(1 - last_winner):
 		phase = Phase.DIZZY
 		_phase_frames = DIZZY_FRAMES
 		pets[1 - last_winner].state = Fighter.State.DIZZY
@@ -520,7 +625,7 @@ func _end_round() -> void:
 func _finish_round() -> void:
 	if last_winner >= 0:
 		wins[last_winner] += 1
-		if pets[last_winner].life >= pets[last_winner].pet.life:
+		if side_share(last_winner) >= 1.0:
 			flawless[last_winner] += 1
 		pets[last_winner].state = Fighter.State.WON
 		pets[last_winner].y = 0.0

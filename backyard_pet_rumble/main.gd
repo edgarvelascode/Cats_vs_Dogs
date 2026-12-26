@@ -1033,21 +1033,33 @@ func _show_bracket(bracket: Bracket = null) -> void:
 func _start_bracket_fight(bracket: Bracket) -> void:
 	var pair := bracket.next_pair()
 	# A person who meets the computer always plays on the left.
-	var is_swapped := pair[1].is_person and not pair[0].is_person
+	var is_swapped := pair[1].has_person() and not pair[0].has_person()
 	if is_swapped:
 		pair.reverse()
 	var screen := FightScreen.new()
 	screen.left = _dressed(pair[0].pet, pair[1].pet)
 	screen.right = _dressed(pair[1].pet, pair[0].pet)
-	screen.computer_level = -1.0 if pair[1].is_person else bracket.level
-	if pair[1].is_person:
+	screen.computer_level = -1.0 if pair[1].has_person() else bracket.level
+	if pair[0].partner:
+		screen.partners = [_dressed(pair[0].partner, pair[1].pet), _dressed(pair[1].partner, pair[0].pet)]
+		var computer := tr("Computer")
+		for who: String in [pair[0].player, pair[1].player, pair[0].partner_player, pair[1].partner_player]:
+			screen.computer_run.append(who == "")
+			screen.member_names.append(who if who else computer)
+		screen.players = screen.member_names.slice(0, 2)
+	elif pair[1].has_person():
 		screen.players = [pair[0].player, pair[1].player]
 	screen.place = bracket.place()
 	screen.next_button = "Go on"
 	if bracket.is_final():
 		screen.music = "boss"
-	screen.watchers.assign(bracket.beaten().map(func(entrant: Bracket.Entrant) -> PetData: return entrant.pet))
+	for entrant in bracket.beaten():
+		screen.watchers.append(entrant.pet)
+		if entrant.partner:
+			screen.watchers.append(entrant.partner)
 	screen.match_won.connect(func(winner: int) -> void:
+		if pair[0].partner and pair[winner].has_person():
+			Badges.count("tag")
 		bracket.record(1 - winner if is_swapped else winner)
 		bracket.save())
 	screen.climb_wanted.connect(_show_bracket.bind(bracket))

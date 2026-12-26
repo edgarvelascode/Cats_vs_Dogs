@@ -215,6 +215,28 @@ func start_round(at: float, direction: int) -> void:
 	recharge = { pet.special_1: 30, pet.special_2: 30 }
 
 
+## Tag team: takes over from the partner, on the same spot.
+func step_in(partner: Fighter) -> void:
+	x = partner.x
+	y = 0.0
+	facing = partner.facing
+	state = State.READY
+	move = null
+	frames = 0
+	speed = 0.0
+	air_move = null
+	slow_frames = 0
+	poison_frames = 0
+	tucked_frames = 0
+	quicks = 0
+	heavies = 0
+	_rise = 0.0
+	_shove = 0.0
+	_pressed = ""
+	_dash_wanted = 0
+	_hop_way = 0.0
+
+
 ## Strikes a pose without playing by the rules, for entrances and finishers.
 func act_out(pose: State, motion := MoveData.Motion.BITE, rising := 0.0, pace := 0.0) -> void:
 	state = pose
@@ -667,7 +689,7 @@ func shove(steps: float) -> void:
 
 ## Hit by something that belongs to nobody. It hurts, but never knocks out.
 func bump(damage: float, stun: int, direction: int) -> String:
-	if safe_frames > 0:
+	if safe_frames > 0 or state == State.KNOCKED_OUT:
 		return ""
 	var is_guarding := state == State.GUARD
 	life = maxf(minf(life, 1.0), life - damage * softness * (pet.guard_leak if is_guarding else 1.0))

@@ -9,6 +9,9 @@ signal menu_wanted
 static var size := 4
 static var picks: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
 static var people: Array[bool] = [true, true, false, false, false, false, false, false]
+## Tag team: teams of two, and how many of them.
+static var teams := false
+static var team_count := 4
 
 var pets: Array[PetData] = []
 ## Empty while the cup is being set up.
@@ -48,24 +51,40 @@ func _clear() -> void:
 		child.queue_free()
 
 
+## How many pets are in the cup that is being set up.
+func _places() -> int:
+	return team_count * 2 if teams else size
+
+
 func _show_setup(focus := "") -> void:
 	_clear()
 	_add_label("Friends cup", 58, Style.SUN, Rect2(0, 10, 1280, 70))
 	var help := "Tap a pet to change it. Tap the name to swap a person for the computer."
-	if _shares_one_screen() and people.slice(0, size).count(true) > 1:
+	if _shares_one_screen() and people.slice(0, _places()).count(true) > 1:
 		help = "Tap a name to swap a person for the computer. When two people meet, each gets half of the screen."
+	if teams:
+		help = "Tag team: swap partners during the fight. Teammates share the controls, so hand them over."
 	_add_label(help, 22, Style.PAPER, Rect2(0, 80, 1280, 30))
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = team_count if teams else 4
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 12)
 	var number := 0
-	for i in size:
+	var team_columns: Array[VBoxContainer] = []
+	for t in team_count if teams else 0:
+		var team := VBoxContainer.new()
+		grid.add_child(team)
+		team.add_child(Style.label(tr("Team %d") % (t + 1), 24, Style.SUN, 10))
+		team_columns.append(team)
+	for i in _places():
 		var column := VBoxContainer.new()
-		grid.add_child(column)
+		if teams:
+			team_columns[i / 2].add_child(column)
+		else:
+			grid.add_child(column)
 		var card := Style.button("", pets[picks[i]].color.lightened(0.45))
 		card.name = "Pet%d" % i
-		card.custom_minimum_size = Vector2(220, 150 if size == 8 else 270)
+		card.custom_minimum_size = Vector2(220, 130 if teams else 150 if size == 8 else 270)
 		card.pressed.connect(_change_pet.bind(i))
 		var face := _face(pets[picks[i]])
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
@@ -94,24 +113,36 @@ func _show_setup(focus := "") -> void:
 
 	var start := Style.button("Start the cup", Style.HEAVY, 34)
 	start.pressed.connect(_start)
-	var count := Style.button(tr("%d pets") % size, Style.SUN, 26)
+	var count := Style.button(tr("%d teams") % team_count if teams else tr("%d pets") % size, Style.SUN, 26)
+	count.name = "Count"
 	count.pressed.connect(func() -> void:
-		size = 12 - size
-		_show_setup())
+		if teams:
+			team_count = 6 - team_count
+		else:
+			size = 12 - size
+		_show_setup("Count"))
+	var tag := Style.button("Tag team: on" if teams else "Tag team: off", Style.SPECIAL if teams else Style.PAPER, 26)
+	tag.name = "Tag"
+	tag.pressed.connect(func() -> void:
+		teams = not teams
+		_show_setup("Tag"))
 	var level := Style.button(tr("Computer: %s") % tr(PetSelect.LEVEL_NAMES[PetSelect.chosen_level]), Style.PAPER, 26)
 	level.pressed.connect(func() -> void:
 		PetSelect.chosen_level = (PetSelect.chosen_level + 1) % 3
 		level.text = tr("Computer: %s") % tr(PetSelect.LEVEL_NAMES[PetSelect.chosen_level]))
 	var menu := Style.button("Menu", Style.PAPER, 26)
 	menu.pressed.connect(menu_wanted.emit)
-	_add_buttons([start, count, level, menu])
+	_add_buttons([start, count, tag, level, menu])
+	for button: Button in [count, tag]:
+		if button.name == focus:
+			button.grab_focus.call_deferred()
 	if focus == "":
 		start.grab_focus()
 
 
 ## Goes to the next pet that nobody else has.
 func _change_pet(index: int) -> void:
-	var others := range(size).filter(func(i: int) -> bool: return i != index).map(func(i: int) -> int: return picks[i])
+	var others := range(_places()).filter(func(i: int) -> bool: return i != index).map(func(i: int) -> int: return picks[i])
 	while true:
 		picks[index] = (picks[index] + 1) % pets.size()
 		if picks[index] not in others:
@@ -128,14 +159,18 @@ func _start() -> void:
 	var entrants: Array[Bracket.Entrant] = []
 	var taken: Array[int] = []
 	var number := 0
-	for i in size:
+	for i in _places():
 		# Picks can clash after the cup grew from four pets to eight.
 		while picks[i] in taken:
 			picks[i] = (picks[i] + 1) % pets.size()
 		taken.append(picks[i])
 		if people[i]:
 			number += 1
-		entrants.append(Bracket.Entrant.new(pets[picks[i]], tr("Player %d") % number if people[i] else ""))
+		var who := tr("Player %d") % number if people[i] else ""
+		if teams and i % 2 == 1:
+			entrants[-1].join(pets[picks[i]], who)
+		else:
+			entrants.append(Bracket.Entrant.new(pets[picks[i]], who))
 	bracket = Bracket.new(entrants)
 	bracket.level = PetSelect.chosen_level
 	bracket.save()
@@ -173,7 +208,7 @@ func _show_bracket() -> void:
 	_add_label(tr("Next: %s against %s") % [next[0].title(), next[1].title()], 26, Style.PAPER, Rect2(0, 578, 1280, 40))
 	var go := Style.button("Fight!", Style.HEAVY, 34)
 	go.pressed.connect(fight_wanted.emit.bind(bracket))
-	if not next[0].is_person and not next[1].is_person:
+	if not next[0].has_person() and not next[1].has_person():
 		go.text = "See who wins"
 		go.pressed.disconnect(fight_wanted.emit.bind(bracket))
 		go.pressed.connect(func() -> void:
@@ -187,7 +222,7 @@ func _show_bracket() -> void:
 
 ## The middle of an entrant's picture. Rounds go from left to right.
 func _spot(round_index: int, at: int) -> Vector2:
-	var columns := 4 if bracket.rounds[0].size() == 8 else 3
+	var columns: int = { 8: 4, 4: 3, 2: 2 }[bracket.rounds[0].size()]
 	var rows := bracket.rounds[0].size() >> round_index
 	return Vector2(
 		640.0 + (round_index - (columns - 1) / 2.0) * (960.0 / (columns - 1)),
@@ -217,12 +252,19 @@ func _add_entrant(entrant: Bracket.Entrant, at: Vector2, is_next: bool, is_done:
 	card.modulate = Color(0.62, 0.62, 0.68) if is_done else Color.WHITE
 	var row := HBoxContainer.new()
 	card.add_child(row)
-	var face := _face(entrant.pet)
-	face.custom_minimum_size = Vector2(tall * 0.8, tall * 0.6)
-	row.add_child(face)
-	row.add_child(Style.label(entrant.pet.name + ("\n" + entrant.player if entrant.player else ""), 19 if tall < 60 else 24))
+	var both: Array[PetData] = [entrant.pet]
+	if entrant.partner:
+		both.append(entrant.partner)
+	for pet in both:
+		var face := _face(pet)
+		face.custom_minimum_size = Vector2(tall * (0.5 if entrant.partner else 0.8), tall * 0.6)
+		row.add_child(face)
+	var words := entrant.pet.name + ("\n" + entrant.player if entrant.player else "")
+	if entrant.partner:
+		words = "%s\n%s" % [entrant.pet.name, entrant.partner.name]
+	row.add_child(Style.label(words, 19 if tall < 60 or entrant.partner else 24))
 	_scene.add_child(card)
-	card.size = Vector2(190, tall)
+	card.size = Vector2(230 if entrant.partner else 190, tall)
 	card.position = at - card.size / 2.0
 
 

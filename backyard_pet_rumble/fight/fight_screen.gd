@@ -40,6 +40,13 @@ const MIDDLE := (Fighter.YARD + Fighter.BODY) / 2.0
 
 var left: PetData
 var right: PetData
+## Tag team: the second pet of the left and of the right side.
+var partners: Array[PetData] = []
+var partner_looks: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+## Tag team: which pets the computer plays, and who plays each one. In the order
+## left, right, left partner, right partner.
+var computer_run: Array[bool] = []
+var member_names: Array[String] = []
 ## A ComputerPlayer level, or -1 for two people.
 var computer_level := -1.0
 ## Which tournament fight this is, starting at 1. 0 outside a tournament.
@@ -101,6 +108,13 @@ var is_outdated := false
 var fight: Fight
 
 var _rigs: Array[PetRig] = []
+## Tag team: the rigs of the partners on the bench.
+var _spare_rigs: Array[PetRig] = []
+## Everything added before this one is drawn behind the pets.
+var _first_rig: PetRig
+## Tag team: the pets the computer plays, and a computer for each side.
+var _computer_pets: Array[Fighter] = []
+var _helpers: Array[ComputerPlayer] = []
 var _toss_sprites := {}
 var _trap_sprites := {}
 ## Places one frame ago. Drawing between the two keeps motion smooth on
@@ -162,6 +176,15 @@ func _ready() -> void:
 	fight.dizzy.connect(_on_dizzy)
 	fight.finisher_started.connect(_on_finisher_started)
 	fight.surprise_started.connect(_on_surprise_started)
+	fight.swapped.connect(_on_swapped)
+	if partners:
+		fight.add_partners(partners[0], partners[1])
+		var everyone: Array[Fighter] = fight.pets + fight.bench
+		for i in computer_run.size():
+			if computer_run[i]:
+				_computer_pets.append(everyone[i])
+		for side in 2:
+			_helpers.append(ComputerPlayer.new(fight, side, computer_level if computer_level >= 0.0 else float(PetSelect.chosen_level)))
 	if computer_level >= 0.0:
 		_computer = ComputerPlayer.new(fight, 1, computer_level)
 
@@ -196,6 +219,21 @@ func _ready() -> void:
 		_threads.append(thread)
 	if left.name == right.name or Ladder.TWIN in [left.name, right.name]:
 		_rigs[1].modulate = Color(0.78, 0.86, 1.0) # Tells twins apart.
+	_first_rig = _rigs[0]
+	for side in 2 if fight.is_tag() else 0:
+		var pet := fight.bench[side].pet
+		var rig: PetRig = pet.rig.instantiate()
+		rig.scale = Vector2.ONE * PET_SIZE * Twist.pet_size(twist)
+		add_child(rig)
+		rig.head_size = Twist.head_size(twist)
+		Wardrobe.dress(rig, pet.name, partner_looks[side])
+		rig.visible = false
+		_spare_rigs.append(rig)
+	# Tells twins apart, here too.
+	if fight.is_tag():
+		var lefts := [left.name, partners[0].name]
+		_rigs[1].modulate = Color(0.78, 0.86, 1.0) if right.name in lefts else Color.WHITE
+		_spare_rigs[1].modulate = Color(0.78, 0.86, 1.0) if partners[1].name in lefts else Color.WHITE
 	var yard := SurpriseView.new()
 	yard.fight = fight
 	yard.place = place
@@ -233,12 +271,13 @@ func _ready() -> void:
 	for i in 0 if watched else 2 if _is_shared() else 1:
 		var touch := TouchControls.new()
 		touch.fighter = fight.pets[lockstep.side if lockstep else i]
+		touch.has_partner = fight.is_tag()
 		if _is_shared():
 			touch.half = i
 			touch.player = players[i]
 		_touches.add_child(touch)
-	if _is_shared() or watched:
-		_hud.players = players
+	if _is_shared() or watched or member_names:
+		_hud.players = players.duplicate()
 	_banner = Style.label("", 96, Style.SUN, 26)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_banner.offset_bottom = -200
@@ -365,7 +404,10 @@ func _physics_process(delta: float) -> void:
 	for i in _touches.get_child_count():
 		_touch(i).add_to(inputs[i])
 	_remember_places()
-	if _computer:
+	if fight.is_tag():
+		for side in 2:
+			inputs[side] = _input_for(side, inputs[side])
+	elif _computer:
 		inputs[1] = _computer.read()
 	if _practice:
 		inputs[1] = _practice.step(inputs[0], delta)
@@ -377,6 +419,17 @@ func _physics_process(delta: float) -> void:
 		inputs = sender.add(inputs)
 	fight.step(inputs[0], inputs[1])
 	_announce()
+
+
+## Tag team: a computer's pet is played by the computer. A person who is waiting
+## on that side can still call themselves in.
+func _input_for(side: int, pressed: FightInput) -> FightInput:
+	if fight.pets[side] not in _computer_pets:
+		return pressed
+	var result := _helpers[side].read()
+	if fight.bench[side] not in _computer_pets:
+		result.swap = result.swap or pressed.swap
+	return result
 
 
 ## Plays the next frame as soon as both players' buttons for it are known.
@@ -677,7 +730,7 @@ func _show_traps() -> void:
 			sprite.scale = Vector2.ONE * (0.34 if trap.move.kind == MoveData.Kind.TOSS else 0.6)
 			sprite.position = to_screen(trap.x, 0.0) + Vector2(0, -6)
 			add_child(sprite)
-			move_child(sprite, _rigs[0].get_index())
+			move_child(sprite, _first_rig.get_index())
 			_trap_sprites[trap] = sprite
 		var left_over: float = trap.move.lingers * 60.0 - trap.age
 		_trap_sprites[trap].visible = left_over > 60.0 or int(left_over / 6.0) % 2 == 0
@@ -697,6 +750,33 @@ func _on_surprise_started(surprise: Surprise) -> void:
 	if surprise.kind == Surprise.Kind.GUST:
 		_effects.add("words", _camera.position - Vector2(0, 150), Color.WHITE, 1.2, 1.1, "Hold on tight!")
 	_play("whoosh.wav", 0.6 if surprise.kind == Surprise.Kind.GUST else 0.85, -6.0)
+
+
+## The partner's picture takes the other one's place.
+func _on_swapped(side: int) -> void:
+	var leaving := _rigs[side]
+	var coming := _spare_rigs[side]
+	_rigs[side] = coming
+	_spare_rigs[side] = leaving
+	coming.position = leaving.position
+	coming.visible = true
+	leaving.visible = false
+	for i in _touches.get_child_count():
+		_touch(i).fighter = fight.pets[lockstep.side if lockstep else i]
+	var fighter := fight.pets[side]
+	if member_names:
+		var now := member_names[side] if fighter.pet == (left if side == 0 else right) else member_names[2 + side]
+		if _hud.players:
+			_hud.players[side] = now
+		for i in _touches.get_child_count():
+			if _touch(i).half == side:
+				_touch(i).player = now
+	var feet := to_screen(fighter.x, 0.0)
+	_last_places[side] = Vector2(fighter.x, fighter.y)
+	_effects.add("puff", feet + Vector2(0, -60), Color.WHITE, 1.6, 0.35)
+	_effects.add("ring", feet, Style.SUN, 0.5, 0.25)
+	_play("whoosh.wav", 0.8, -8.0)
+	Sound.cry(fighter.pet, false, 0.5)
 
 
 ## Lets the people on this device feel a hit, their own pets' most of all.

@@ -27,6 +27,7 @@ var level: float
 
 var _me: Fighter
 var _foe: Fighter
+var _side := 0
 var _fight: Fight
 var _random := RandomNumberGenerator.new()
 var _pause := 0
@@ -48,6 +49,7 @@ var _notices := false
 
 func _init(fight: Fight, side: int, difficulty: float, seed_value := 0) -> void:
 	_fight = fight
+	_side = side
 	_me = fight.pets[side]
 	_foe = fight.pets[1 - side]
 	level = difficulty
@@ -57,6 +59,7 @@ func _init(fight: Fight, side: int, difficulty: float, seed_value := 0) -> void:
 
 func read() -> FightInput:
 	var input := FightInput.new()
+	_look_again()
 	if _fight.phase == Fight.Phase.DIZZY and _fight.pets[_fight.last_winner] == _me:
 		_finish_off(input)
 	if _fight.phase != Fight.Phase.FIGHTING:
@@ -89,6 +92,30 @@ func read() -> FightInput:
 		_dash -= 1
 		input.move = _me.facing if _dash % 2 == 1 else 0
 	return input
+
+
+## In a tag team, either pet may have changed. What it saw of the old one no
+## longer counts.
+func _look_again() -> void:
+	if _me == _fight.pets[_side] and _foe == _fight.pets[1 - _side]:
+		return
+	_me = _fight.pets[_side]
+	_foe = _fight.pets[1 - _side]
+	_punishes = false
+	_quicks_seen = 0
+	_heavies_seen = 0
+	_seen_frames = 0
+	_answered = false
+	_dash = 0
+
+
+## A tired pet makes room for a partner that is in better shape.
+func _wants_to_swap() -> bool:
+	if not _fight.can_swap(_side):
+		return false
+	var partner := _fight.bench[_side]
+	var mine := _me.life / _me.pet.life
+	return mine < 0.45 and partner.life / partner.pet.life > mine + 0.2 and _random.randf() < _at_level(BOLDNESS) * 0.5
 
 
 ## Walks up to a dizzy rival and does the finisher.
@@ -161,6 +188,9 @@ func _choose(input: FightInput) -> void:
 	var pet := _me.pet
 	var gap := _me.gap_to(_foe)
 	var toward := float(_me.facing)
+	if _wants_to_swap():
+		input.swap = true
+		return
 	_walk = toward if gap > pet.quick.reach - 1.0 else 0.0
 	if _random.randf() > _at_level(BOLDNESS):
 		_walk = [toward, 0.0, -toward][_random.randi_range(0, 2)]
