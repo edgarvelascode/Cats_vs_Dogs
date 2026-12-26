@@ -3951,3 +3951,189 @@ msgstr "Mira cómo va vestida cada mascota y cámbialo"
 
 msgid "Pick a pet to change what it wears."
 msgstr "Elige una mascota para cambiar lo que lleva."
+
+msgid "Achievements"
+msgstr "Logros"
+
+msgid "Goals to reach, with hats as prizes"
+msgstr "Metas por cumplir, con sombreros de premio"
+
+msgid "Done: %d of %d"
+msgstr "Logrados: %d de %d"
+
+msgid "Done!"
+msgstr "¡Hecho!"
+
+msgid "Prizes:"
+msgstr "Premios:"
+
+msgid "Achievement: %s"
+msgstr "Logro: %s"
+
+msgid "Earn %d achievements (%d so far)"
+msgstr "Consigue %d logros (llevas %d)"
+
+msgid "Headphones"
+msgstr "Audífonos"
+
+msgid "Flower crown"
+msgstr "Corona de flores"
+
+msgid "Pirate hat"
+msgstr "Sombrero pirata"
+
+msgid "Halo"
+msgstr "Aureola"
+
+msgid "First win"
+msgstr "Primera victoria"
+
+msgid "Win a fight"
+msgstr "Gana una pelea"
+
+msgid "Regular"
+msgstr "De la casa"
+
+msgid "Win 25 fights"
+msgstr "Gana 25 peleas"
+
+msgid "Backyard legend"
+msgstr "Leyenda del patio"
+
+msgid "Win 100 fights"
+msgstr "Gana 100 peleas"
+
+msgid "Best friends"
+msgstr "Mejores amigos"
+
+msgid "Win 10 fights with one pet"
+msgstr "Gana 10 peleas con la misma mascota"
+
+msgid "Try everyone"
+msgstr "Prueba a todos"
+
+msgid "Win with 10 different pets"
+msgstr "Gana con 10 mascotas distintas"
+
+msgid "Not a scratch"
+msgstr "Ni un rasguño"
+
+msgid "Win a round without losing any life"
+msgstr "Gana un asalto sin perder vida"
+
+msgid "Hands down"
+msgstr "A guardia baja"
+
+msgid "Win a fight without ever guarding"
+msgstr "Gana una pelea sin cubrirte"
+
+msgid "Show-off"
+msgstr "Presumido"
+
+msgid "Do 10 finishers"
+msgstr "Haz 10 remates"
+
+msgid "Top of the fence"
+msgstr "En lo alto de la cerca"
+
+msgid "Win the Backyard Cup"
+msgstr "Gana la Copa del Patio"
+
+msgid "Grand champion"
+msgstr "Gran campeón"
+
+msgid "Win the Grand Rumble"
+msgstr "Gana el Gran Rumble"
+
+msgid "Shiny"
+msgstr "Reluciente"
+
+msgid "Earn a gold collar"
+msgstr "Consigue un collar de oro"
+
+msgid "Collector"
+msgstr "Coleccionista"
+
+msgid "Earn 5 collars"
+msgstr "Consigue 5 collares"
+
+msgid "Last one standing"
+msgstr "El último en pie"
+
+msgid "Beat all 5 in one Boss Rush"
+msgstr "Vence a los 5 en un Boss Rush"
+
+msgid "Day by day"
+msgstr "Día a día"
+
+msgid "Win 7 daily challenges"
+msgstr "Gana 7 retos diarios"
+
+msgid "Good neighbor"
+msgstr "Buen vecino"
+
+msgid "Win an online fight"
+msgstr "Gana una pelea en línea"
+
+msgid "Dynamic duo"
+msgstr "Dúo dinámico"
+
+msgid "Win a tag team fight"
+msgstr "Gana una pelea por parejas"
+
+msgid "Swap"
+msgstr "Cambio"
+
+msgid "Team %d"
+msgstr "Equipo %d"
+
+msgid "%d teams"
+msgstr "%d equipos"
+
+msgid "Tag team: on"
+msgstr "Parejas: sí"
+
+msgid "Tag team: off"
+msgstr "Parejas: no"
+
+msgid "Swap partner (tag team)"
+msgstr "Cambiar de compañero (parejas)"
+
+msgid "Tag team: swap partners during the fight. Teammates share the controls, so hand them over."
+msgstr "Parejas: cambia de compañero durante la pelea. El equipo comparte los controles, así que pásenselos."
+
+msgid "Change team"
+msgstr "Cambiar de equipo"
+
+msgid "Waiting for the other players..."
+msgstr "Esperando a los demás jugadores..."
+
+msgid "Each column is a team. Tap Change team to move."
+msgstr "Cada columna es un equipo. Toca Cambiar de equipo para moverte."
+
+msgid "Collars, belts, suits and frames"
+msgstr "Collares, cinturones, trajes y marcos"
+
+msgid "Collars and belts"
+msgstr "Collares y cinturones"
+
+msgid "No belt"
+msgstr "Sin cinturón"
+
+msgid "Bronze belt"
+msgstr "Cinturón de bronce"
+
+msgid "Silver belt"
+msgstr "Cinturón de plata"
+
+msgid "Gold belt"
+msgstr "Cinturón de oro"
+
+msgid "Color and belt"
+msgstr "Color y cinturón"
+
+msgid "Belt"
+msgstr "Cinturón"
+
+msgid "Tap again for the next one."
+msgstr "Toca otra vez para ver el siguiente."

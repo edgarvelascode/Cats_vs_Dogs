@@ -10,6 +10,7 @@ const FADES := Vector2(0.2, 1.0)
 const HOME := {
 	"toss": Vector2(424, 88), "quick": Vector2(286, 92), "heavy": Vector2(142, 92),
 	"special": Vector2(212, 216), "guard": Vector2(78, 224), "big_move": Vector2(344, 220),
+	"swap": Vector2(452, 204),
 	"stick": Vector2(170, 160),
 }
 

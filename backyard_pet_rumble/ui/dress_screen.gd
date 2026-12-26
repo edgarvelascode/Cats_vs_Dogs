@@ -1,6 +1,6 @@
 class_name DressScreen
 extends CanvasLayer
-## The wardrobe: a color, a hat, a collar and a suit for one pet, and the
+## The wardrobe: a color, a hat, a collar, a belt and a suit for one pet, and the
 ## player's frames.
 
 signal back_wanted
@@ -42,7 +42,7 @@ func _ready() -> void:
 	column.position = Vector2(494, 84)
 	column.add_theme_constant_override("separation", 7)
 	page.add_child(column)
-	column.add_child(_make_heading("Color"))
+	column.add_child(_make_heading("Color and belt"))
 	var colors := _make_row(column)
 	for i in Wardrobe.COLORS.size():
 		var tile := _make_tile(Wardrobe.COLORS[i][0], Wardrobe.is_color_open(pet.name, i), Wardrobe.color_goal(pet.name, i))
@@ -52,6 +52,7 @@ func _ready() -> void:
 		tile.pressed.connect(_choose.bind(tile, func() -> void: _look.x = Wardrobe.outfit(i, Wardrobe.suit_of(_look))))
 		colors.add_child(tile)
 		_tiles[tile] = func() -> bool: return Wardrobe.color_of(_look) == i
+	_add_belt(colors)
 	column.add_child(_make_heading("To wear"))
 	var items := _make_row(column)
 	for i in Wardrobe.ITEMS.size():
@@ -76,6 +77,26 @@ func _ready() -> void:
 	foot.add_child(done)
 	_refresh()
 	done.grab_focus.call_deferred()
+
+
+## One tile for the belts. Tapping it goes through those that are won.
+func _add_belt(row: Control) -> void:
+	var won := range(1, Wardrobe.BELTS.size()).filter(func(i: int) -> bool: return Wardrobe.is_open(Wardrobe.BELTS[i]))
+	var tile := _make_tile("Belt", not won.is_empty(), Wardrobe.goal(Wardrobe.BELTS[1]))
+	var picture := tile.get_node("Picture") as TextureRect
+	var show_it := func() -> void:
+		var belt := Wardrobe.belt_of(_look)
+		var shown: int = belt if belt else won[-1] if won else 1
+		picture.texture = load("res://art/wear/%s.png" % Wardrobe.BELTS[shown][1])
+		if won:
+			tile.set_meta("about", "%s. %s" % [tr(Wardrobe.BELTS[shown][0]), tr("Tap again for the next one.")])
+	show_it.call()
+	tile.pressed.connect(_choose.bind(tile, func() -> void:
+		var steps := [0] + won
+		_look = Wardrobe.with_belt(_look, steps[(steps.find(Wardrobe.belt_of(_look)) + 1) % steps.size()])
+		show_it.call()))
+	row.add_child(tile)
+	_tiles[tile] = func() -> bool: return Wardrobe.belt_of(_look) > 0
 
 
 ## Collars, then suits and frames for the name and the life bar. Those only show

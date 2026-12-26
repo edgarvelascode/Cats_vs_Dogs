@@ -2,7 +2,7 @@ class_name FightInput
 extends RefCounted
 ## What one player, or the computer, is pressing during one frame.
 
-const PRESSES: Array[String] = ["hop", "quick", "heavy", "toss", "special", "big_move"]
+const PRESSES: Array[String] = ["hop", "quick", "heavy", "toss", "special", "big_move", "swap"]
 
 var move := 0.0 ## -1 is left, 1 is right.
 var guard := false ## True for as long as Guard is held.
@@ -12,6 +12,7 @@ var heavy := false
 var toss := false
 var special := false
 var big_move := false
+var swap := false ## Tag team only.
 
 
 ## Everything above in one small number, to send to another player.

@@ -326,7 +326,7 @@ static func has_joined(id: String, files := FILES) -> bool:
 
 ## Every climb, collar, outfit and unlocked pet is gone after this.
 static func forget_everything() -> void:
-	for saved: String in FILES + [Rush.FILE, Bracket.FILE, Daily.FILE, Wardrobe.FILE, Season.FILE]:
+	for saved: String in FILES + [Rush.FILE, Bracket.FILE, Daily.FILE, Wardrobe.FILE, Season.FILE, Badges.FILE]:
 		DirAccess.remove_absolute(saved)
 
 

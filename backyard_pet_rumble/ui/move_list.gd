@@ -6,6 +6,7 @@ const ROWS: Array[Array] = [
 	["Move, tap twice to dash", ["left", "right"]],
 	["Hop", ["hop"]],
 	["Guard (hold)", ["guard"]],
+	["Swap partner (tag team)", ["swap"]],
 ]
 ## How to do each of a pet's moves, and which control that takes.
 const MOVES := {

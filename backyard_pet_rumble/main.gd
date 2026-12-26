@@ -56,6 +56,7 @@ var _cup: CupLink
 ## player fight the computer.
 var _watcher: ShowWatcher
 var _sender: ShowSender
+var _tag: TagLine
 ## Shows on top of a fight, while the player changes pets for a rematch.
 var _picker: PetSelect
 ## The room from a friend's link, until the player is in it.
@@ -90,7 +91,7 @@ func _follow_invite() -> bool:
 			code = Invite.code_in(word)
 	if code == "" or not OnlineLink.is_possible() or OnlineLink.open_room_of_mine().get("code") == code:
 		return false
-	if _cup or _screen is FightScreen and (_screen as FightScreen).lockstep:
+	if _cup or _screen is FightScreen and ((_screen as FightScreen).lockstep or (_screen as FightScreen).tag_line):
 		return false # In the middle of something with somebody else.
 	_hang_up()
 	if code.begins_with("c"):
@@ -128,6 +129,7 @@ func _notification(what: int) -> void:
 func show_start(opens_cups := false, opens_extras := false) -> void:
 	_invited_to = ""
 	_hang_up()
+	_hang_up_tag()
 	_look_away()
 	if _cup:
 		_cup.leave()
@@ -148,6 +150,7 @@ func show_start(opens_cups := false, opens_extras := false) -> void:
 	screen.daily_chosen.connect(_show_daily)
 	screen.scenes_chosen.connect(_show_scenes)
 	screen.wardrobe_chosen.connect(_show_closet)
+	screen.badges_chosen.connect(_show_badges)
 	screen.name_wanted.connect(func() -> void: _ask_name(show_start, show_start))
 	screen.backup_wanted.connect(_show_backup)
 	screen.leaderboard_wanted.connect(_show_leaderboard.bind(show_start))
@@ -349,6 +352,13 @@ func _dress_up(pet: PetData, mode: PetSelect.Mode, cup: Ladder.Cup) -> void:
 	_show(screen)
 
 
+func _show_badges() -> void:
+	var screen := BadgesScreen.new()
+	screen.back_wanted.connect(show_start.bind(false, true))
+	_show(screen)
+	Sound.play_music("menu")
+
+
 ## Everyone's wardrobe in one place, from the Extras page.
 func _show_closet() -> void:
 	var screen := ClosetScreen.new()
@@ -371,6 +381,7 @@ func _reward(screen: FightScreen, side := 0, then := Callable()) -> void:
 		var id := screen.left.name if side == 0 else screen.right.name
 		var before := Wardrobe.open_names(id)
 		Season.played()
+		Badges.fought(screen.fight, side, screen.link != null)
 		if winner == side:
 			if then:
 				then.call()
@@ -627,6 +638,7 @@ func _show_online_cup() -> void:
 			_cup.look = Wardrobe.look_of(pet.name)
 			_cup.introduce()))
 	screen.watch_wanted.connect(_watch)
+	_hang_up_tag()
 	if not _cup.changed.is_connected(_check_cup_call):
 		_cup.changed.connect(_check_cup_call)
 		_cup.changed.connect(_look_on)
@@ -644,6 +656,10 @@ func _check_cup_call() -> void:
 	var screen := _screen as CupScreen
 	if screen and screen.is_calling and _link and _link.get_meta("room", "") != _cup.my_fight().get("room", ""):
 		_hang_up()
+		screen.is_calling = false
+		screen.refresh()
+	elif screen and screen.is_calling and _tag and (_tag.is_closed or _tag.room != _cup.my_fight().get("room", "")):
+		_hang_up_tag()
 		screen.is_calling = false
 		screen.refresh()
 
@@ -712,6 +728,17 @@ func _watch() -> void:
 		var person := int(show.people[side])
 		var is_person: bool = person >= 0 and person < _cup.cup.people.size()
 		screen.players.append(Rivals.shown(_cup.cup.people[person].name) if is_person else tr("Computer"))
+	if show.has("partners"):
+		var partners := _named(show.partners)
+		if partners.size() < 2:
+			return
+		screen.partners = [_dressed(partners[0], pair[1], seed_value % 2), _dressed(partners[1], pair[0], seed_value % 2)]
+		for i in 4:
+			var person := int(show.people[i] if i < 2 else show.partner_people[i - 2])
+			var is_known: bool = person >= 0 and person < _cup.cup.people.size()
+			screen.member_names.append(Rivals.shown(_cup.cup.people[person].name) if is_known else tr("Computer"))
+		for side in 2:
+			screen.partner_looks[side] = Wardrobe.checked(Vector2i(int(show.partner_looks[side][0]), int(show.partner_looks[side][1])))
 	_add_onlookers(screen, _watcher.get_meta("fight"))
 	screen.climb_wanted.connect(_show_online_cup)
 	screen.menu_wanted.connect(show_start)
@@ -757,6 +784,12 @@ func _named(names: Array) -> Array[PetData]:
 
 
 func _start_cup_fight(fight: Dictionary) -> void:
+	if fight.team:
+		if fight.is_shared:
+			_call_tag_team(fight)
+		else:
+			_start_own_tag_team(fight)
+		return
 	if fight.is_shared:
 		_call_cup_rival(fight)
 		return
@@ -806,6 +839,125 @@ func _call_cup_rival(fight: Dictionary) -> void:
 		if is_instance_valid(link) and link == _link and _screen is CupScreen and _cup and _cup.my_fight().get("room") == fight.room:
 			_call_cup_rival(fight))
 	_link.enter_room(fight.room, fight.side == 0, _cup.me)
+
+
+func _hang_up_tag() -> void:
+	if _tag:
+		_tag.hang_up()
+		_tag = null
+
+
+## A tag team fight with other people in it: everybody meets on one line.
+func _call_tag_team(fight: Dictionary) -> void:
+	_look_away()
+	_hang_up_tag()
+	_tag = TagLine.new()
+	_tag.room = fight.room
+	_tag.me = _cup.me
+	_tag.seat = fight.seat
+	for seat in 4:
+		var entry: Dictionary = _cup.cup.entrants[fight.entrants[seat % 2]]
+		var person := int((entry if seat < 2 else entry.partner).person)
+		if person >= 0 and not _cup.cup.people[person].get("hasLeft", false):
+			_tag.people.append(seat)
+	_tag.began.connect(_start_tag_team.bind(fight))
+	add_child(_tag)
+
+
+## The four of a tag team fight, in the order of the seats.
+func _tag_screen(fight: Dictionary, seed_value: int, order: Array[int]) -> FightScreen:
+	var entries: Array[Dictionary] = []
+	for seat in order:
+		var entry: Dictionary = _cup.cup.entrants[fight.entrants[seat % 2]]
+		entries.append(entry if seat < 2 else entry.partner)
+	var fighters: Array[PetData] = []
+	for entry in entries:
+		var known := _named([str(entry.pet)])
+		fighters.append(known[0] if known else PETS[0])
+	var screen := FightScreen.new()
+	screen.left = _dressed(fighters[0], fighters[1], seed_value % 2)
+	screen.right = _dressed(fighters[1], fighters[0], seed_value % 2)
+	screen.partners = [_dressed(fighters[2], fighters[1], seed_value % 2), _dressed(fighters[3], fighters[0], seed_value % 2)]
+	for i in 4:
+		var person := int(entries[i].person)
+		var look := Wardrobe.checked(Vector2i(int(entries[i].look[0]), int(entries[i].look[1])))
+		if i < 2:
+			screen.looks[i] = look
+		else:
+			screen.partner_looks[i - 2] = look
+		screen.member_names.append(Rivals.shown(_cup.cup.people[person].name) if person >= 0 else tr("Computer"))
+	screen.players = screen.member_names.slice(0, 2)
+	screen.lockstep_seed = seed_value
+	screen.computer_level = float(_cup.cup.level)
+	screen.is_cup_fight = true
+	screen.next_button = "Back to the cup"
+	screen.place = Location.home(fighters[1])
+	_add_onlookers(screen, fight)
+	screen.climb_wanted.connect(_show_online_cup)
+	screen.menu_wanted.connect(show_start)
+	return screen
+
+
+## What the sidelines need to know about the same fight.
+func _tag_show(screen: FightScreen, fight: Dictionary, order: Array[int], delay: int, yard: bool) -> Dictionary:
+	var people: Array[int] = []
+	for seat in order:
+		var entry: Dictionary = _cup.cup.entrants[fight.entrants[seat % 2]]
+		people.append(int((entry if seat < 2 else entry.partner).person))
+	var pairs := func(both: Array[Vector2i]) -> Array: return both.map(func(one: Vector2i) -> Array: return [one.x, one.y])
+	var frames: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+	return {
+		"t": "show", "pets": [screen.left.name, screen.right.name], "looks": pairs.call(screen.looks), "frames": pairs.call(frames),
+		"people": people.slice(0, 2), "partners": [screen.partners[0].name, screen.partners[1].name],
+		"partner_looks": pairs.call(screen.partner_looks), "partner_people": people.slice(2, 4),
+		"seed": screen.lockstep_seed, "delay": delay, "yard": yard, "home": 1,
+	}
+
+
+func _start_tag_team(fight: Dictionary) -> void:
+	if _tag == null or _cup == null or _cup.my_fight().get("room") != fight.room:
+		return
+	var order: Array[int] = [0, 1, 2, 3]
+	var screen := _tag_screen(fight, _tag.go.seed, order)
+	screen.tag_line = _tag
+	# The first of the players shows the fight to everybody else.
+	var here := _tag.people.filter(func(seat: int) -> bool: return seat not in _tag.gone)
+	if here and here.min() == _tag.seat:
+		_sender = ShowSender.new()
+		_sender.room = fight.room
+		_sender.me = _cup.me
+		_sender.show = _tag_show(screen, fight, order, 0, _tag.go.yard)
+		add_child(_sender)
+		screen.sender = _sender
+	var side: int = fight.side
+	screen.match_won.connect(func(winner: int) -> void:
+		if winner == side:
+			Badges.count("tag")
+		_cup.report(fight.round, fight.at, winner))
+	_show(screen)
+
+
+## Nobody else is in this one, so it needs no line. This player's team is on the
+## left, with their own pet first or waiting.
+func _start_own_tag_team(fight: Dictionary) -> void:
+	var side: int = fight.side
+	var order: Array[int] = [side, 1 - side, side + 2, 3 - side]
+	var seed_value := randi() % 1000000
+	var screen := _tag_screen(fight, seed_value, order)
+	for seat in order:
+		screen.computer_run.append(seat != fight.seat)
+	_look_away()
+	_sender = ShowSender.new()
+	_sender.room = fight.room
+	_sender.me = _cup.me
+	_sender.show = _tag_show(screen, fight, order, 0, Sound.surprises)
+	add_child(_sender)
+	screen.sender = _sender
+	screen.match_won.connect(func(winner: int) -> void:
+		if winner == 0:
+			Badges.count("tag")
+		_cup.report(fight.round, fight.at, side if winner == 0 else 1 - side))
+	_show(screen)
 
 
 func _hang_up() -> void:
@@ -1024,21 +1176,33 @@ func _show_bracket(bracket: Bracket = null) -> void:
 func _start_bracket_fight(bracket: Bracket) -> void:
 	var pair := bracket.next_pair()
 	# A person who meets the computer always plays on the left.
-	var is_swapped := pair[1].is_person and not pair[0].is_person
+	var is_swapped := pair[1].has_person() and not pair[0].has_person()
 	if is_swapped:
 		pair.reverse()
 	var screen := FightScreen.new()
 	screen.left = _dressed(pair[0].pet, pair[1].pet)
 	screen.right = _dressed(pair[1].pet, pair[0].pet)
-	screen.computer_level = -1.0 if pair[1].is_person else bracket.level
-	if pair[1].is_person:
+	screen.computer_level = -1.0 if pair[1].has_person() else bracket.level
+	if pair[0].partner:
+		screen.partners = [_dressed(pair[0].partner, pair[1].pet), _dressed(pair[1].partner, pair[0].pet)]
+		var computer := tr("Computer")
+		for who: String in [pair[0].player, pair[1].player, pair[0].partner_player, pair[1].partner_player]:
+			screen.computer_run.append(who == "")
+			screen.member_names.append(who if who else computer)
+		screen.players = screen.member_names.slice(0, 2)
+	elif pair[1].has_person():
 		screen.players = [pair[0].player, pair[1].player]
 	screen.place = bracket.place()
 	screen.next_button = "Go on"
 	if bracket.is_final():
 		screen.music = "boss"
-	screen.watchers.assign(bracket.beaten().map(func(entrant: Bracket.Entrant) -> PetData: return entrant.pet))
+	for entrant in bracket.beaten():
+		screen.watchers.append(entrant.pet)
+		if entrant.partner:
+			screen.watchers.append(entrant.partner)
 	screen.match_won.connect(func(winner: int) -> void:
+		if pair[0].partner and pair[winner].has_person():
+			Badges.count("tag")
 		bracket.record(1 - winner if is_swapped else winner)
 		bracket.save())
 	screen.climb_wanted.connect(_show_bracket.bind(bracket))

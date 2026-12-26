@@ -13,18 +13,19 @@ const LIMIT = 60 * 60 * 15;
 const EARLY = 60;
 
 export class Tape {
-	constructor(storage) {
+	constructor(storage, sides = 2) {
 		this.storage = storage;
+		this.sides = [...Array(sides).keys()];
 		this.show = "";
-		this.inputs = [[], []];
+		this.inputs = this.sides.map(() => []);
 		this.early = [];
 	}
 
-	static async load(storage) {
-		const tape = new Tape(storage);
+	static async load(storage, sides = 2) {
+		const tape = new Tape(storage, sides);
 		tape.show = (await storage.get("show")) ?? "";
 		tape.wait();
-		for (const side of [0, 1]) {
+		for (const side of tape.sides) {
 			const pages = await storage.list({ prefix: `tape-${side}-` });
 			if (pages.size === 0) continue;
 			tape.inputs[side] = [];
@@ -42,7 +43,7 @@ export class Tape {
 		} catch {
 			// No fight yet.
 		}
-		this.inputs = [Array(delay).fill(1), Array(delay).fill(1)];
+		this.inputs = this.sides.map(() => Array(delay).fill(1));
 	}
 
 	async begin(show) {
@@ -62,7 +63,7 @@ export class Tape {
 	async add(message) {
 		const view = new DataView(message);
 		const side = view.byteLength > 6 ? view.getUint8(0) : -1;
-		if (![0, 1].includes(side) || view.getUint8(1) !== 0) return false;
+		if (!this.sides.includes(side) || view.getUint8(1) !== 0) return false;
 		const list = this.inputs[side];
 		const from = view.getUint32(2, true);
 		const before = list.length;
@@ -79,17 +80,17 @@ export class Tape {
 
 	// Call when it may get quiet, because a quiet room can lose its memory.
 	async saveAll() {
-		for (const side of [0, 1]) await this.save(side, Math.floor(this.inputs[side].length / PAGE));
+		for (const side of this.sides) await this.save(side, Math.floor(this.inputs[side].length / PAGE));
 	}
 
 	// How many frames are known of both sides.
 	get length() {
-		return Math.min(this.inputs[0].length, this.inputs[1].length);
+		return Math.min(...this.inputs.map((list) => list.length));
 	}
 
 	// Everything after the first `from` frames, as messages.
 	*messages(from) {
-		for (const side of [0, 1]) {
+		for (const side of this.sides) {
 			for (let start = from; start < this.inputs[side].length; start += MOST) {
 				const some = this.inputs[side].slice(start, start + MOST);
 				const view = new DataView(new ArrayBuffer(6 + some.length * 2));

@@ -22,14 +22,17 @@ const BUTTONS := {
 	"special": ["Special", Style.SPECIAL, 60.0],
 	"guard": ["Guard", Style.GUARD, 52.0],
 	"big_move": ["BIG", Style.BIG, 52.0],
+	"swap": ["Swap", Color("2fae9c"), 48.0],
 }
 ## What to tell somebody who asks how to do something.
 const HOW := {
 	"left": "Stick", "right": "", "hop": "Stick up", "guard": "Guard", "toss": "Toss",
-	"quick": "Quick", "heavy": "Heavy", "special": "Special", "big_move": "BIG",
+	"quick": "Quick", "heavy": "Heavy", "special": "Special", "big_move": "BIG", "swap": "Swap",
 }
 
 var fighter: Fighter
+## Whether there is a partner to swap with.
+var has_partner := false
 ## WHOLE, or 0 for the left half of the screen and 1 for the right half.
 var half := WHOLE
 ## Who these are for, when that needs saying.
@@ -120,6 +123,8 @@ func _finger_down(finger: int, at: Vector2) -> void:
 	if not _area.has_point(at):
 		return
 	for button in BUTTONS:
+		if button == "swap" and not has_partner:
+			continue
 		if at.distance_to(_place(button)) <= (BUTTONS[button][2] + 14.0) * _scale:
 			_fingers[finger] = button
 			_pressed[button] = true
@@ -204,6 +209,8 @@ func _draw() -> void:
 
 	for button in BUTTONS:
 		if button == "big_move" and fighter and not fighter.has_big_move():
+			continue
+		if button == "swap" and not has_partner and not is_sample:
 			continue
 		var held: bool = button in _fingers.values()
 		var at := _place(button)

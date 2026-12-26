@@ -70,6 +70,8 @@ func _init() -> void:
 	_test_rush()
 	_test_daily()
 	_test_wardrobe()
+	_test_badges()
+	_test_tag_team()
 	_test_season()
 	_test_holiday_cup()
 	_test_visitors_fight()
@@ -1293,8 +1295,8 @@ func _test_wardrobe() -> void:
 	_check("Nothing is open at first", Wardrobe.open_names("Biscuit").is_empty())
 	for i in 3:
 		Wardrobe.count_win("Biscuit")
-	_check("Three wins open a color and a cap", Wardrobe.open_names("Biscuit") == (["Berry for Biscuit", "Cap"] as Array[String]))
-	_check("Colors belong to one pet, hats to everybody", Wardrobe.open_names("Echo") == (["Cap"] as Array[String]))
+	_check("Three wins open a color and a cap", Wardrobe.open_names("Biscuit") == (["Berry for Biscuit", "Cap", "Achievement: First win"] as Array[String]))
+	_check("Colors belong to one pet, hats to everybody", Wardrobe.open_names("Echo") == (["Cap", "Achievement: First win"] as Array[String]))
 	_check("No collar without a cup", PetCollar.best("Biscuit", Ladder.Cup.GRAND) == 0)
 	var saved := ConfigFile.new()
 	saved.set_value("Biscuit", "collar", Ladder.Collar.SILVER)
@@ -1333,6 +1335,102 @@ func _play(level: ComputerPlayer.Level, seed_value: int, left_level := -1, left_
 
 func _on(month: int, day: int, year := 2026) -> void:
 	Season.pretend = { "year": year, "month": month, "day": day }
+
+
+func _test_badges() -> void:
+	Ladder.forget_everything()
+	_check("No achievements to begin with", Badges.earned() == 0)
+	Wardrobe.count_win("Biscuit")
+	_check("One win is the first achievement", Badges.earned() == 1 and "Achievement: First win" in Wardrobe.open_names("Biscuit"))
+	_check("A hat takes three of them", not Wardrobe.is_item_open(_item("headphones")))
+	var fight := Fight.new(_biscuit, _marmalade)
+	fight.wins = [2, 0]
+	fight.flawless = [1, 0]
+	fight.finished_by = 0
+	Badges.fought(fight, 0)
+	_check("A clean win counts twice more", Badges.earned() == 3 and Wardrobe.is_item_open(_item("headphones")))
+	fight.wins = [0, 2]
+	fight.has_guarded = [false, false]
+	var before := Badges.earned()
+	Badges.fought(fight, 0, true)
+	_check("A lost fight wins nothing online", Badges.earned() == before)
+	Ladder.forget_everything()
+	_check("Throwing everything away takes them too", Badges.earned() == 0)
+
+
+func _tag_fight() -> Fight:
+	var fight := Fight.new(_biscuit, _marmalade)
+	fight.add_partners(_pet("boulder"), _pet("nibbles"))
+	fight.start_round()
+	_run(fight, Fight.INTRO_FRAMES)
+	return fight
+
+
+func _test_tag_team() -> void:
+	var fight := _tag_fight()
+	var first := fight.pets[0]
+	var partner := fight.bench[0]
+	_check("A tag team match is one long round", fight.rounds_to_win == 1 and fight.seconds_left() >= Fight.TAG_SECONDS - 1)
+	first.life -= 20.0
+	fight.step(_press("swap"), FightInput.new())
+	_check("Swap brings the partner in", fight.pets[0] == partner and fight.bench[0] == first and partner.x == first.x)
+	fight.step(_press("swap"), FightInput.new())
+	_check("Not straight back again", fight.pets[0] == partner)
+	var hurt := first.life
+	_run(fight, Fight.SWAP_REST + 30)
+	_check("A waiting partner catches its breath", first.life > hurt and first.life <= first.pet.life)
+	fight.step(_press("swap"), FightInput.new())
+	_check("And comes back", fight.pets[0] == first)
+	first.life = 0.0
+	_run(fight, 5)
+	_check("One pet down doesn't end it", fight.phase == Fight.Phase.FIGHTING)
+	_run(fight, Fight.DOWN_FRAMES + 5)
+	_check("The partner takes over", fight.pets[0] == partner and not partner.is_out())
+	partner.life = 0.0
+	_run(fight, 3)
+	_check("Both down is the end", fight.phase == Fight.Phase.DIZZY and fight.last_winner == 1)
+	_run(fight, Fight.DIZZY_FRAMES + 5)
+	_check("And wins the match", fight.wins == ([0, 1] as Array[int]))
+
+	fight = _tag_fight()
+	fight.pets[0].life -= 5.0
+	fight.bench[1].life -= 30.0
+	fight.frames_left = 2
+	_run(fight, 5)
+	_check("On time, both pets count", fight.last_winner == 0)
+
+	# Two teams of computers play a match through, swapping as they like.
+	fight = Fight.new(_biscuit, _marmalade)
+	fight.add_partners(_pet("boulder"), _pet("nibbles"))
+	var players: Array[ComputerPlayer] = []
+	for side in 2:
+		players.append(ComputerPlayer.new(fight, side, 2.0, 11 + side))
+	var swaps := [0]
+	fight.swapped.connect(func(_side: int) -> void: swaps[0] += 1)
+	fight.start_round()
+	for frame in 40000:
+		if fight.phase == Fight.Phase.MATCH_OVER:
+			break
+		fight.step(players[0].read(), players[1].read())
+	_check("Computers finish a tag team match and swap along the way", fight.phase == Fight.Phase.MATCH_OVER and swaps[0] > 0)
+
+	var pets: Array[PetData] = [_biscuit, _marmalade, _pet("boulder"), _pet("nibbles")]
+	var teams: Array[Bracket.Entrant] = [
+		Bracket.Entrant.new(pets[0], "Player 1").join(pets[2], ""),
+		Bracket.Entrant.new(pets[1], "").join(pets[3], ""),
+	]
+	var cup := Bracket.new(teams)
+	var file := "user://test_tag_cup.cfg"
+	cup.save(file)
+	var again := Bracket.open_cup(pets, file)
+	_check("A cup of teams is remembered", again != null and again.next_pair()[0].title() == "Biscuit & %s (Player 1)" % pets[2].name)
+	cup.settle_next(5)
+	_check("Two teams play one match for it", cup.champion() != null)
+	DirAccess.remove_absolute(file)
+
+
+func _item(file: String) -> int:
+	return range(Wardrobe.ITEMS.size()).filter(func(i: int) -> bool: return Wardrobe.ITEMS[i][1] == file)[0]
 
 
 func _test_season() -> void:
@@ -1571,6 +1669,8 @@ func _test_season_rewards() -> void:
 	for what: Array in [Wardrobe.SUITS[1], Wardrobe.SUITS[2], Wardrobe.NAME_FRAMES[1], Wardrobe.BAR_FRAMES[1]]:
 		_check("%s stays for good" % what[0], Wardrobe.is_open(what))
 	var look := Vector2i(Wardrobe.outfit(3, 2), hat)
+	var belted := Wardrobe.with_belt(look, 3)
+	_check("A belt goes along with them", Wardrobe.belt_of(belted) == 3 and Wardrobe.suit_of(belted) == 2 and Wardrobe.color_of(belted) == 3 and Wardrobe.checked(belted) == belted and belted.x < 1000)
 	_check("A suit and a color fit in one number", Wardrobe.color_of(look) == 3 and Wardrobe.suit_of(look) == 2 and look.x < 100 and Wardrobe.checked(look) == look)
 	_check("Unknown suits are left out", Wardrobe.checked(Vector2i(95, 0)) == Vector2i.ZERO)
 	Wardrobe.hang(Vector2i(1, 1))
@@ -1695,7 +1795,7 @@ func _test_spanish() -> void:
 	texts.append_array(Location.NAMES + Ladder.NAMES)
 	for day: Array in Daily.SPECIAL_DAYS.values():
 		texts.append_array([day[0], day[1]])
-	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Collars", "Collars, suits and frames", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
+	texts.append_array(["Daily challenge", "Holiday challenge", "Holiday cup", "BOOM!", "Achievement: %s", "Done!", "Prizes:", "Done: %d of %d", "Collars", "Collars, suits and frames", "Color and belt", "Belt", "Tap again for the next one.", "No belt", "Bronze belt", "Silver belt", "Gold belt", "Swap", "Team %d", "%d teams", "Tag team: on", "Tag team: off", "Change team", "Each column is a team. Tap Change team to move.", "Waiting for the other players...", "%s in gold", "%s in silver"] + PetCollar.TITLES + PetCollar.GOALS)
 	texts.append_array(Wardrobe.SEASON_GOALS.values() + Wardrobe.SEASON_COUNTS.values())
 	_check("There are texts to translate", texts.size() > 700)
 	for text in texts:
