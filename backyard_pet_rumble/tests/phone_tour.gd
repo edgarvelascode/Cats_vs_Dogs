@@ -27,6 +27,8 @@ func _ready() -> void:
 		"menu": func() -> void:
 			StartScreen._has_started = true
 			main.show_start(),
+		"extras": func() -> void: main._screen._show_extras(),
+		"badges": func() -> void: main._show_badges(),
 		"pets": func() -> void: main._pick_pets(PetSelect.Mode.SINGLE),
 		"places": func() -> void: main._pick_place(PetSelect.Mode.SINGLE, corgi, tiger, 1),
 		"story": func() -> void: main._show_cup_story(0, func() -> void: pass),
@@ -35,6 +37,17 @@ func _ready() -> void:
 			main._start(corgi, tiger, 1, Location.home(tiger), true)
 			main._screen._touches.get_child(0).visible = true,
 		"pause": func() -> void: main._screen.pause(),
+		"tag": func() -> void:
+			get_tree().paused = false
+			var screen := FightScreen.new()
+			screen.left = corgi
+			screen.right = tiger
+			screen.partners = [main.PETS[2], main.PETS[3]]
+			screen.place = Location.home(tiger)
+			screen.has_introductions = false
+			screen.computer_level = 1
+			main._show(screen)
+			screen._touches.get_child(0).visible = true,
 	}
 	for what: String in steps:
 		steps[what].call()
