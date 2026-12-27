@@ -57,7 +57,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$PWD/key GODOT_ANDROID_KEYSTORE_RELEASE_USER=key GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
           cp project.godot export_presets.cfg "$RUNNER_TEMP"
           sed -i 's|exclude_filter="tests/\*,|exclude_filter="|; s/armeabi-v7a=true/armeabi-v7a=false/; s/arm64-v8a=true/arm64-v8a=false/; s/^architectures\/x86_64=false/architectures\/x86_64=true/' export_presets.cfg
-          sed -i 's|^gradle_build/use_gradle_build=false|&\ncommand_line/extra_args="-- server=ws://10.0.2.2:8787 room=12345 host"|' export_presets.cfg
+          sed -i 's|^gradle_build/use_gradle_build=false|&\ncommand_line/extra_args="-- server=ws://10.0.2.2:8787 room=12345 host quiet"|' export_presets.cfg
           sed -i 's|^run/main_scene=.*|run/main_scene="res://tests/online_voice.tscn"|' project.godot
           godot --headless --import > /dev/null 2>&1 || true
           settings=$(ls ~/.config/godot/editor_settings-4*.tres | tail -1)

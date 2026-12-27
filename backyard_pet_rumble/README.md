@@ -135,7 +135,7 @@ rivals from Find a rival never have it. `online/voice_chat.gd` does the talking,
 [godot-livekit](https://github.com/NodotProject/godot-livekit). It is too big for this repository, and the game runs
 without it, but then has no voice:
 
-1. Run the workflow `voice.yml` and download `voice-android.zip`. It has the addon's Android libraries in the form that
+1. Run the workflow `voice.yml` and download `voice-android.zip` from its run. It has the addon's Android libraries in the form that
    Google Play takes.
 2. `python3 tools/get_voice_addon.py voice-android.zip`, before you export.
 3. Android: `python3 tools/add_voice_classes.py app.apk talking.apk`, before the app is aligned and signed. Godot's

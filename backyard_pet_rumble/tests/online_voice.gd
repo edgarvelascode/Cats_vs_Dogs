@@ -4,7 +4,8 @@ extends Node
 ##     godot res://tests/online_voice.tscn -- server=ws://127.0.0.1:8787 room=12345 host
 ##     godot res://tests/online_voice.tscn -- server=ws://127.0.0.1:8787 room=12345
 ## Each needs a microphone that hears something. "m" and 16 of 0-9 and a-f instead of
-## the code is a room for strangers, who shouldn't get voice.
+## the code is a room for strangers, who shouldn't get voice. "quiet" is for the
+## one without a sound to say, and "quiet_friend" for the other one.
 
 var _said := {}
 var _checks := 0
@@ -66,8 +67,8 @@ func _ready() -> void:
 	print("Connecting took %d ms" % (Time.get_ticks_msec() - asked))
 	_check("Connected", link.voice.state == VoiceChat.State.TALKING)
 	var heard := await _until(link.voice.is_friend_talking, 8.0)
-	_check("The friend is heard", heard)
-	_check("I am heard", await _until(link.voice.am_i_talking, 4.0))
+	_check("The friend is heard", heard or "quiet_friend" in words)
+	_check("I am heard", "quiet" in words or await _until(link.voice.am_i_talking, 4.0))
 	await _wait(3.0)
 	if is_host:
 		link.voice.mute(true)
@@ -82,7 +83,7 @@ func _ready() -> void:
 	else:
 		await _wait(2.0)
 		_check("Muted is quiet", not await _until(link.voice.is_friend_talking, 1.5))
-		_check("Heard again", await _until(link.voice.is_friend_talking, 6.0))
+		_check("Heard again", "quiet_friend" in words or await _until(link.voice.is_friend_talking, 6.0))
 		await _until(func() -> bool: return link.voice.state != VoiceChat.State.TALKING, 9.0)
 		_check("Off for both", link.voice.state == VoiceChat.State.WAITING and link.voice._room == null)
 		await _wait(2.0)
