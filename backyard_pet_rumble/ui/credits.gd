@@ -10,7 +10,7 @@ const HIDDEN_VOICES := {
 	"Tiny": "Nerdwizard78 (Tiny), Aegersum (Tiny)",
 	"Midas": "GrayEpic (Midas), tuxedojeff (Midas)",
 	"Sniffles": "JarredGibb, Stillerzzy, ferventtorpor (Sniffles)",
-	"Flurry": "celldroid (Flurry), Clagnar (Flurry)",
+	"Flurry": "celldroid (Flurry), Nivatius (Flurry)",
 	"Crumbs": "myswat (Crumbs), jbierfeldt (Crumbs)",
 	"Saint Nip": "noisymichael, marissaeschappy (Saint Nip)",
 	"Fizz": "fthgurdy (Fizz)",
