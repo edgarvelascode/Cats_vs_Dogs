@@ -152,6 +152,7 @@ var _flicker := 0.0
 ## Seconds spent waiting for the other device.
 var _stalled := 0.0
 var _is_over := false
+var _is_asking_rules := false
 var _is_settled := false
 var _is_hurrying := false
 var _is_buffering := true
@@ -313,6 +314,14 @@ func _ready() -> void:
 		_sign.offset_left = -112
 		_sign.offset_top = 116
 		_overlay.add_child(_sign)
+		if link.voice:
+			var microphone := VoiceSign.new()
+			microphone.voice = link.voice
+			microphone.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+			microphone.position = Vector2(-196, 112)
+			microphone.size = VoiceSign.SIZE
+			microphone.turn_on_wanted.connect(_set_voice.bind(true))
+			_overlay.add_child(microphone)
 	if is_practice:
 		_practice = Practice.new()
 		_practice.is_first_time = is_first_time
@@ -1213,6 +1222,41 @@ func pause() -> void:
 	_show_panel("Paused", "Keep fighting", _resume, _controls_help())
 
 
+## Turns voice on or off, during a fight. Off is off for both players.
+func _set_voice(on: bool) -> void:
+	if _is_asking_rules:
+		return
+	_is_asking_rules = true
+	VoiceRules.set_voice(on, _overlay, func() -> void:
+		_is_asking_rules = false
+		if is_instance_valid(link.voice) and link.voice.is_wanted != Sound.voice:
+			link.voice.want(Sound.voice))
+
+
+## Voice in the panel of a fight between friends: the switch and how it's going.
+func _add_voice(column: Control) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	column.add_child(row)
+	var button := Style.button("", Style.SUN, 24)
+	row.add_child(button)
+	var words := Style.label("", 24)
+	row.add_child(words)
+	var show := func() -> void:
+		if is_instance_valid(link.voice):
+			button.text = "Voice: on" if link.voice.is_wanted else "Voice: off"
+			button.disabled = link.voice.is_barred
+			words.text = link.voice.in_words()
+	show.call()
+	button.pressed.connect(func() -> void: _set_voice(not link.voice.is_wanted))
+	var clock := Timer.new()
+	clock.wait_time = 0.2
+	clock.autostart = true
+	clock.timeout.connect(show)
+	row.add_child(clock)
+
+
 func _resume() -> void:
 	_panel.queue_free()
 	_panel = null
@@ -1271,7 +1315,10 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 				_settle(false) # Walking out is losing.
 			menu_wanted.emit())
 		buttons.add_child(menu)
-	if lockstep and link.their_id and (_is_over or fight.phase == Fight.Phase.MATCH_OVER):
+	if lockstep and link.voice and not _is_over:
+		_add_voice(column)
+	# Whoever can be heard can be blocked right away.
+	if lockstep and link.their_id and (_is_over or fight.phase == Fight.Phase.MATCH_OVER or link.voice):
 		var more := Style.button("Block or report", Style.PAPER, 22)
 		more.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		more.pressed.connect(func() -> void:
@@ -1279,6 +1326,9 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 			page.id = link.their_id
 			page.who = link.their_name
 			page.closed.connect(more.grab_focus)
+			page.blocked.connect(func() -> void:
+				if is_instance_valid(link.voice):
+					link.voice.bar())
 			_overlay.add_child(page))
 		column.add_child(more)
 	_overlay.add_child(_panel)

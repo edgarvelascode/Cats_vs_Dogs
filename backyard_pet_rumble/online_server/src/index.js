@@ -15,6 +15,7 @@
 //   /find?v=1.4.0&by=touch              waits for anybody else who is looking
 //   /cup/12345                          a Friends cup, see cup.js
 //   /tag/m...                           a tag team fight in a cup, see tag.js
+//   ...&cup=12345                       the cup that a room belongs to, see voice.js
 //   /i/12345, /i/c12345                 an invitation, as a page for people
 //   /get                                a page to download the Android app
 //   /play/                              the game itself, in a browser
@@ -36,6 +37,7 @@ import { deletion, forget, privacy } from "./privacy.js";
 import { tagged } from "./tag.js";
 import { ALIVE, isId, refuse, say } from "./talk.js";
 import { Tape } from "./tape.js";
+import { VOICE, hasVoice, homeOf, voiced } from "./voice.js";
 
 export { Backup, Board, Cup, Reports };
 
@@ -68,7 +70,7 @@ export class Room extends DurableObject {
 	async fetch(request) {
 		const url = new URL(request.url);
 		if (url.pathname.startsWith("/tag/")) return this.joinTag(url.searchParams);
-		if (url.pathname.startsWith("/back/")) return this.comeBack(url.searchParams);
+		if (url.pathname.startsWith("/back/")) return this.comeBack(url.searchParams, homeOf(request));
 		if (url.pathname.startsWith("/watch/")) return this.watch(Number(url.searchParams.get("from")) || 0);
 		if (url.pathname.startsWith("/show/")) return this.perform(url.searchParams.get("me") ?? "");
 		const isHost = url.pathname.startsWith("/host/");
@@ -77,7 +79,10 @@ export class Room extends DurableObject {
 		const match = await this.ctx.storage.get("match");
 		const room = await this.ctx.storage.get("room");
 		const me = url.searchParams.get("me") ?? "";
-		if (room || (isHost && me)) return this.enter(isHost, me, version, room, match, whoIs(url.searchParams));
+		const person = {
+			...whoIs(url.searchParams), code: url.pathname.split("/")[2], cup: url.searchParams.get("cup")?.slice(0, 5) ?? "", home: homeOf(request),
+		};
+		if (room || (isHost && me)) return this.enter(isHost, me, version, room, match, person);
 		if (isHost && (inside.length > 0 || match)) return refuse("taken");
 		if (!isHost && inside.length === 0) return refuse("no_room");
 		if (inside.length > 1 || match) return refuse("full");
@@ -85,7 +90,7 @@ export class Room extends DurableObject {
 
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
-		server.serializeAttachment({ side: isHost ? 0 : 1, version, ...whoIs(url.searchParams) });
+		server.serializeAttachment({ side: isHost ? 0 : 1, version, ...person });
 		if (isHost) {
 			say(server, { s: "waiting" });
 			await this.ctx.storage.setAlarm(Date.now() + WAIT_MINUTES * 60000);
@@ -100,10 +105,13 @@ export class Room extends DurableObject {
 		const keys = [crypto.randomUUID(), crypto.randomUUID()];
 		const ends = Date.now() + MATCH_MINUTES * 60000;
 		const people = [host, guest].map((socket) => socket.deserializeAttachment()).map(({ who, proof }) => ({ who, proof }));
-		if (canComeBack) await this.ctx.storage.put("match", { keys, ends, people });
+		// Friends can talk, if they both want to.
+		const voice = canComeBack && hasVoice(this.env) && (await this.areFriends(host)) ? { room: crypto.randomUUID(), on: [false, false] } : undefined;
+		if (canComeBack) await this.ctx.storage.put("match", { keys, ends, people, voice });
 		await this.ctx.storage.setAlarm(ends);
-		say(host, { s: "go", side: 0, key: keys[0] });
-		say(guest, { s: "go", side: 1, key: keys[1] });
+		const about = voice ? { voice: true, near: this.areNear() } : {};
+		say(host, { s: "go", side: 0, key: keys[0], ...about });
+		say(guest, { s: "go", side: 1, key: keys[1], ...about });
 	}
 
 	// Lets somebody into a room that waits for its host, for the first time or
@@ -147,7 +155,7 @@ export class Room extends DurableObject {
 		await this.begin(host, guest, true);
 	}
 
-	async comeBack(params) {
+	async comeBack(params, home) {
 		const match = await this.ctx.storage.get("match");
 		const side = Number(params.get("side"));
 		if (!match || match.keys[side] !== params.get("key")) return refuse("no_room");
@@ -160,11 +168,12 @@ export class Room extends DurableObject {
 		}
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
-		server.serializeAttachment({ side, version: params.get("v") });
+		server.serializeAttachment({ side, version: params.get("v"), home });
 		const inside = this.sockets();
 		if (inside.length === 2) {
 			await this.ctx.storage.setAlarm(match.ends);
 			for (const socket of this.everybody()) say(socket, { s: "back" });
+			if (match.voice) await this.tellVoice(match);
 		}
 		return new Response(null, { status: 101, webSocket: client });
 	}
@@ -278,6 +287,10 @@ export class Room extends DurableObject {
 		}
 		if (typeof message === "string" && message.includes(ROUND)) {
 			await this.countRound(side, message);
+			return;
+		}
+		if (typeof message === "string" && message.includes(VOICE)) {
+			await this.hearVoice(side, message);
 			return;
 		}
 		// Nobody gets to speak for the server.
@@ -395,7 +408,7 @@ export class Room extends DurableObject {
 	}
 }
 
-Object.assign(Room.prototype, tagged);
+Object.assign(Room.prototype, tagged, voiced);
 
 const whoIs = (params) => ({ who: params.get("who")?.slice(0, 16), proof: params.get("proof")?.slice(0, 16) });
 
@@ -547,7 +560,7 @@ const canPlay = async (env, base) => (await env.ASSETS?.fetch(new URL("/play/man
 
 const play = async (request, env, url) => {
 	if (url.pathname === "/play") return Response.redirect(new URL(`/play/${url.search}`, url), 302);
-	const isEngine = url.pathname.endsWith("/index.wasm");
+	const isEngine = url.pathname.endsWith(".wasm");
 	const file = await env.ASSETS?.fetch(new Request(new URL(url.pathname + (isEngine ? ".gz" : ""), url), request));
 	if (!file || file.status >= 400) return new Response("Not found", { status: 404 });
 	const headers = new Headers(file.headers);

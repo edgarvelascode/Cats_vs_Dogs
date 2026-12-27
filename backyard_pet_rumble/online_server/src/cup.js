@@ -85,6 +85,12 @@ export class Cup extends DurableObject {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
+	// Whether a fight of this cup takes place there. Friends may talk, see voice.js.
+	async hasRoom(room) {
+		const cup = await this.ctx.storage.get("cup");
+		return Object.values(cup?.fights ?? {}).some((fight) => fight.room && fight.room === room);
+	}
+
 	who(socket) {
 		return socket.deserializeAttachment()?.me;
 	}

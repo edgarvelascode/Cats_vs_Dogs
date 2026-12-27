@@ -4,6 +4,7 @@ extends CenterContainer
 ## screen it was opened from.
 
 signal closed
+signal blocked
 
 var id := ""
 var who := ""
@@ -32,10 +33,12 @@ func _ready() -> void:
 	var block := Style.button("", Style.HEAVY, 28)
 	block.pressed.connect(func() -> void:
 		Rivals.block(id, who, not Rivals.is_blocked(id))
+		if Rivals.is_blocked(id):
+			blocked.emit()
 		_show_block(block))
 	_column.add_child(block)
 	_show_block(block)
-	for reason: Array in [["Report an ugly name", "name"], ["Report unfair play", "unfair"]]:
+	for reason: Array in [["Report an ugly name", "name"], ["Report unfair play", "unfair"], ["Report what they said", "voice"]]:
 		var report := Style.button(reason[0], Style.SUN, 28)
 		report.pressed.connect(_report.bind(report, reason[1]))
 		_column.add_child(report)
@@ -73,4 +76,5 @@ func _report(button: Button, why: String) -> void:
 			return
 		button.text = "Thank you! We'll look at it."
 		Rivals.block(id, who)
+		blocked.emit()
 		_show_block(_column.get_child(2)))

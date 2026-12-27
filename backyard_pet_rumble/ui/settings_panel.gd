@@ -61,6 +61,15 @@ func _show_settings() -> void:
 	_add_switch(grid, "Yard surprises", "surprises")
 	_add_switch(grid, "Vibration", "vibration")
 	_add_switch(grid, "Emotes online", "emotes")
+	if VoiceChat.is_possible() and OnlineLink.is_possible():
+		var row := _add_row("Voice with friends", grid)
+		var voice := Style.button("On" if Sound.voice else "Off", Style.SUN, 28)
+		voice.custom_minimum_size.x = 120
+		voice.pressed.connect(func() -> void:
+			VoiceRules.set_voice(not Sound.voice, self, func() -> void:
+				voice.text = "On" if Sound.voice else "Off"
+				voice.grab_focus()))
+		row.add_child(voice)
 	var layout := Style.button("Phone buttons", Style.SUN, 28)
 	layout.pressed.connect(func() -> void:
 		var page := TouchEditor.new()

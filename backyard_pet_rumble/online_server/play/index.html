@@ -50,6 +50,9 @@ const build = "BUILD";
 const packParts = PACK_PARTS;
 const packSize = PACK_SIZE;
 const wasmSize = WASM_SIZE;
+// Voice chat, when the game was exported with it.
+const extensions = EXTENSIONS;
+const sideSize = SIDE_SIZE;
 
 // What the game asks the page. See online/online_link.gd and online/invite.gd.
 window.petRumbleOnline = true;
@@ -79,7 +82,8 @@ document.addEventListener("focusout", () => document.body.classList.remove("typi
 
 let packLoaded = 0;
 let wasmLoaded = 0;
-const show = () => { fill.style.width = `${Math.min(100, (packLoaded + wasmLoaded) * 100 / (packSize + wasmSize))}%`; };
+let sideLoaded = 0;
+const show = () => { fill.style.width = `${Math.min(100, (packLoaded + wasmLoaded + sideLoaded) * 100 / (packSize + wasmSize + sideSize))}%`; };
 
 // The pictures and sounds come in parts, because one file would be too big for
 // the server.
@@ -109,6 +113,21 @@ const getPack = async () => {
 	return pack.buffer;
 };
 
+// The engine fetches this part itself, but only now can its progress be shown.
+// The browser keeps it for the engine.
+const getSide = async () => {
+	if (!sideSize) return;
+	const answer = await fetch(`${build}/index.side.wasm`);
+	if (!answer.ok) throw new Error(`side: ${answer.status}`);
+	const reader = answer.body.getReader();
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		sideLoaded += value.length;
+		show();
+	}
+};
+
 (async () => {
 	const missing = Engine.getMissingFeatures({ threads: false });
 	if (missing.length) throw new Error(missing.join(", "));
@@ -118,14 +137,17 @@ const getPack = async () => {
 		executable: `${build}/index`,
 		experimentalVK: true,
 		focusCanvas: true,
+		gdextensionLibs: extensions,
 		fileSizes: { [`${build}/index.wasm`]: wasmSize },
 		onProgress: (current) => {
 			wasmLoaded = current;
 			show();
 		},
 	});
-	const [pack] = await Promise.all([getPack(), engine.init(`${build}/index`)]);
-	await engine.preloadFile(pack, "index.pck");
+	const pack = getPack();
+	await getSide();
+	await engine.init(`${build}/index`);
+	await engine.preloadFile(await pack, "index.pck");
 	await engine.start({ args: ["--main-pack", "index.pck"] });
 	document.getElementById("loading").hidden = true;
 })().catch(fail);

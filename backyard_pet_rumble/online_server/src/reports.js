@@ -9,7 +9,7 @@ import { DurableObject } from "cloudflare:workers";
 import { theBoard } from "./board.js";
 import { isId, tidy } from "./talk.js";
 
-const REASONS = ["name", "unfair"];
+const REASONS = ["name", "unfair", "voice"];
 const MOST_REPORTS = 500;
 const REPORTS_A_DAY = 10;
 const DAY = 86400000;
@@ -55,7 +55,7 @@ export class Reports extends DurableObject {
 
 	async everything() {
 		const players = {};
-		const about = (id) => (players[id] ??= { id, names: [], name: 0, unfair: 0, last: 0, isBanned: false });
+		const about = (id) => (players[id] ??= { id, names: [], name: 0, unfair: 0, voice: 0, last: 0, isBanned: false });
 		for (const report of (await this.ctx.storage.list({ prefix: "report " })).values()) {
 			const player = about(report.about);
 			if (!player.names.includes(report.name)) player.names.push(report.name);
@@ -144,7 +144,7 @@ const ask = async (more) => {
 	list.replaceChildren(...players.map((player) => {
 		const row = document.createElement("article"), about = document.createElement("div"), name = document.createElement("strong");
 		name.textContent = player.names.join(", ") || "No name";
-		about.append(name, document.createElement("br"), player.name + " about the name, " + player.unfair + " about unfair play" + (player.isBanned ? ". Banned." : "."));
+		about.append(name, document.createElement("br"), player.name + " about the name, " + player.unfair + " about unfair play, " + player.voice + " about what they said" + (player.isBanned ? ". Banned." : "."));
 		row.append(about);
 		const add = (text, what, kind) => {
 			const button = document.createElement("button");

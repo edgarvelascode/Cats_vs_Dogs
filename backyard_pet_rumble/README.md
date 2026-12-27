@@ -128,6 +128,26 @@ an Apple developer team ID in the preset. `.github/workflows/iphone.yml` builds 
 iPhone version on one of GitHub's Macs, without a signature, and takes pictures of it in a simulator
 (`tests/phone_tour.gd`). `ui/safe_area.gd` keeps buttons away from the camera cutout.
 
+### Voice chat
+
+Friends can talk during a match in a room with a code or in a Friends cup. Voice is off until both turn it on, and
+rivals from Find a rival never have it. `online/voice_chat.gd` does the talking, with the addon
+[godot-livekit](https://github.com/NodotProject/godot-livekit). It is too big for this repository, and the game runs
+without it, but then has no voice:
+
+1. Run the workflow `voice.yml` and download `voice-android.zip`. It has the addon's Android libraries in the form that
+   Google Play takes.
+2. `python3 tools/get_voice_addon.py voice-android.zip`, before you export.
+3. Android: `python3 tools/add_voice_classes.py app.apk talking.apk`, before the app is aligned and signed. Godot's
+   complaint that this needs a Gradle build is what this step answers. Phones with 32 bits have no voice.
+4. Windows: the three `.dll` files belong next to the game.
+5. iPhone: no voice yet. In a browser, there is.
+
+The sound goes through a [LiveKit](https://livekit.io) server. The online server hands out the passes and has to know it:
+`LIVEKIT_URL`, `LIVEKIT_KEY` and `LIVEKIT_SECRET`, all three as secrets (`npx wrangler secret put LIVEKIT_SECRET`), never in
+this repository. Without them, nobody sees anything of voice. To try it out on one computer, run `livekit-server --dev`
+and see `tests/online_voice.gd`.
+
 ## Art and sound
 
 - The pets and places are original drawings made for this game.

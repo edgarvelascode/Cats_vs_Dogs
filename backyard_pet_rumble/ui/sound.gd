@@ -27,6 +27,10 @@ var vibration := true
 ## The yard joins in during fights.
 var surprises := true
 var emotes := true
+## Whether friends hear this player in online fights, and whether the player
+## has agreed to the rules for that. Unlike the others, it starts off.
+var voice := false
+var voice_rules := false
 var language := "en"
 
 var _playing := ""
@@ -59,6 +63,8 @@ func _ready() -> void:
 		sound_volume = clampi(saved.get_value("settings", "sounds", sound_volume), 0, STEPS)
 		for switch in SWITCHES:
 			set(switch, saved.get_value("settings", switch, true))
+		voice_rules = saved.get_value("settings", "voice_rules", false)
+		voice = voice_rules and saved.get_value("settings", "voice", false)
 	apply()
 
 
@@ -76,6 +82,8 @@ func save() -> void:
 	saved.set_value("settings", "language", language)
 	for switch in SWITCHES:
 		saved.set_value("settings", switch, get(switch))
+	saved.set_value("settings", "voice", voice)
+	saved.set_value("settings", "voice_rules", voice_rules)
 	saved.save(FILE)
 
 

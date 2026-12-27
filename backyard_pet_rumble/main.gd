@@ -897,7 +897,7 @@ func _call_cup_rival(fight: Dictionary) -> void:
 		await get_tree().create_timer(2.0).timeout
 		if is_instance_valid(link) and link == _link and _screen is CupScreen and _cup and _cup.my_fight().get("room") == fight.room:
 			_call_cup_rival(fight))
-	_link.enter_room(fight.room, fight.side == 0, _cup.me)
+	_link.enter_room(fight.room, fight.side == 0, _cup.me, _cup.code)
 
 
 func _hang_up_tag() -> void:
