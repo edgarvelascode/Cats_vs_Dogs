@@ -63,4 +63,32 @@ jobs:
             sips -s format jpeg -s formatOptions 60 -Z 1100 $picture --out small.jpg > /dev/null
             echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
           done
-          tail -20 $out/server.log
+          grep -E "GET|ERROR" $out/server.log | tail -20
+          # Why Safari quit, if it did.
+          for report in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2> /dev/null | head -4); do
+            echo "REPORT $(basename $report)"
+            grep -E '"(termination|exception|asi|procName|faultingThread)"' "$report" | head -8 | cut -c1-600
+          done
+          xcrun simctl spawn $phone log show --last 4m --style compact --predicate 'eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "WebProcess" AND eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "context lost"' | cut -c1-400 | tail -30
+      - name: Open it in the Mac's WebKit
+        run: |
+          mkdir -p "$RUNNER_TEMP/webkit" && cd "$RUNNER_TEMP/webkit"
+          npm init -y > /dev/null && npm install playwright > /dev/null 2>&1 && npx playwright install webkit > /dev/null 2>&1
+          cat > look.js <<'E'
+          const { webkit } = require("playwright");
+          (async () => {
+            const browser = await webkit.launch();
+            const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+            page.on("console", (m) => console.log("SAYS", m.text().slice(0, 300)));
+            page.on("pageerror", (e) => console.log("PAGE ERROR", String(e).slice(0, 300)));
+            page.on("crash", () => console.log("CRASHED"));
+            await page.goto("http://localhost:8787/play/?join=12345");
+            await page.waitForFunction(() => document.getElementById("loading").hidden, null, { timeout: 90000 }).catch((e) => console.log("NOT LOADED", e.message));
+            await page.waitForTimeout(8000);
+            await page.screenshot({ path: "webkit.jpg", type: "jpeg", quality: 60 }).catch((e) => console.log(e.message));
+            await browser.close();
+          })();
+          E
+          (curl -sf localhost:8787/play/ > /dev/null && echo "The server is up") || true
+          node look.js
+          [ -e webkit.jpg ] && echo "PICTURE webkit $(base64 -i webkit.jpg | tr -d '\n')"
