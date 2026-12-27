@@ -24,7 +24,8 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq ninja-build > /dev/null
           pip install --break-system-packages scons
           # From release 28 on, the NDK uses 16 KB by itself.
-          export ANDROID_NDK_ROOT=$(ls -d "$ANDROID_HOME"/ndk/28.* | tail -1)
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null
+          export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358
           echo "NDK=$ANDROID_NDK_ROOT" >> "$GITHUB_ENV"
           unset ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_LATEST_HOME
           ./build.sh android arm64
