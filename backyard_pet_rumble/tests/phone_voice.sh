@@ -1,5 +1,5 @@
 #!/bin/bash
-# Used by .github/workflows/voice.yml: the app from its folder $1 on a phone, and the
+# Used by .github/workflows/voice_phone.yml: the app from its folder $1 on a phone, and the
 # game on this computer, talk to each other (see online_voice.gd). The microphone of
 # a phone that isn't real is silent, so only this side has something to say.
 app=com.backyardpetrumble.game
