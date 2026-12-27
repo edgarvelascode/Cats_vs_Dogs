@@ -46,6 +46,11 @@ export class Backup extends DurableObject {
 		return { rev: copy.rev + 1, data: copy.data };
 	}
 
+	async remove() {
+		await this.ctx.storage.deleteAll();
+		await this.ctx.storage.deleteAlarm();
+	}
+
 	async keep(copy) {
 		await this.ctx.storage.put("copy", copy);
 		await this.ctx.storage.setAlarm(Date.now() + KEEP_DAYS * 24 * HOUR);
@@ -57,6 +62,8 @@ export class Backup extends DurableObject {
 	}
 }
 
+export const theBackup = (env, name) => env.BACKUPS.get(env.BACKUPS.idFromName(name));
+
 export const backup = async (request, env) => {
 	if (request.method !== "POST") return answer({ error: "how" }, 405);
 	const text = await request.text();
@@ -67,7 +74,7 @@ export const backup = async (request, env) => {
 	} catch {
 		return answer({ error: "what" }, 400);
 	}
-	const find = (name) => env.BACKUPS.get(env.BACKUPS.idFromName(name));
+	const find = (name) => theBackup(env, name);
 	const from = request.headers.get("CF-Connecting-IP") ?? "nobody";
 	if (!(await find(`from ${from}`).count())) return answer({ error: "slow" }, 429);
 	const hasData = said?.data !== null && typeof said?.data === "object";

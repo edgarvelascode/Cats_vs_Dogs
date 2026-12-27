@@ -133,6 +133,11 @@ static func _server_of_page() -> String:
 	return address if address is String else ""
 
 
+## The address of a page for people on the same server.
+static func page(what: String) -> String:
+	return "%s/%s" % [server().replace("wss://", "https://").replace("ws://", "http://"), what]
+
+
 static func is_possible() -> bool:
 	return server() != ""
 

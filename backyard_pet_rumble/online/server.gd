@@ -16,7 +16,6 @@ static func ask(owner: Node, what: String, body: Dictionary, then: Callable) -> 
 		request.queue_free()
 		var said: Variant = JSON.parse_string(bytes.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS else null
 		then.call(said if said is Dictionary else { "error": "offline" }))
-	var address := OnlineLink.server().replace("wss://", "https://").replace("ws://", "http://")
-	if request.request("%s/%s" % [address, what], ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body)) != OK:
+	if request.request(OnlineLink.page(what), ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body)) != OK:
 		request.queue_free()
 		then.call({ "error": "offline" })

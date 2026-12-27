@@ -47,6 +47,12 @@ export class Reports extends DurableObject {
 		for (const key of all.keys()) await this.ctx.storage.delete(key);
 	}
 
+	// Forgets who wrote a report by dropping it. What others say about them stays.
+	async forgetWriter(id) {
+		const all = await this.ctx.storage.list({ prefix: "report " });
+		for (const [key, { by }] of all) if (by === id) await this.ctx.storage.delete(key);
+	}
+
 	async everything() {
 		const players = {};
 		const about = (id) => (players[id] ??= { id, names: [], name: 0, unfair: 0, last: 0, isBanned: false });
@@ -66,9 +72,9 @@ export class Reports extends DurableObject {
 	}
 }
 
-const book = (env) => env.REPORTS.get(env.REPORTS.idFromName("everybody"));
+export const theReports = (env) => env.REPORTS.get(env.REPORTS.idFromName("everybody"));
 
-export const isBanned = async (env, id) => isId(id) && (await book(env).isBanned(id));
+export const isBanned = async (env, id) => isId(id) && (await theReports(env).isBanned(id));
 
 const read = async (request) => {
 	const text = await request.text();
@@ -85,7 +91,7 @@ export const report = async (request, env) => {
 		return Response.json({ error: "what" }, { status: 400 });
 	}
 	const { by, about, why } = said;
-	const isNew = await book(env).add({ by, about, why, name: tidy(said.name, 12) });
+	const isNew = await theReports(env).add({ by, about, why, name: tidy(said.name, 12) });
 	return Response.json(isNew ? {} : { error: "slow" }, { status: isNew ? 200 : 429 });
 };
 
@@ -95,14 +101,14 @@ export const reports = async (request, env) => {
 	if ((await hash(String(said?.key))) !== KEY_HASH) return Response.json({ error: "key" }, { status: 403 });
 	// Whoever is banned is off the leaderboard, too.
 	if (isId(said.ban)) {
-		await book(env).ban(said.ban, tidy(said.name, 12));
+		await theReports(env).ban(said.ban, tidy(said.name, 12));
 		await theBoard(env).hide(said.ban, true);
 	}
 	if (isId(said.unban)) {
-		await book(env).clear(said.unban);
+		await theReports(env).clear(said.unban);
 		await theBoard(env).hide(said.unban, false);
 	}
-	return Response.json(await book(env).everything());
+	return Response.json(await theReports(env).everything());
 };
 
 // The key is behind the # in the address, which browsers keep to themselves.

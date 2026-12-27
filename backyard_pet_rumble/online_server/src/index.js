@@ -18,6 +18,7 @@
 //   /i/12345, /i/c12345                 an invitation, as a page for people
 //   /get                                a page to download the Android app
 //   /play/                              the game itself, in a browser
+//   /privacy, /delete, /forget          what is stored, and how to delete it
 //   /backup, /report, /reports, /board  see backup.js, reports.js and board.js
 //
 // "who" is the random id of the player's game, and "no" are the ids that the
@@ -31,6 +32,7 @@ import { Backup, backup } from "./backup.js";
 import { Board, board, player, theBoard } from "./board.js";
 import { Cup } from "./cup.js";
 import { Reports, isBanned, report, reports } from "./reports.js";
+import { deletion, forget, privacy } from "./privacy.js";
 import { tagged } from "./tag.js";
 import { ALIVE, isId, refuse, say } from "./talk.js";
 import { Tape } from "./tape.js";
@@ -596,6 +598,9 @@ export default {
 			return html(invitation(code, await getParts(env, url), await canPlay(env, url), isAndroid));
 		}
 		if (what === "play") return play(request, env, url);
+		if (what === "privacy") return html(privacy(env));
+		if (what === "delete") return html(deletion(env));
+		if (what === "forget") return forget(request, env);
 		if (what === "backup") return backup(request, env);
 		if (what === "report") return report(request, env);
 		if (what === "reports") return reports(request, env);

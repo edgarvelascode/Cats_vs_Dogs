@@ -4152,3 +4152,27 @@ msgstr "Jugador 2, elige a tu compañero"
 
 msgid "Tag team starts when you both turn it on."
 msgstr "Las parejas empiezan cuando los dos las activan."
+
+msgid "Privacy"
+msgstr "Privacidad"
+
+msgid "No ads and no trackers. Online, the server stores your username, a random number for you, the rounds you have won, reports, and your backup if you made one."
+msgstr "Sin anuncios ni rastreadores. En línea, el servidor guarda tu nombre de usuario, un número al azar para ti, las rondas que has ganado, reportes y tu respaldo si creaste uno."
+
+msgid "Read the privacy policy"
+msgstr "Leer la política de privacidad"
+
+msgid "Deleting takes your name and wins off the leaderboard and deletes your backup. Your pets and outfits on this device stay."
+msgstr "Al borrar, tu nombre y tus victorias salen de la clasificación y se borra tu respaldo. Tus mascotas y atuendos en este dispositivo se quedan."
+
+msgid "Delete my online data"
+msgstr "Borrar mis datos en línea"
+
+msgid "Sure? Delete it"
+msgstr "¿Seguro? Bórralos"
+
+msgid "Deleting..."
+msgstr "Borrando..."
+
+msgid "Your online data is gone. You can pick a new username the next time you play online."
+msgstr "Tus datos en línea se borraron. Puedes elegir otro nombre de usuario la próxima vez que juegues en línea."
