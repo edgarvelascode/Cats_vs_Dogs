@@ -80,21 +80,25 @@ export const privacy = (env) =>
 <li><strong>Your backup,</strong> only if you make a backup code. It is a copy of your progress, with your username and the names of players you have met.</li>
 </ul>
 <h2>What only passes through</h2>
-<p>During an online fight, the server passes on your username, random ID, pet, outfit, button presses and emotes. For a fight in a Friends cup it keeps the button presses for a short time, so that others in the cup can watch. There is no chat: players can only send emotes from a fixed list.</p>
-<p>Like every internet service, the server sees your IP address while you are connected. We count tries per address for one hour, so that nobody can guess backup codes. We don't save the address with your other data.</p>
+<p>During an online fight, the server passes on your username, random ID, pet, outfit, button presses and emotes. For a fight in a Friends cup it keeps the button presses for a short time, so that others in the cup can watch. There is no written chat: players can only send emotes from a fixed list.</p>
+<p>Like every internet service, the server sees your IP address while you are connected. We count tries per address for one hour, so that nobody can guess backup codes. We don't save the address with your other data. When two friends play, the server also compares their addresses, to leave voice off if they seem to be in the same place. It forgets them when the connection ends. We don't work out where you are.</p>
+<h2>Voice chat</h2>
+<p>Friends who play with a room code or in a Friends cup can talk to each other. Players matched by Find a rival can't. Voice is off until both friends have agreed to its rules and turned it on. Only then does the game ask for the microphone. You can mute it, turn it off or say no, and play on without it.</p>
+<p>While both have voice on, your voice goes live to your friend through a service called <a href="https://livekit.com/legal/privacy-policy">LiveKit</a>, which also sees your IP address. We don't record it, listen to it, store it or turn it into text. If you report what somebody said, we only learn that it was about voice, not the words.</p>
 <h2>Who else gets it</h2>
-<p>We don't sell your data or share it for ads. The server runs at <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, which handles the data for us. If you install the game from Google Play, Google may send us crash reports without your name, depending on your phone's settings. All connections of the published game are encrypted.</p>
+<p>We don't sell your data or share it for ads. The server runs at <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, which handles the data for us, and LiveKit passes on the sound of voice chat for us. If you install the game from Google Play, Google may send us crash reports without your name, depending on your phone's settings. All connections of the published game are encrypted.</p>
 <h2>How long we keep it</h2>
 <ul>
 <li>Username, random ID and wins: until you delete them.</li>
 <li>Backup: until you delete it, or 400 days after the game last saved to it.</li>
 <li>Online rooms and cups: until they are over, usually within an hour or two.</li>
+<li>Your voice: not at all.</li>
 <li>Reports about you and bans: as long as we need them to keep online play fair. They stay when you delete your data, or a ban would mean nothing.</li>
 </ul>
 <h2>How to delete your data</h2>
 <p>In the game, open Settings, then Privacy, then "Delete my online data". It works right away. Without the game, see <a href="/delete">how to ask us</a>.</p>
 <h2>Children</h2>
-<p>The game isn't made for children under 13, and we don't knowingly collect their data. If you think a child has given us some, tell us and we'll delete it.</p>
+<p>The game isn't made for children under 13, and we don't knowingly collect their data. Voice chat is only for players who are 13 or older. If you think a child has given us some data, tell us and we'll delete it.</p>
 <h2>Questions</h2>
 <p>${mail(env) ? `Write to ${mail(env)}.` : "Write to the developer address on the game's Google Play page."} If this policy changes, the new one will be on this page.</p>
 </main>
@@ -114,21 +118,25 @@ export const privacy = (env) =>
 <li><strong>Tu respaldo,</strong> solo si creas un código de respaldo. Es una copia de tu progreso, con tu nombre de usuario y los nombres de los jugadores que has conocido.</li>
 </ul>
 <h2>Lo que solo pasa por el servidor</h2>
-<p>Durante una pelea en línea, el servidor transmite tu nombre de usuario, ID al azar, mascota, atuendo, botones y gestos. En una Copa de amigos guarda los botones por poco tiempo, para que los demás de la copa puedan mirar. No hay chat: solo se pueden mandar gestos de una lista fija.</p>
-<p>Como cualquier servicio de internet, el servidor ve tu dirección IP mientras estás conectado. Contamos los intentos por dirección durante una hora, para que nadie pueda adivinar códigos de respaldo. No guardamos la dirección con tus demás datos.</p>
+<p>Durante una pelea en línea, el servidor transmite tu nombre de usuario, ID al azar, mascota, atuendo, botones y gestos. En una Copa de amigos guarda los botones por poco tiempo, para que los demás de la copa puedan mirar. No hay chat escrito: solo se pueden mandar gestos de una lista fija.</p>
+<p>Como cualquier servicio de internet, el servidor ve tu dirección IP mientras estás conectado. Contamos los intentos por dirección durante una hora, para que nadie pueda adivinar códigos de respaldo. No guardamos la dirección con tus demás datos. Cuando juegan dos amigos, el servidor también compara sus direcciones, para dejar la voz apagada si parecen estar en el mismo lugar. Las olvida cuando termina la conexión. No averiguamos dónde estás.</p>
+<h2>Chat de voz</h2>
+<p>Los amigos que juegan con un código de sala o en una Copa de amigos pueden hablar entre ellos. Con los rivales de Buscar rival no se puede. La voz está apagada hasta que los dos aceptan sus reglas y la activan. Solo entonces el juego pide usar el micrófono. Puedes silenciarlo, apagar la voz o decir que no, y seguir jugando sin ella.</p>
+<p>Mientras los dos tienen la voz activada, tu voz llega en vivo a tu amigo por un servicio llamado <a href="https://livekit.com/legal/privacy-policy">LiveKit</a>, que también ve tu dirección IP. No la grabamos, no la escuchamos, no la guardamos ni la convertimos en texto. Si reportas lo que dijo alguien, solo sabemos que fue por la voz, no las palabras.</p>
 <h2>Quién más los recibe</h2>
-<p>No vendemos tus datos ni los compartimos para anuncios. El servidor funciona en <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, que maneja los datos por nosotros. Si instalas el juego desde Google Play, Google puede enviarnos informes de fallos sin tu nombre, según los ajustes de tu teléfono. Todas las conexiones del juego publicado están cifradas.</p>
+<p>No vendemos tus datos ni los compartimos para anuncios. El servidor funciona en <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, que maneja los datos por nosotros, y LiveKit transmite por nosotros el sonido del chat de voz. Si instalas el juego desde Google Play, Google puede enviarnos informes de fallos sin tu nombre, según los ajustes de tu teléfono. Todas las conexiones del juego publicado están cifradas.</p>
 <h2>Cuánto tiempo los guardamos</h2>
 <ul>
 <li>Nombre de usuario, ID al azar y victorias: hasta que los borres.</li>
 <li>Respaldo: hasta que lo borres, o 400 días después de que el juego lo guardó por última vez.</li>
 <li>Salas y copas en línea: hasta que terminan, normalmente en una o dos horas.</li>
+<li>Tu voz: no la guardamos.</li>
 <li>Reportes sobre ti y suspensiones: mientras hagan falta para que el juego en línea sea justo. Se quedan aunque borres tus datos, o una suspensión no serviría de nada.</li>
 </ul>
 <h2>Cómo borrar tus datos</h2>
 <p>En el juego, abre Ajustes, luego Privacidad y luego «Borrar mis datos en línea». Se borran al momento. Si ya no tienes el juego, mira <a href="/delete#es">cómo pedírnoslo</a>.</p>
 <h2>Menores</h2>
-<p>El juego no está hecho para menores de 13 años y no recogemos sus datos a sabiendas. Si crees que un menor nos ha dado alguno, avísanos y lo borraremos.</p>
+<p>El juego no está hecho para menores de 13 años y no recogemos sus datos a sabiendas. El chat de voz es solo para jugadores de 13 años o más. Si crees que un menor nos ha dado algún dato, avísanos y lo borraremos.</p>
 <h2>Preguntas</h2>
 <p>${mail(env) ? `Escribe a ${mail(env)}.` : "Escribe a la dirección del desarrollador en la página del juego en Google Play."} Si esta política cambia, la nueva estará en esta página.</p>
 </section>`,
