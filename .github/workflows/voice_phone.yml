@@ -70,11 +70,11 @@ jobs:
           cp "$RUNNER_TEMP/project.godot" "$RUNNER_TEMP/export_presets.cfg" .
       - name: Start the servers
         run: |
-          # The phone calls this computer 10.0.2.2, so the computer goes by that name too.
-          sudo ip address add 10.0.2.2/32 dev lo
-          livekit-server --dev --bind 0.0.0.0 --node-ip 10.0.2.2 > "$RUNNER_TEMP/livekit.log" 2>&1 &
+          # An address of this computer that the phone can reach too.
+          here=$(hostname -I | cut -d' ' -f1)
+          livekit-server --dev --bind 0.0.0.0 --node-ip $here > "$RUNNER_TEMP/livekit.log" 2>&1 &
           cd online_server && mkdir -p public && npm install > /dev/null 2>&1
-          npx wrangler dev --port 8787 --ip 0.0.0.0 --var LIVEKIT_URL:ws://10.0.2.2:7880 --var LIVEKIT_KEY:devkey --var LIVEKIT_SECRET:secret > "$RUNNER_TEMP/server.log" 2>&1 &
+          npx wrangler dev --port 8787 --ip 0.0.0.0 --var LIVEKIT_URL:ws://$here:7880 --var LIVEKIT_KEY:devkey --var LIVEKIT_SECRET:secret > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 60); do curl -s localhost:8787 > /dev/null && break; sleep 1; done
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=mouth rate=48000

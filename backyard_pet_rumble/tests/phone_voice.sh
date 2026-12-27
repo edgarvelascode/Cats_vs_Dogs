@@ -13,5 +13,6 @@ PULSE_SINK=ears PULSE_SOURCE=mouth.monitor timeout 90 godot --headless --audio-d
 sleep 5
 echo "== Computer"; tail -30 computer.log
 echo "== Phone"; adb logcat -d -v time -s godot AndroidRuntime | cut -c1-260 | tail -60
-echo "== Phone, voice"; adb logcat -d -v time | grep -iE "livekit|webrtc|DEBUG  *:" | grep -viE "codec|options|parameters|video|RecvStream" | cut -c1-260 | tail -80
+echo "== Phone, voice"; adb logcat -d -v time | grep -iE "livekit|webrtc|DEBUG  *:" | grep -viE "codec|options|parameters|video|RecvStream|SendBitrate|RTCP mode|webrtc_sdp" | cut -c1-260 | tail -40
+echo "== Voice server"; grep -iE "ice|candidate|warn|error|side0" "$1/livekit.log" | cut -c1-900 | tail -40
 tail -1 computer.log | grep -q " 0 failed"
