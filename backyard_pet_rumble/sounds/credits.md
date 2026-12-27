@@ -39,7 +39,7 @@ cut short, cleaned up and, for some, shifted in pitch.
 | sniffles_hurt | [Reindeer](https://freesound.org/s/676278/) | Stillerzzy |
 | sniffles_hurt | [Deer_Bark](https://freesound.org/s/696776/) | ferventtorpor |
 | flurry_attack, flurry_hurt | [Bear Angry Growl](https://freesound.org/s/763026/) | celldroid |
-| flurry_attack, flurry_hurt | [Polar Bear](https://freesound.org/s/588556/) | Clagnar |
+| flurry_attack, flurry_hurt | [Grizzly Bear growl eating](https://freesound.org/s/519599/) (US National Park Service) | Nivatius |
 | crumbs_attack, crumbs_hurt | [Funny Cat Always Grumpy Kitty](https://freesound.org/s/205650/) | myswat |
 | crumbs_attack, crumbs_hurt | [Cat Annoyed Meow](https://freesound.org/s/440735/) | jbierfeldt |
 | nip_attack, nip_hurt | [lucy_bulldog](https://freesound.org/s/869787/) | noisymichael |
