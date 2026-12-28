@@ -31,6 +31,7 @@ func _init() -> void:
 	_test_hard_shell()
 	_test_copycat()
 	_test_stash()
+	_test_double_toss()
 	_test_second_hop()
 	_test_dropped_tail()
 	_test_regrow_and_stink()
@@ -309,6 +310,16 @@ func _test_stash() -> void:
 	_run(fight, 12)
 	_check("Seed Spit throws them all",
 		fight.tosses.size() == Fighter.MAX_STASH and fight.pets[0].stash == 0)
+
+
+func _test_double_toss() -> void:
+	var peanut := _fight(_pet("peanut"), _biscuit, 60.0).pets[0]
+	var other := _fight(_marmalade, _biscuit, 60.0).pets[0]
+	for fighter: Fighter in [peanut, other]:
+		fighter.tosses_left = 0
+		for i in Fighter.TOSS_RELOAD_FRAMES:
+			fighter._reload_tosses()
+	_check("Two seeds a throw come back more slowly", peanut.tosses_left == 0 and other.tosses_left == 1)
 
 
 func _test_second_hop() -> void:

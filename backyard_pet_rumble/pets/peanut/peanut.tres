@@ -56,6 +56,7 @@ push = 1.5
 texture = ExtResource("seed_picture")
 flight_speed = 1.9
 shots = 2
+reload = 1.75
 size = 0.6
 spin = 3.0
 

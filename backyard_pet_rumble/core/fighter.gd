@@ -593,7 +593,7 @@ func _reload_tosses() -> void:
 		_reload = 0
 		return
 	_reload += 1
-	if _reload >= toss_reload:
+	if _reload >= roundi(toss_reload * pet.toss.reload):
 		_reload = 0
 		tosses_left += 1
 
