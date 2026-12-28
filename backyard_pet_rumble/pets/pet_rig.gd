@@ -35,6 +35,8 @@ class Pose:
 	var open := 0.0
 	## 1 turns the pet's back to the rival, for tail attacks.
 	var flip := 0.0
+	## Sticks the belly out.
+	var belly := 0.0
 	## How far each foot is from its resting place, and each hand from its
 	## place in the boxing stance.
 	var limbs: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -43,6 +45,7 @@ class Pose:
 		shift = shift.lerp(goal.shift, share)
 		lean = lerpf(lean, goal.lean, share)
 		squash = lerpf(squash, goal.squash, share)
+		belly = lerpf(belly, goal.belly, share)
 		head = head.lerp(goal.head, share)
 		head_turn = lerpf(head_turn, goal.head_turn, share)
 		tail = lerpf(tail, goal.tail, share)

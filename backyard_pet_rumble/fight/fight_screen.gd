@@ -151,6 +151,8 @@ var _practice: Practice
 var _is_waiting := false
 var _camera: Camera2D
 var _effects: Effects
+## The same, but behind the pets.
+var _behind: Effects
 var _emotes: Emotes
 var _note: Label
 var _sign: ConnectionSign
@@ -253,6 +255,9 @@ func _ready() -> void:
 	_camera.limit_top = Style.YARD_TOP
 	_camera.limit_bottom = Style.YARD_BOTTOM
 	add_child(_camera)
+	_behind = Effects.new()
+	add_child(_behind)
+	_behind.z_index = 0
 	for fighter in fight.pets:
 		var rig: PetRig = fighter.pet.rig.instantiate()
 		rig.scale = Vector2.ONE * PET_SIZE * Twist.pet_size(twist)
@@ -1037,8 +1042,13 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_effects.add_element(who.pet.element, feet, 0.9, 4)
 			_play("whoosh.wav", 1.6, -12.0)
 		"land":
-			_effects.add("dust", feet, sand, 0.9, 0.35)
-			rig.bounce(2.6)
+			# Heavy pets come down like it.
+			var bulk := clampf((who.pet.life - 85.0) / 40.0, 0.0, 1.0)
+			_effects.add("dust", feet, sand, lerpf(0.8, 1.6, bulk), lerpf(0.32, 0.45, bulk))
+			rig.bounce(lerpf(2.2, 4.4, bulk))
+			if bulk > 0.4:
+				_play("thump.wav", lerpf(1.5, 1.1, bulk), -16.0)
+				_shake = maxf(_shake, 5.0 * bulk)
 		"dash":
 			_effects.add("dust", feet, sand, 1.2, 0.4)
 			_play("whoosh.wav", 1.25, -12.0)
@@ -1098,20 +1108,21 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_best_hits[hitter] = move
 			_rumble(who, 1.0 if what == "knockout" else clampf(move.damage / 18.0, 0.25, 0.9))
 			var weight := clampf(move.damage / 12.0, 0.6, 1.8)
-			_effects.add("star", chest, Style.SUN if weight < 1.2 else Color("ff7a3c"), weight, 0.28)
+			var is_big := move == fight.pets[hitter].pet.big_move
+			var spot := chest + Vector2(0, 35) * GROWN if move.motion == MoveData.Motion.BELLY else chest
+			# A Big Move goes off behind the pets, so that the blow can be seen.
+			(_behind if is_big else _effects).add("star", spot, Style.SUN if weight < 1.2 or is_big else Color("ff7a3c"), 2.4 if is_big else weight, 0.28)
 			if move.damage >= 9.0:
 				var rival := fight.pets[1 - fight.pets.find(who)]
 				_effects.add_element(rival.pet.element, chest, weight, 7)
 			HitSounds.play(move, what == "knockout")
 			_shake = maxf(_shake, 9.0 * weight)
-			if move == fight.pets[1 - fight.pets.find(who)].pet.big_move:
+			if is_big:
 				_big_left = minf(_big_left, 0.12)
 				_glare.color.a = 0.16
 				_shake = maxf(_shake, 30.0)
 				_effects.add("ring", chest, Color.WHITE, 1.3, 0.35)
 				_effects.add("ring", chest, Style.SUN, 2.3, 0.6)
-				# Over the heads, so that the blow can be seen.
-				_effects.add("star", chest - Vector2(0, 105) * GROWN, Style.SUN, 1.45, 0.26)
 				_effects.add("dust", feet, sand, 2.2, 0.6)
 			if _crowd and move.damage >= 9.0:
 				_crowd.cheer(weight * 0.6)
@@ -1565,8 +1576,8 @@ func _add_facts(column: Control) -> void:
 		words.append(tr("Best hit: %s") % tr(best.title))
 	if goal:
 		words.append(goal)
-	if words:
-		column.add_child(Style.label("     ".join(words), 23, Style.HEAVY))
+	for i in words.size():
+		column.add_child(Style.label(words[i], 23, Color("2f7a3a") if goal and i == words.size() - 1 else Style.HEAVY))
 
 
 ## New clothes and achievements side by side, each with its picture.

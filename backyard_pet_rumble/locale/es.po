@@ -1405,6 +1405,15 @@ msgstr "Gana %d peleas con %s (llevas %d)"
 msgid "%s for %s"
 msgstr "%s para %s"
 
+msgid "%s color for %s"
+msgstr "color %s para %s"
+
+msgid "Hop over it!"
+msgstr "¡Salta por encima!"
+
+msgid "Hop over what your rival throws with %s."
+msgstr "Salta por encima de lo que lance tu rival con %s."
+
 msgid "Slap"
 msgstr "Bofetada"
 
@@ -2894,7 +2903,7 @@ msgid "Forty boxes down to three. The yard is white, and most of it isn't snow."
 msgstr "De cuarenta cajas quedan tres. El patio está blanco, y casi nada de eso es nieve."
 
 msgid "Fuse square"
-msgstr "Plaza de la mecha"
+msgstr "La mecha"
 
 msgid "Gingerbread Cat"
 msgstr "Gato de jengibre"

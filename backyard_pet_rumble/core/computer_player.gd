@@ -13,7 +13,7 @@ const REACTION: Array[float] = [28, 17, 10]
 ## How often it answers an attack it has noticed.
 const ALERTNESS: Array[float] = [0.15, 0.48, 0.65]
 ## How often it sees through a rival that does one Quick or Heavy after another.
-const WARINESS: Array[float] = [0.15, 0.52, 0.75]
+const WARINESS: Array[float] = [0.15, 0.66, 0.78]
 ## Longest wait between two decisions, in frames.
 const PAUSE: Array[float] = [56, 28, 15]
 ## How often a decision is to attack instead of wandering about.
@@ -24,6 +24,11 @@ const BIG_MOVES: Array[float] = [0.1, 0.35, 0.6]
 const HUNT_FRAMES := 720
 ## Rest after landing a hit, so the rival can get away or hit back.
 const MERCY: Array[float] = [60, 24, 6]
+## A rival who has started this many Quicks, Heavies and hops lately, without a
+## break, is storming. The computer then stops being polite about it.
+const STORM := 2.6
+## How often it then strikes first, for each frame in which it could.
+const NERVE: Array[float] = [0.0, 0.07, 0.09]
 
 var level: float
 
@@ -44,6 +49,17 @@ var _dizzy_wait := 0
 var _quicks_seen := 0
 var _heavies_seen := 0
 var _punishes := false
+## The Quicks, Heavies and hops the rival started lately, which it forgets again.
+var _storm := 0.0
+var _foe_was: Fighter.State
+var _last_threat := ""
+## Whether it has seen through this storm.
+var _braces := false
+## About to hit a rival who is open for a moment.
+var _catches := false
+var _was_stunned := false
+## Keeps its guard up until the rival has landed.
+var _guards_hop := false
 ## Tosses it has seen lately, which it forgets again, and the frames left of
 ## going after whoever threw them.
 var _throws_seen := 0
@@ -74,9 +90,10 @@ func read() -> FightInput:
 	_guard_frames -= 1
 	_pause -= 1
 	if _me.frames_since_hit == 1 and _foe.state == Fighter.State.STUNNED:
-		_pause = maxi(_pause, roundi(_at_level(MERCY)))
+		_pause = maxi(_pause, roundi(_at_level(MERCY) * (0.3 if _braces else 1.0)))
 		_walk = 0.0
 	_expect_quicks()
+	_mind_storm()
 	_mind_throws()
 	input.guard = _guard_frames > 0
 	if _punishes and _me.can_act() and _foe.is_breathless():
@@ -86,6 +103,8 @@ func read() -> FightInput:
 		input.move = _me.facing
 		return input
 	if _hunt > 0 and _corner(input):
+		return input
+	if _braces and _strike_first(input):
 		return input
 	_react(input)
 	if not _me.can_act() or input.guard or input.hop or input.quick:
@@ -117,6 +136,11 @@ func _look_again() -> void:
 	_throws_seen = _foe.throws
 	_grudge = 0.0
 	_hunt = 0
+	_storm = 0.0
+	_braces = false
+	_guards_hop = false
+	_catches = false
+	_last_threat = ""
 	_seen_frames = 0
 	_answered = false
 	_dash = 0
@@ -156,6 +180,55 @@ func _expect_quicks() -> void:
 		_punishes = true
 	_quicks_seen = _foe.quicks
 	_heavies_seen = _foe.heavies
+
+
+## Whoever attacks without a break can be seen through. It takes a few attacks,
+## and the computer calms down again once the rival does.
+func _mind_storm() -> void:
+	_storm = maxf(0.0, _storm - 1.0 / 75.0)
+	var is_new := _foe.state != _foe_was
+	var was_hit := _was_stunned and _me.state != Fighter.State.STUNNED
+	_was_stunned = _me.state == Fighter.State.STUNNED
+	_foe_was = _foe.state
+	if _guards_hop:
+		_guards_hop = _foe.state == Fighter.State.HOP
+		_guard_frames = 8
+		# On its way down, a hopper can't do anything about a well-timed Quick.
+		var quick := _me.pet.quick
+		if _braces and _foe.climb() < 0.0 and _foe.y + _foe.climb() * quick.windup < 2.0:
+			_guards_hop = false
+			_catches = _me.gap_to(_foe) < quick.reach and _random.randf() < _at_level(WARINESS)
+	# The next blow is on its way. Against a slow one a Quick is right, against a
+	# fast one Guard, so it has to guess.
+	elif _braces and was_hit and _me.gap_to(_foe) < _me.pet.quick.reach:
+		if _random.randf() < _at_level(WARINESS):
+			_catches = _random.randf() < 0.35
+			_guard_frames = 0 if _catches else 16
+	elif is_new:
+		_catches = false
+	if is_new and _me.gap_to(_foe) < 24.0:
+		var is_attack := _foe.state == Fighter.State.WINDUP and _foe.move in [_foe.pet.quick, _foe.heavy]
+		if is_attack or _foe.state == Fighter.State.HOP:
+			_storm = minf(_storm + 1.0, STORM + 1.5)
+			if _storm > STORM and not _braces:
+				_braces = _random.randf() < _at_level(WARINESS)
+	if _storm < 1.0:
+		_braces = false
+
+
+## In a storm, a Quick of its own gets in before the next blow.
+func _strike_first(input: FightInput) -> bool:
+	if not _me.can_act() or _foe.state == Fighter.State.GUARD or _foe.state == Fighter.State.HOP and not _catches:
+		return false
+	if _me.gap_to(_foe) > _me.pet.quick.reach or _me.quicks >= Fighter.QUICKS_IN_A_ROW - 1:
+		return false
+	if not _catches and (_pause > 0 or _random.randf() > _at_level(NERVE)):
+		return false
+	_catches = false
+	_guard_frames = 0
+	input.quick = true
+	input.move = _me.facing
+	return true
 
 
 ## A rival who throws one thing after another from far away gets a visit.
@@ -204,14 +277,20 @@ func _react(input: FightInput) -> void:
 	if threat == "":
 		_seen_frames = 0
 		_answered = false
+		_last_threat = ""
 		return
+	# A hop that ends in a Heavy is something new.
+	if threat != _last_threat:
+		_seen_frames = 0
+		_answered = false
+	_last_threat = threat
 	_seen_frames += 1
-	if _answered or _seen_frames < _at_level(REACTION):
+	if _answered or _seen_frames < _at_level(REACTION) * (0.6 if _braces else 1.0):
 		return
 	_answered = true
 	# Once it knows what to expect, it is ready for it.
 	var is_ready := _hunt > 0 and threat == "toss" and _random.randf() < 0.5
-	if not is_ready and _random.randf() > _at_level(ALERTNESS):
+	if not is_ready and _random.randf() > _at_level(WARINESS if _braces else ALERTNESS):
 		return
 	match threat:
 		"toss":
@@ -222,6 +301,7 @@ func _react(input: FightInput) -> void:
 			else:
 				_guard_frames = 24
 		"heavy":
+			_guard_frames = 0
 			if _foe.pet.specialty == PetData.Specialty.STUBBORN:
 				input.hop = true # A Quick can't stop it.
 			elif gap <= _me.pet.quick.reach:
@@ -233,7 +313,8 @@ func _react(input: FightInput) -> void:
 			_guard_frames = 24
 		"hop":
 			# Waits for it to come down, and then it is out of tricks.
-			_guard_frames = 20
+			_guards_hop = true
+			_guard_frames = 8
 			_punishes = true
 	input.guard = _guard_frames > 0
 

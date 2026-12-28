@@ -17,7 +17,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Damp Slap"
-motion = 2
+motion = 26
 kind = 0
 damage = 4.4
 windup = 6

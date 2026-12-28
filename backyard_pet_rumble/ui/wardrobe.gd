@@ -357,7 +357,7 @@ static func next_prize(id: String) -> String:
 		var missing: int = color[1] - wins(id)
 		if missing > 0 and (prize == "" or missing < least):
 			least = missing
-			prize = Style.say("%s for %s") % [Style.say(color[0]), id]
+			prize = Style.say("%s color for %s") % [Style.say(color[0]), id]
 	for what in ITEMS:
 		var missing: int = what[3] - all_wins() if what[2] == By.WINS else 0
 		if missing > 0 and (prize == "" or missing < least):

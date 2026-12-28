@@ -117,6 +117,12 @@ static func mark(on: Button, picked: bool, fill: Color) -> void:
 	on.add_theme_stylebox_override("hover", style)
 
 
+## The size for the names of pets on small cards. The longest one, Marmalade, has
+## to fit, and the others are just as big.
+static func name_size(width: float) -> int:
+	return clampi(floori(width / 4.97), 14, 22)
+
+
 ## Makes a text smaller until it fits into `width`.
 static func fit(on: Label, width: float, most: int) -> void:
 	var wide := on.get_theme_default_font().get_string_size(say(on.text), HORIZONTAL_ALIGNMENT_LEFT, -1, most).x

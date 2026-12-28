@@ -472,6 +472,10 @@ func _show_cups() -> void:
 ## A few words in the corner of a tile.
 func _add_note(tile: Button, text: String) -> void:
 	var words := Style.label(text, 24, Style.PAPER, 10)
+	var picture: TextureRect = tile.get_node("Picture")
+	picture.pivot_offset = picture.size / 2.0
+	picture.scale = Vector2.ONE * 0.84
+	picture.position.y += 18.0
 	words.position = Vector2(16, 10)
 	words.size = Vector2(tile.size.x - 32.0, 34)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE

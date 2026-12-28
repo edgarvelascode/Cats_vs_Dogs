@@ -232,6 +232,12 @@ func _draw() -> void:
 		var shown: float = _shown.get(button, 1.0)
 		if button == "special":
 			_draw_special(at, radius, color, shown)
+			if fighter:
+				# The one that the stick would pick right now.
+				var pick := fighter.pet.special_2 if _stick.x * fighter.facing > DEAD_ZONE else fighter.pet.special_1
+				draw_set_transform(at + Vector2(0, 30) * _scale, 0.0, Vector2.ONE * 1.3 * _scale)
+				MoveIcon.draw(self, pick, Vector2.ZERO, float(fighter.facing), Color(1, 1, 1, shown))
+				draw_set_transform(Vector2.ZERO)
 		else:
 			var empty: bool = button == "toss" and fighter and fighter.tosses_left == 0
 			draw_circle(at, radius, Color(color.darkened(0.55) if empty else color, solid * shown))

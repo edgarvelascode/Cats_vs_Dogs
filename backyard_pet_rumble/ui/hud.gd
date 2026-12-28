@@ -5,7 +5,7 @@ extends Control
 const BAR := Vector2(470, 34)
 const METER := Vector2(270, 16)
 ## Behind the words and the lights, or bright places would swallow them.
-const SHADE := Color(Style.INK, 0.5)
+const SHADE := Color(Style.INK, 0.55)
 ## Blue and orange look different to everybody, and stripes help on top of that.
 const WELL := Color("43b4ff")
 const LOW := Color("ff7a1f")
@@ -59,7 +59,6 @@ func _draw_side(side: int) -> void:
 	var fighter := fight.pets[side]
 	var share := fighter.life / fighter.pet.life
 	var well := Rect2(Vector2(_edge if side == 0 else size.x - _edge - BAR.x, 32), BAR)
-	_draw_shade(side, 190.0 if frames[side].x else 176.0)
 	Frames.draw_bar(self, well, frames[side].y, side == 0)
 	_bar(side, 32, BAR, _trail[side], Color("ffd9a8"), frames[side].y == 0)
 	_bar(side, 32, BAR, share, WELL if share > DANGER else LOW, false)
@@ -70,6 +69,7 @@ func _draw_side(side: int) -> void:
 	var align := 0.0 if side == 0 else 1.0
 	var who := fighter.pet.name + (" (%s)" % players[side] if players else tr(" (you)") if side == mine else "")
 	var inset := 0.0
+	_draw_shade(side, 190.0 if frames[side].x else 176.0, get_theme_default_font().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x)
 	if frames[side].x:
 		inset = 14.0
 		var width := get_theme_default_font().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
@@ -114,18 +114,15 @@ func _draw_side(side: int) -> void:
 		_draw_partner(side, row + 44.0)
 
 
-func _draw_shade(side: int, bottom: float) -> void:
-	var shade := StyleBoxFlat.new()
-	shade.bg_color = SHADE
-	shade.set_corner_radius_all(14)
-	# Narrower below, where there is only the name and what is left to throw.
-	for part: Vector3 in [Vector3(23, 104, BAR.x + 18.0), Vector3(104, bottom, METER.x + 18.0)]:
-		var is_low := part.x > 100.0
-		shade.corner_radius_top_left = 0 if is_low else 14
-		shade.corner_radius_top_right = shade.corner_radius_top_left
-		shade.corner_radius_bottom_left = 0 if not is_low and side == 0 else 14
-		shade.corner_radius_bottom_right = 0 if not is_low and side == 1 else 14
-		draw_style_box(shade, Rect2(_edge - 9.0 if side == 0 else size.x - _edge + 9.0 - part.z, part.x, part.z, part.y - part.x))
+## A plate behind the name and what is left to throw, and one behind the lights.
+func _draw_shade(side: int, bottom: float, name_wide: float) -> void:
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = SHADE
+	plate.set_corner_radius_all(16)
+	var wide := maxf(262.0, name_wide + 22.0)
+	draw_style_box(plate, Rect2(_edge - 9.0 if side == 0 else size.x - _edge + 9.0 - wide, 98, wide, bottom - 98.0))
+	var status := BAR.x - METER.x + 2.0
+	draw_style_box(plate, Rect2(_edge + METER.x + 7.0 if side == 0 else size.x - _edge - METER.x - 7.0 - status, 68, status, 36))
 
 
 ## The pet that is waiting: its face and how much life it has left.

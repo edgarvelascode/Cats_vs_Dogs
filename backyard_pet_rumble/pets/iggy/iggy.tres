@@ -19,7 +19,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Claw"
-motion = 2
+motion = 25
 kind = 0
 damage = 4.0
 windup = 6

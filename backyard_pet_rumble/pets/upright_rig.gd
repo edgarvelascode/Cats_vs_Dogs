@@ -222,6 +222,23 @@ func _windup_pose(motion: MoveData.Motion, ready: float, pose: Pose) -> void:
 			pose.flip = smoothstep(0.3, 0.8, ready)
 			pose.limbs[HAND_NEAR] = Vector2(20, -6) * pull
 			pose.limbs[HAND_FAR] = Vector2(14, -4) * pull
+		MoveData.Motion.SHOVE:
+			# Both hands to the chest, and all the weight on the back foot.
+			pose.shift = Vector2(-18, 6) * pull
+			pose.lean = -0.2 * pull
+			pose.squash = 1.0 - 0.07 * pull
+			pose.limbs[HAND_NEAR] = Vector2(6, -34) * pull
+			pose.limbs[HAND_FAR] = Vector2(-6, -36) * pull
+			pose.open = pull
+		MoveData.Motion.SCOOP:
+			# The paw hangs low behind.
+			pose.shift = Vector2(-10, 12) * pull
+			pose.lean = 0.2 * pull
+			pose.squash = 1.0 - 0.1 * pull
+			pose.head_turn = 0.12 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-76, 22) * pull
+			pose.limbs[HAND_FAR] = Vector2(20, -20) * pull
+			pose.open = pull
 		MoveData.Motion.JAB:
 			# The fist only goes back to the shoulder.
 			pose.lean = -0.08 * pull
@@ -338,6 +355,7 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.limbs[FOOT_NEAR] = Vector2(10, -16) * hold
 			pose.limbs[FOOT_FAR] = Vector2(-10, -16) * hold
 			_spin = lerpf(TAU, 0.9, hold)
+			_lift = 26.0 * absf(sin(_spin * 0.5))
 		MoveData.Motion.TAIL:
 			# Spins round so the tail does the hitting.
 			pose.shift = Vector2(30, 2) * hold
@@ -402,13 +420,14 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.open = hold
 		MoveData.Motion.BELLY:
 			# Belly first, with everything else left behind.
-			pose.shift = Vector2(46, -6) * hold
-			pose.lean = -0.36 * hold
-			pose.squash = 1.0 - 0.06 * hold
-			pose.head = Vector2(-8, 2) * hold
+			pose.shift = Vector2(62, -10) * hold
+			pose.lean = -0.55 * hold
+			pose.squash = 1.0 + 0.08 * hold
+			pose.head = Vector2(-20, 6) * hold
 			pose.head_turn = 0.1 * hold
-			pose.limbs[HAND_NEAR] = Vector2(-84, -34) * hold
-			pose.limbs[HAND_FAR] = Vector2(-70, -46) * hold
+			pose.limbs[HAND_NEAR] = Vector2(-10, 30) * hold
+			pose.limbs[HAND_FAR] = Vector2(-92, -34) * hold
+			pose.belly = hold
 			pose.limbs[FOOT_FAR] = Vector2(34, 0) * hold
 			pose.limbs[FOOT_NEAR] = Vector2(4, 0) * hold
 		MoveData.Motion.HORN:
@@ -453,6 +472,26 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.limbs[HAND_NEAR] = Vector2(30, -10) * hold
 			pose.limbs[HAND_FAR] = Vector2(24, -8) * hold
 			pose.limbs[FOOT_NEAR] = Vector2(-8, -14) * hold
+		MoveData.Motion.SHOVE:
+			# Out of the way!
+			pose.shift = Vector2(34, 2) * hold
+			pose.lean = 0.3 * hold
+			pose.head_turn = -0.14 * hold
+			pose.limbs[HAND_NEAR] = Vector2(104, -22) * hold
+			pose.limbs[HAND_FAR] = Vector2(96, -46) * hold
+			pose.limbs[FOOT_FAR] = Vector2(30, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-18, 0) * hold
+			pose.open = hold
+		MoveData.Motion.SCOOP:
+			# Up from below, right under the chin.
+			pose.shift = Vector2(18, -8) * hold
+			pose.lean = -0.14 * hold
+			pose.squash = 1.0 + 0.06 * hold
+			pose.head_turn = -0.12 * hold
+			pose.limbs[HAND_NEAR] = Vector2(98, -84) * hold
+			pose.limbs[HAND_FAR] = Vector2(-30, 8) * hold
+			pose.limbs[FOOT_FAR] = Vector2(22, 0) * hold
+			pose.open = hold
 		MoveData.Motion.JAB:
 			# Straight from the shoulder.
 			pose.shift = Vector2(18, 0) * hold
@@ -509,6 +548,8 @@ func _lunge_pose(fighter: Fighter, pose: Pose) -> void:
 			pose.limbs[FOOT_NEAR] = Vector2(10, -16)
 			pose.limbs[FOOT_FAR] = Vector2(-10, -16)
 			_spin = fmod(_clock * 21.0, TAU)
+			# Its middle is lower when it stands on its head.
+			_lift = 26.0 * absf(sin(_spin * 0.5))
 		MoveData.Motion.FLOP:
 			var slope := clampf(fighter.flight(), -1.0, 1.0)
 			pose.lean = 0.9 - 0.6 * slope
@@ -567,7 +608,7 @@ func _place(fighter: Fighter) -> void:
 		* Transform2D(0.0, Vector2(2.0 - squash, squash), 0.0, Vector2.ZERO)
 		* Transform2D(0.0, -hips)
 	)
-	_body.transform = body * Transform2D(0.0, Vector2(0.5, 0.5), 0.0, _body_home)
+	_body.transform = body * Transform2D(0.0, Vector2(0.5 + 0.2 * pose.belly, 0.5 + 0.05 * pose.belly), 0.0, _body_home + Vector2(16, 0) * pose.belly)
 	_tail.transform = body * Transform2D(pose.tail + _tail_swing, Vector2.ONE * (0.5 + _tail_growth * pose.flip), 0.0, _tail_home)
 	var neck := body * _head_home + pose.head
 	# The heavy head stays more upright than the body and lags behind it.

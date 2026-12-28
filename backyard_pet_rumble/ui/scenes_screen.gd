@@ -66,7 +66,7 @@ func _ready() -> void:
 		var tile := Style.card(TILE if not is_full else Vector2(80, 98), 20)
 		(tile.get_node("Picture") as TextureRect).texture = pet.portrait
 		(tile.get_node("Title") as Label).text = pet.short_name()
-		Style.fit(tile.get_node("Title"), tile.custom_minimum_size.x - 10.0, 20)
+		Style.fit(tile.get_node("Title"), tile.custom_minimum_size.x - 10.0, Style.name_size(tile.custom_minimum_size.x - 10.0))
 		tile.pressed.connect(_open.bind(pet))
 		grid.add_child(tile)
 		_tiles.append(tile)

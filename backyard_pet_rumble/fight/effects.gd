@@ -131,10 +131,12 @@ func _draw() -> void:
 		var fade := 1.0 - t * t
 		match effect.kind:
 			"star":
+				# See-through, the dark edge would turn it brown.
+				var solid := 1.0 - smoothstep(0.7, 1.0, t)
 				var radius := effect.size * (28.0 + 32.0 * sqrt(t))
-				draw_colored_polygon(_star(effect.at, radius * 1.18, effect.turn), Color(Style.INK, fade))
-				draw_colored_polygon(_star(effect.at, radius, effect.turn), Color(effect.color, fade))
-				draw_colored_polygon(_star(effect.at, radius * 0.5, effect.turn), Color(1, 1, 1, fade))
+				draw_colored_polygon(_star(effect.at, radius * 1.18, effect.turn), Color(Style.INK, solid))
+				draw_colored_polygon(_star(effect.at, radius, effect.turn), Color(effect.color, solid))
+				draw_colored_polygon(_star(effect.at, radius * 0.5, effect.turn), Color(1, 1, 1, solid))
 			"slash":
 				# Three claw marks sweeping down. A negative size faces left.
 				var way := signf(effect.size)

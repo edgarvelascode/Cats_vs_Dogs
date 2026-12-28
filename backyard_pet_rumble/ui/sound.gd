@@ -35,6 +35,8 @@ var language := "en"
 
 var _playing := ""
 var _last_cries: Array[AudioStream] = []
+## The cries that can still be heard. Two at once are plenty.
+var _crying: Array[AudioStreamPlayer] = []
 var _last_cry_of := {} ## [pet name, is hurt] -> the take used last.
 var _music: AudioStreamPlayer
 var _fade: Tween
@@ -52,7 +54,9 @@ func _ready() -> void:
 		if _playing != "victory":
 			_music.play())
 	add_child(_music)
-	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new()) # Loud moments shouldn't crackle.
+	var limiter := AudioEffectHardLimiter.new() # Loud moments shouldn't crackle.
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limiter)
 	# Until the player picks a language, the game speaks the phone's.
 	language = OS.get_locale_language() if OS.get_locale_language() in LANGUAGES else "en"
 	var saved := ConfigFile.new()
@@ -135,6 +139,11 @@ func cry(pet: PetData, is_hurt: bool, strength: float, volume := 0.0) -> void:
 	if pet.plain_voice:
 		pitch = lerpf(1.05, 0.97, strength) * randf_range(0.98, 1.02)
 	var player := play(take, pitch, volume + lerpf(-7.0, 1.0, strength))
+	_crying = _crying.filter(func(older: Variant) -> bool: return is_instance_valid(older) and older.playing)
+	if _crying.size() >= 2:
+		var oldest: AudioStreamPlayer = _crying.pop_front()
+		oldest.create_tween().tween_property(oldest, "volume_db", -50.0, 0.08)
+	_crying.append(player)
 	if strength < 0.35:
 		# Cut short.
 		player.create_tween().tween_property(player, "volume_db", -50.0, 0.12).set_delay(0.13 + strength * 0.5)

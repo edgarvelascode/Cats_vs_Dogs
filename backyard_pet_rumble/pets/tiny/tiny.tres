@@ -20,7 +20,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Chomp"
-motion = 0
+motion = 25
 kind = 0
 damage = 4.5
 windup = 7

@@ -22,15 +22,23 @@ static func draw(on: Control, move: MoveData, at: Vector2, way: float, color: Co
 			for side: float in [-0.35, 0.35]:
 				on.draw_arc(at + Vector2(side, side * 0.6) * HALF, HALF * 0.55, 0, TAU, 20, color, 3.0, true)
 			return
+	if move.is_cloud:
+		for puff: Vector3 in [Vector3(-0.55, 0.25, 0.5), Vector3(0.55, 0.25, 0.5), Vector3(0, -0.25, 0.65)]:
+			on.draw_circle(at + Vector2(puff.x, puff.y) * HALF, HALF * puff.z, color)
+		return
 	match move.motion:
 		MoveData.Motion.ROAR:
 			for i in 3:
 				var middle := 0.0 if way > 0.0 else PI
 				on.draw_arc(at - Vector2(HALF * 0.9 * way, 0), HALF * (0.6 + i * 0.6), middle - 0.8, middle + 0.8, 10, color, 3.0, true)
-		MoveData.Motion.ROLL, MoveData.Motion.TAIL:
+		MoveData.Motion.ROLL:
 			# Round and round.
 			on.draw_arc(at, HALF * 0.75, -PI * 0.4, PI * 1.25, 20, color, 3.5, true)
 			_line(on, at, 1.0, color, [Vector2(-0.15, -1.15), Vector2(0.3, -0.7), Vector2(-0.15, -0.25)])
+		MoveData.Motion.TAIL:
+			# A tail that curls up at the end.
+			_line(on, at, way, color, [Vector2(-1, 0.7), Vector2(-0.3, 0.85), Vector2(0.35, 0.6), Vector2(0.7, 0.05), Vector2(0.55, -0.5), Vector2(0.05, -0.75), Vector2(-0.3, -0.45)])
+			on.draw_circle(at + Vector2(-0.3 * way, -0.45) * HALF, 3.6, color)
 		MoveData.Motion.POUNCE, MoveData.Motion.SWIPE, MoveData.Motion.FLURRY:
 			# Claws.
 			for i in 3:

@@ -86,6 +86,7 @@ func _init() -> void:
 	_test_progress_moves()
 	_test_spanish()
 	_test_whole_matches_end()
+	_test_habits_lose()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
 		_balance()
@@ -1850,6 +1851,62 @@ func _files_in(folder: String, ending: String) -> Array[String]:
 	for inner in DirAccess.get_directories_at(folder):
 		result.append_array(_files_in(folder.path_join(inner), ending))
 	return result
+
+
+## Doing the same thing over and over must not beat the computer.
+func _test_habits_lose() -> void:
+	const PAIRS := [["biscuit", "velvet"], ["boulder", "nip"], ["marmalade", "axel"], ["tiny", "echo"], ["peanut", "bandit"],
+		["cinder", "iggy"], ["nine", "midas"], ["patches", "matilda"], ["velvet", "crumbs"], ["fizz", "biscuit"]]
+	for habit: String in ["quick, heavy", "quick, quick, heavy", "hop, heavy", "hop, quick", "throw and back away"]:
+		for level: int in [ComputerPlayer.Level.NORMAL, ComputerPlayer.Level.HARD]:
+			var won := 0
+			for i in PAIRS.size():
+				won += int(_beats_computer(habit, _pet(PAIRS[i][0]), _pet(PAIRS[i][1]), level, i + 1))
+			_check("%s doesn't beat level %d (%d of 10)" % [habit, level, won], won <= (8 if level == ComputerPlayer.Level.NORMAL else 5))
+
+
+## One match of somebody with a habit, at the loose pace of a person.
+func _beats_computer(habit: String, pet: PetData, rival: PetData, level: float, seed_value: int) -> bool:
+	var fight := Fight.new(pet, rival)
+	var computer := ComputerPlayer.new(fight, 1, level, seed_value)
+	var luck := RandomNumberGenerator.new()
+	luck.seed = seed_value
+	var wait := 0
+	var has_hopped := false
+	fight.start_round()
+	for frame in 40000:
+		if fight.phase == Fight.Phase.MATCH_OVER:
+			break
+		var input := FightInput.new()
+		var me := fight.pets[0]
+		var gap := me.gap_to(fight.pets[1])
+		wait -= 1
+		if fight.phase == Fight.Phase.DIZZY:
+			input.quick = frame % 40 == 0
+			input.move = me.facing
+		elif habit.begins_with("quick"):
+			if gap > pet.quick.reach - 1.0:
+				input.move = me.facing
+			elif wait < 0 and me.can_act():
+				input.heavy = me.quicks >= habit.count("quick")
+				input.quick = not input.heavy
+				wait = luck.randi_range(6, 19)
+		elif habit.begins_with("hop"):
+			input.move = me.facing if gap > 4.0 else 0
+			if me.state == Fighter.State.HOP:
+				has_hopped = true
+				input.quick = habit.ends_with("quick") and me.climb() < 0.3 and gap < pet.quick.reach
+			elif me.can_act() and has_hopped and habit.ends_with("heavy") and gap <= me.heavy.reach:
+				input.heavy = true
+				has_hopped = false
+			else:
+				input.hop = me.can_act() and gap < 40.0
+		else:
+			input.move = -me.facing if gap < 60.0 else 0
+			input.toss = frame % 6 == 0
+			input.quick = gap < 12.0 and frame % 6 == 3
+		fight.step(input, computer.read())
+	return fight.wins[0] > fight.wins[1]
 
 
 func _test_whole_matches_end() -> void:

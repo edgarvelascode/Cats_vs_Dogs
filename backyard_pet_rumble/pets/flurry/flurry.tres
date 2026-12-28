@@ -18,7 +18,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Mitten Jab"
-motion = 2
+motion = 26
 kind = 0
 damage = 4.1
 windup = 7

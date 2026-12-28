@@ -390,7 +390,8 @@ func _fill(card: Button, pet: PetData, title: String) -> void:
 	(card.get_node("Picture") as TextureRect).texture = pet.portrait if pet else null
 	var tag := card.get_node("Title") as Label
 	tag.text = title
-	Style.fit(tag, card.custom_minimum_size.x - 14.0, 22)
+	var room := card.custom_minimum_size.x - 10.0
+	Style.fit(tag, room, Style.name_size(room))
 	(card.get_node("Question") as Label).visible = pet == null
 
 
