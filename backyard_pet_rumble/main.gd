@@ -897,7 +897,7 @@ func _call_cup_rival(fight: Dictionary) -> void:
 		await get_tree().create_timer(2.0).timeout
 		if is_instance_valid(link) and link == _link and _screen is CupScreen and _cup and _cup.my_fight().get("room") == fight.room:
 			_call_cup_rival(fight))
-	_link.enter_room(fight.room, fight.side == 0, _cup.me)
+	_link.enter_room(fight.room, fight.side == 0, _cup.me, _cup.code)
 
 
 func _hang_up_tag() -> void:
@@ -1192,7 +1192,7 @@ func _start_rush(rush: Rush) -> void:
 
 func _show_daily() -> void:
 	var screen := DailyScreen.new()
-	screen.daily = Daily.new(PETS, Daily.today(), VISITORS if Season.is_on() else [] as Array[PetData])
+	screen.daily = Daily.for_today(PETS, VISITORS)
 	screen.back_wanted.connect(show_start.bind(false, true))
 	screen.fight_wanted.connect(_start_daily.bind(screen.daily))
 	_show(screen)

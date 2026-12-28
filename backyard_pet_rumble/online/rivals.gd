@@ -55,6 +55,15 @@ static func my_proof(from := FILE) -> String:
 	return proof
 
 
+## Starts over with no name and a new id. The record against others and the
+## blocked players stay, only on this device.
+static func forget_name(from := FILE) -> void:
+	var saved := _open(from)
+	if saved.has_section("me"):
+		saved.erase_section("me")
+	saved.save(from)
+
+
 ## Letters, digits and a few signs, and not too many of them.
 static func clean(what: String) -> String:
 	var fine := RegEx.create_from_string("[^\\p{Latin}0-9 _.'-]").sub(what, "", true)

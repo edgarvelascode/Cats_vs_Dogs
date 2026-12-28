@@ -9,7 +9,7 @@ import { DurableObject } from "cloudflare:workers";
 import { theBoard } from "./board.js";
 import { isId, tidy } from "./talk.js";
 
-const REASONS = ["name", "unfair"];
+const REASONS = ["name", "unfair", "voice"];
 const MOST_REPORTS = 500;
 const REPORTS_A_DAY = 10;
 const DAY = 86400000;
@@ -47,9 +47,15 @@ export class Reports extends DurableObject {
 		for (const key of all.keys()) await this.ctx.storage.delete(key);
 	}
 
+	// Forgets who wrote a report by dropping it. What others say about them stays.
+	async forgetWriter(id) {
+		const all = await this.ctx.storage.list({ prefix: "report " });
+		for (const [key, { by }] of all) if (by === id) await this.ctx.storage.delete(key);
+	}
+
 	async everything() {
 		const players = {};
-		const about = (id) => (players[id] ??= { id, names: [], name: 0, unfair: 0, last: 0, isBanned: false });
+		const about = (id) => (players[id] ??= { id, names: [], name: 0, unfair: 0, voice: 0, last: 0, isBanned: false });
 		for (const report of (await this.ctx.storage.list({ prefix: "report " })).values()) {
 			const player = about(report.about);
 			if (!player.names.includes(report.name)) player.names.push(report.name);
@@ -66,9 +72,9 @@ export class Reports extends DurableObject {
 	}
 }
 
-const book = (env) => env.REPORTS.get(env.REPORTS.idFromName("everybody"));
+export const theReports = (env) => env.REPORTS.get(env.REPORTS.idFromName("everybody"));
 
-export const isBanned = async (env, id) => isId(id) && (await book(env).isBanned(id));
+export const isBanned = async (env, id) => isId(id) && (await theReports(env).isBanned(id));
 
 const read = async (request) => {
 	const text = await request.text();
@@ -85,7 +91,7 @@ export const report = async (request, env) => {
 		return Response.json({ error: "what" }, { status: 400 });
 	}
 	const { by, about, why } = said;
-	const isNew = await book(env).add({ by, about, why, name: tidy(said.name, 12) });
+	const isNew = await theReports(env).add({ by, about, why, name: tidy(said.name, 12) });
 	return Response.json(isNew ? {} : { error: "slow" }, { status: isNew ? 200 : 429 });
 };
 
@@ -95,14 +101,14 @@ export const reports = async (request, env) => {
 	if ((await hash(String(said?.key))) !== KEY_HASH) return Response.json({ error: "key" }, { status: 403 });
 	// Whoever is banned is off the leaderboard, too.
 	if (isId(said.ban)) {
-		await book(env).ban(said.ban, tidy(said.name, 12));
+		await theReports(env).ban(said.ban, tidy(said.name, 12));
 		await theBoard(env).hide(said.ban, true);
 	}
 	if (isId(said.unban)) {
-		await book(env).clear(said.unban);
+		await theReports(env).clear(said.unban);
 		await theBoard(env).hide(said.unban, false);
 	}
-	return Response.json(await book(env).everything());
+	return Response.json(await theReports(env).everything());
 };
 
 // The key is behind the # in the address, which browsers keep to themselves.
@@ -138,7 +144,7 @@ const ask = async (more) => {
 	list.replaceChildren(...players.map((player) => {
 		const row = document.createElement("article"), about = document.createElement("div"), name = document.createElement("strong");
 		name.textContent = player.names.join(", ") || "No name";
-		about.append(name, document.createElement("br"), player.name + " about the name, " + player.unfair + " about unfair play" + (player.isBanned ? ". Banned." : "."));
+		about.append(name, document.createElement("br"), player.name + " about the name, " + player.unfair + " about unfair play, " + player.voice + " about what they said" + (player.isBanned ? ". Banned." : "."));
 		row.append(about);
 		const add = (text, what, kind) => {
 			const button = document.createElement("button");

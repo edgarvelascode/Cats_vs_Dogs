@@ -93,6 +93,9 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
   The server also shows the game itself at `/play/`, where it can go online as well. `online_server/play/index.html` is that page.
   Export the Web preset, and `tools/make_play_page.py` turns the files into a folder for the server's `public/`. Do that for every version,
   or players in the browser can't meet the others. In any other page, such as a plain web export, the Online tile stays hidden.
+  `privacy.js` has the privacy policy (`/privacy`), the page on deleting data (`/delete`) and what Settings > Privacy asks for (`/forget`).
+  Set the variable `CONTACT` on the server to the address people can write to. When the server stores something new, change the policy
+  and the Data safety form in the Play Console too.
   To try it at home, run `npx wrangler dev` in that folder and start the game twice with `-- server=ws://127.0.0.1:8787`.
 - `store/` has the big app icon. It stays out of the game itself.
 - `input/controls.gd` lists every key and gamepad button.
@@ -114,11 +117,36 @@ Online, every device works out the fight by itself.
 
 ## Making a build
 
+Google Play takes a bundle instead of an app. Export the Android preset for both kinds of phones,
+run `tools/add_invite_links.py`, then `tools/make_play_bundle.py`, and sign the result with the upload key
+(`jarsigner`). The upload key isn't in this repository. Google signs what players get with a key of its own, so add
+that one's fingerprint (Play Console > App integrity) to `VOUCH` in the server, or invitations open the browser first.
+
 Project > Export has presets for the web, Windows, Android and iPhone. Android
 needs a keystore of your own for the store. iPhone needs a Mac with Xcode and
 an Apple developer team ID in the preset. `.github/workflows/iphone.yml` builds the
 iPhone version on one of GitHub's Macs, without a signature, and takes pictures of it in a simulator
 (`tests/phone_tour.gd`). `ui/safe_area.gd` keeps buttons away from the camera cutout.
+
+### Voice chat
+
+Friends can talk during a match in a room with a code or in a Friends cup. Voice is off until both turn it on, and
+rivals from Find a rival never have it. `online/voice_chat.gd` does the talking, with the addon
+[godot-livekit](https://github.com/NodotProject/godot-livekit). It is too big for this repository, and the game runs
+without it, but then has no voice:
+
+1. Run the workflow `voice.yml` and download `voice-android.zip` from its run. It has the addon's Android libraries in the form that
+   Google Play takes.
+2. `python3 tools/get_voice_addon.py voice-android.zip`, before you export.
+3. Android: `python3 tools/add_voice_classes.py app.apk talking.apk`, before the app is aligned and signed. Godot's
+   complaint that this needs a Gradle build is what this step answers. Phones with 32 bits have no voice.
+4. Windows: the three `.dll` files belong next to the game.
+5. iPhone: no voice yet. In a browser, there is.
+
+The sound goes through a [LiveKit](https://livekit.io) server. The online server hands out the passes and has to know it:
+`LIVEKIT_URL`, `LIVEKIT_KEY` and `LIVEKIT_SECRET`, all three as secrets (`npx wrangler secret put LIVEKIT_SECRET`), never in
+this repository. Without them, nobody sees anything of voice. To try it out on one computer, run `livekit-server --dev`
+and see `tests/online_voice.gd`.
 
 ## Art and sound
 

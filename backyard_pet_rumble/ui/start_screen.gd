@@ -141,10 +141,11 @@ func _start() -> void:
 	Sound.play(preload("res://sounds/bell.wav"), 1.0, -4.0)
 	_rush()
 	_show_modes()
-	if Rivals.my_name() == "" and OnlineLink.is_possible():
-		name_wanted.emit()
-	else:
+	# Somebody new gets to fight first. The name can wait until the next visit.
+	if Practice.is_offer_due():
 		_offer_lesson()
+	elif Rivals.my_name() == "" and OnlineLink.is_possible():
+		name_wanted.emit()
 
 
 ## Asks a new player once.

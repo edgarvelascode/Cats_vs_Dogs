@@ -4152,3 +4152,87 @@ msgstr "Jugador 2, elige a tu compañero"
 
 msgid "Tag team starts when you both turn it on."
 msgstr "Las parejas empiezan cuando los dos las activan."
+
+msgid "Privacy"
+msgstr "Privacidad"
+
+msgid "No ads and no trackers. Online, the server stores your username, a random number for you, the rounds you have won, reports, and your backup if you made one."
+msgstr "Sin anuncios ni rastreadores. En línea, el servidor guarda tu nombre de usuario, un número al azar para ti, las rondas que has ganado, reportes y tu respaldo si creaste uno."
+
+msgid "Read the privacy policy"
+msgstr "Leer la política de privacidad"
+
+msgid "Deleting takes your name and wins off the leaderboard and deletes your backup. Your pets and outfits on this device stay."
+msgstr "Al borrar, tu nombre y tus victorias salen de la clasificación y se borra tu respaldo. Tus mascotas y atuendos en este dispositivo se quedan."
+
+msgid "Delete my online data"
+msgstr "Borrar mis datos en línea"
+
+msgid "Sure? Delete it"
+msgstr "¿Seguro? Bórralos"
+
+msgid "Deleting..."
+msgstr "Borrando..."
+
+msgid "Your online data is gone. You can pick a new username the next time you play online."
+msgstr "Tus datos en línea se borraron. Puedes elegir otro nombre de usuario la próxima vez que juegues en línea."
+
+msgid "Voice with friends"
+msgstr "Voz con amigos"
+
+msgid "Voice: on"
+msgstr "Voz: sí"
+
+msgid "Voice: off"
+msgstr "Voz: no"
+
+msgid "Report what they said"
+msgstr "Reportar lo que dijo"
+
+msgid "You seem to be in the same place, so voice is off."
+msgstr "Parece que están en el mismo lugar, así que la voz está apagada."
+
+msgid "Voice is off."
+msgstr "La voz está apagada."
+
+msgid "Waiting for your friend to turn voice on."
+msgstr "Esperando a que tu amigo active la voz."
+
+msgid "Connecting voice..."
+msgstr "Conectando la voz..."
+
+msgid "Voice isn't working right now. The fight goes on without it."
+msgstr "La voz no funciona ahora. La pelea sigue sin ella."
+
+msgid "Your microphone is muted."
+msgstr "Tu micrófono está silenciado."
+
+msgid "You can talk to each other."
+msgstr "Ya pueden hablar."
+
+msgid "Talk to your friend"
+msgstr "Habla con tu amigo"
+
+msgid "Voice is for you and a friend. You must be 13 or older."
+msgstr "La voz es para ti y un amigo. Debes tener 13 años o más."
+
+msgid "No insults, threats, hate or sexual talk. Whoever does that can be banned."
+msgstr "Sin insultos, amenazas, odio ni temas sexuales. Quien lo haga puede ser suspendido."
+
+msgid "Don't say your full name, address, school or passwords."
+msgstr "No digas tu nombre completo, dirección, escuela ni contraseñas."
+
+msgid "Your voice travels live through a service called LiveKit. We don't record it."
+msgstr "Tu voz viaja en vivo por un servicio llamado LiveKit. No la grabamos."
+
+msgid "You can mute, turn voice off, block or report at any time."
+msgstr "Puedes silenciar, apagar la voz, bloquear o reportar en cualquier momento."
+
+msgid "Headphones sound best. Leave voice off when you're in the same room."
+msgstr "Con audífonos suena mejor. Deja la voz apagada si están en el mismo cuarto."
+
+msgid "I agree"
+msgstr "Acepto"
+
+msgid "Not now"
+msgstr "Ahora no"

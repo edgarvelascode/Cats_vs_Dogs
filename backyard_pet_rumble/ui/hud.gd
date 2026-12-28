@@ -73,7 +73,11 @@ func _draw_side(side: int) -> void:
 		Frames.draw_name(self, Rect2(_at(side, 8) - (0.0 if side == 0 else width + 14.0), 104, width + 14.0, 28), frames[side].x)
 	_words(Vector2(_at(side, inset), 126 if inset else 124), who, 27 if inset else 30, Style.SUN if side == mine else Color.WHITE, align, 10)
 	if fighter.has_big_move():
-		_words(Vector2(_at(side, METER.x + 12), 92), tr("BIG MOVE!"), 24, Style.SUN, align, 8)
+		var shout := tr("BIG MOVE!")
+		# Other languages need more room than there is before the round lights.
+		var room := BAR.x - 14 - (fight.rounds_to_win - 1) * 34 - 13 - METER.x - 12 - 6
+		var width := get_theme_default_font().get_string_size(shout, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		_words(Vector2(_at(side, METER.x + 12), 92), shout, floori(24 * minf(1.0, room / width)), Style.SUN, align, 8)
 	else:
 		var status := _status(fighter)
 		_words(Vector2(_at(side, METER.x + 12), 92), status, 24 if status.length() < 10 else 20, Color.WHITE, align, 8)

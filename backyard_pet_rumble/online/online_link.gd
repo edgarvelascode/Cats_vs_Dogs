@@ -72,12 +72,15 @@ var surprises := false
 ## Milliseconds to the other player and back, or to the server while waiting.
 ## -1 before anybody knows.
 var lag := -1.0
+## Lets the two talk, if the server says that they may. Only friends do.
+var voice: VoiceChat
 ## What is wrong with the connection right now, in plain words, or nothing.
 var trouble := ""
 
 var _socket: WebSocketPeer
 var _code := ""
 var _path := ""
+var _cup_code := ""
 var _is_matched := false
 var _tries := 0
 var _retry_in := 0.0
@@ -133,6 +136,11 @@ static func _server_of_page() -> String:
 	return address if address is String else ""
 
 
+## The address of a page for people on the same server.
+static func page(what: String) -> String:
+	return "%s/%s" % [server().replace("wss://", "https://").replace("ws://", "http://"), what]
+
+
 static func is_possible() -> bool:
 	return server() != ""
 
@@ -170,8 +178,9 @@ func join_room(code: String) -> void:
 
 
 ## Goes to the room that was set aside for a fight in a cup.
-func enter_room(code: String, is_host: bool, me: String) -> void:
+func enter_room(code: String, is_host: bool, me: String, cup_code: String) -> void:
 	is_cup = true
+	_cup_code = cup_code
 	_code = code
 	_me = me
 	_call(("host/" if is_host else "join/") + code)
@@ -184,6 +193,11 @@ func find_rival() -> void:
 func send(message: PackedByteArray) -> void:
 	if _socket and _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_socket.send(message)
+
+
+## Tells the server whether this player wants to talk. The answer goes to `voice`.
+func tell_voice(is_wanted: bool) -> void:
+	_tell({ "t": "voice", "on": is_wanted })
 
 
 func send_emote(index: int) -> void:
@@ -245,6 +259,8 @@ func _call(path: String) -> void:
 		address += "&no=" + ",".join(Rivals.blocked().slice(-40))
 	if _me and (_code.is_valid_int() or is_cup):
 		address += "&me=" + _me
+	if is_cup:
+		address += "&cup=" + _cup_code
 	if _away_for >= 0.0:
 		address += "&side=%d&key=%s" % [side, _key]
 	if _socket.connect_to_url(address) != OK:
@@ -364,6 +380,11 @@ func _read(text: String) -> void:
 			_forget_room()
 			side = 0 if said.get("side") == 0 else 1
 			_key = str(said.get("key", ""))
+			if said.get("voice") == true and VoiceChat.is_possible():
+				voice = VoiceChat.new()
+				voice.link = self
+				voice.is_near = said.get("near") == true
+				add_child(voice)
 			_tell({ "t": "hello", "pet": pet, "look": [look.x, look.y], "mate": partner, "mate_look": [partner_look.x, partner_look.y], "frames": [Wardrobe.frames().x, Wardrobe.frames().y], "yard": Sound.surprises, "name": Rivals.my_name(), "id": Rivals.my_id() })
 		"away":
 			trouble = "Your rival's connection broke. Waiting..."
@@ -377,6 +398,8 @@ func _read(text: String) -> void:
 				_tell(played)
 			if _wants_again[side]:
 				_tell_again()
+		"voice" when voice:
+			voice.hear_from_server(said)
 		"taken", "no_room", "full", "version", "left", "timeout", "banned":
 			_turned_away(said.s)
 	match said.get("t", ""):
@@ -389,6 +412,8 @@ func _read(text: String) -> void:
 			if Rivals.is_blocked(their_id) and not is_cup:
 				_give_up("You have blocked this player.")
 				return
+			if voice:
+				voice.begin()
 			_they_like_surprises = said.get("yard") == true
 			if side == 0:
 				_ping()

@@ -21,21 +21,29 @@ PAGE = pathlib.Path(__file__).parent.parent / "online_server/play/index.html"
 def main(source, icon, target):
     source, target = pathlib.Path(source), pathlib.Path(target)
     names = ["index.js", "index.wasm", "index.pck", "index.audio.worklet.js", "index.audio.position.worklet.js"]
+    # With voice chat, most of the engine is in a second file, and the addon is a third.
+    names += [path.name for path in sorted(source.glob("*.wasm")) if path.name != "index.wasm"]
     files = {name: (source / name).read_bytes() for name in names}
     build = hashlib.sha256(b"".join(files.values())).hexdigest()[:12]
     shutil.rmtree(target, ignore_errors=True)
     folder = target / build
     folder.mkdir(parents=True)
-    pack, wasm = files.pop("index.pck"), files.pop("index.wasm")
+    pack, wasm = files.pop("index.pck"), files["index.wasm"]
+    extensions = [name for name in files if name.endswith(".wasm") and not name.startswith("index.")]
     for name, data in files.items():
-        (folder / name).write_bytes(data)
-    (folder / "index.wasm.gz").write_bytes(gzip.compress(wasm, 9, mtime=0))
+        # The engine looks for extensions next to the page.
+        place = target if name in extensions else folder
+        if name.endswith(".wasm"):
+            (place / (name + ".gz")).write_bytes(gzip.compress(data, 9, mtime=0))
+        else:
+            (place / name).write_bytes(data)
     parts = [pack[at : at + PART] for at in range(0, len(pack), PART)]
     for i, part in enumerate(parts):
         (folder / f"pack{i}.bin").write_bytes(part)
     page = PAGE.read_text()
     page = page.replace("PACK_PARTS", str([len(part) for part in parts])).replace("PACK_SIZE", str(len(pack)))
     page = page.replace("WASM_SIZE", str(len(wasm))).replace("BUILD", build)
+    page = page.replace("EXTENSIONS", json.dumps(extensions)).replace("SIDE_SIZE", str(len(files.get("index.side.wasm", b""))))
     (target / "index.html").write_text(page)
     shutil.copy(icon, target / "icon.png")
     (target / "manifest.json").write_text(json.dumps({

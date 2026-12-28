@@ -5,6 +5,9 @@ extends CenterContainer
 signal closed
 signal backup_wanted
 
+const DELETE := "Delete my online data"
+const SURE := "Sure? Delete it"
+
 ## Offers to throw away all tournament progress. Not in the middle of a fight.
 var can_reset := false
 
@@ -58,6 +61,15 @@ func _show_settings() -> void:
 	_add_switch(grid, "Yard surprises", "surprises")
 	_add_switch(grid, "Vibration", "vibration")
 	_add_switch(grid, "Emotes online", "emotes")
+	if VoiceChat.is_possible() and OnlineLink.is_possible():
+		var row := _add_row("Voice with friends", grid)
+		var voice := Style.button("On" if Sound.voice else "Off", Style.SUN, 28)
+		voice.custom_minimum_size.x = 120
+		voice.pressed.connect(func() -> void:
+			VoiceRules.set_voice(not Sound.voice, self, func() -> void:
+				voice.text = "On" if Sound.voice else "Off"
+				voice.grab_focus()))
+		row.add_child(voice)
 	var layout := Style.button("Phone buttons", Style.SUN, 28)
 	layout.pressed.connect(func() -> void:
 		var page := TouchEditor.new()
@@ -86,6 +98,10 @@ func _show_settings() -> void:
 	var credits := Style.button("Credits", Style.SUN)
 	credits.pressed.connect(_show_credits)
 	row.add_child(credits)
+	if can_reset and OnlineLink.is_possible():
+		var privacy := Style.button("Privacy", Style.SUN)
+		privacy.pressed.connect(_show_privacy)
+		row.add_child(privacy)
 	if can_reset:
 		var reset := Style.button("Start from scratch", Style.PAPER)
 		reset.pressed.connect(_ask_to_reset.bind(reset))
@@ -166,4 +182,44 @@ func _show_credits() -> void:
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_show_settings)
 	_column.add_child(back)
+	back.grab_focus()
+
+
+## What the game keeps about the player online, and the way to delete it. Google
+## Play asks for both.
+func _show_privacy() -> void:
+	_clear()
+	_column.add_child(Style.label("Privacy", 44))
+	var text := Style.label("No ads and no trackers. Online, the server stores your username, a random number for you, the rounds you have won, reports, and your backup if you made one.", 26)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size.x = 860
+	_column.add_child(text)
+	var policy := Style.button("Read the privacy policy", Style.SUN, 28)
+	policy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	policy.pressed.connect(func() -> void: OS.shell_open(OnlineLink.page("privacy")))
+	_column.add_child(policy)
+	var note := Style.label("Deleting takes your name and wins off the leaderboard and deletes your backup. Your pets and outfits on this device stay.", 26)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 860
+	_column.add_child(note)
+	var delete := Style.button(DELETE, Style.PAPER, 28)
+	delete.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_column.add_child(delete)
+	var back := Style.button("Back", Style.HEAVY)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(_show_settings)
+	_column.add_child(back)
+	delete.pressed.connect(func() -> void:
+		if delete.text != SURE:
+			delete.text = SURE
+			return
+		delete.disabled = true
+		delete.text = "Deleting..."
+		Backup.delete_everything(self, func(problem: String) -> void:
+			if not is_instance_valid(delete):
+				return
+			delete.disabled = false
+			delete.text = DELETE
+			delete.visible = problem != ""
+			note.text = problem if problem else "Your online data is gone. You can pick a new username the next time you play online."))
 	back.grab_focus()

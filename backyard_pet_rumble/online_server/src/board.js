@@ -49,6 +49,16 @@ export class Board extends DurableObject {
 		return true;
 	}
 
+	// Takes a player off the list for good. Says no to somebody else's key.
+	async forget(id, key) {
+		const known = this.sql.exec("SELECT key FROM players WHERE id = ?", id).toArray()[0];
+		if (!known) return true;
+		if (known.key !== key) return false;
+		this.sql.exec("DELETE FROM players WHERE id = ?", id);
+		this.sql.exec("DELETE FROM pairs WHERE two LIKE ?", `%${id}%`);
+		return true;
+	}
+
 	async hide(id, isHidden) {
 		this.sql.exec("UPDATE players SET hidden = ? WHERE id = ?", isHidden ? 1 : 0, id);
 	}

@@ -240,6 +240,7 @@ func _show_room(code: String) -> void:
 			copy.text = "Copied! Now paste it")
 	row.add_child(copy)
 	copy.grab_focus.call_deferred()
+	_add_voice(row)
 	_close = Style.button("Close the room", Style.PAPER, 28)
 	_close.pressed.connect(go_back)
 	row.add_child(_close)
@@ -278,6 +279,8 @@ func _show_keypad() -> void:
 	var undo := Style.button("Delete", Style.PAPER, 28)
 	undo.pressed.connect(_type.bind(""))
 	row.add_child(undo)
+	if not is_for_cup:
+		_add_voice(row)
 	_go = Style.button("Join!", Style.HEAVY, 34)
 	_go.pressed.connect(func() -> void:
 		var code := _code
@@ -288,6 +291,19 @@ func _show_keypad() -> void:
 		link.join_room(code))
 	row.add_child(_go)
 	_type("")
+
+
+## The switch for talking to a friend, with the rules before the first time.
+func _add_voice(row: Control) -> void:
+	if not VoiceChat.is_possible():
+		return
+	var button := Style.button("Voice: on" if Sound.voice else "Voice: off", Style.SUN, 28)
+	button.pressed.connect(func() -> void:
+		VoiceRules.set_voice(not Sound.voice, self, func() -> void:
+			if is_instance_valid(button):
+				button.text = "Voice: on" if Sound.voice else "Voice: off"
+				button.grab_focus()))
+	row.add_child(button)
 
 
 ## Adds a digit, or takes one away.

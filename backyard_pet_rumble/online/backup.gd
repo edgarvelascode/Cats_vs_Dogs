@@ -76,6 +76,16 @@ static func forget() -> void:
 	DirAccess.remove_absolute(FILE)
 
 
+## Has the server delete everything about this player, the copy too. `then` gets
+## what went wrong, or nothing.
+static func delete_everything(owner: Node, then: Callable) -> void:
+	Server.ask(owner, "forget", { "me": Rivals.my_id(), "proof": Rivals.my_proof(), "code": code() }, func(said: Dictionary) -> void:
+		if not said.has("error"):
+			Rivals.forget_name()
+			forget()
+		then.call(_problem(said)))
+
+
 static func _problem(said: Dictionary) -> String:
 	return PROBLEMS.get(said.error, "That didn't work. Try again later.") if said.has("error") else ""
 

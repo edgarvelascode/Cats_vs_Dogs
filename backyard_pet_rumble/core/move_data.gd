@@ -70,6 +70,8 @@ enum Motion { BITE, HEADBUTT, SWAT, SWIPE, ROAR, THROW, CHARGE, POUNCE, FLURRY, 
 @export var path := Path.STRAIGHT
 ## How many are thrown at once.
 @export var shots := 1
+## Tosses only: how much longer than usual one takes to come back.
+@export var reload := 1.0
 ## Fans the shots out. At 0 they follow one another in a line.
 @export var spread := 0.0
 ## Throws one for each stored seed instead of `shots`.

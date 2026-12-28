@@ -31,6 +31,7 @@ func _init() -> void:
 	_test_hard_shell()
 	_test_copycat()
 	_test_stash()
+	_test_double_toss()
 	_test_second_hop()
 	_test_dropped_tail()
 	_test_regrow_and_stink()
@@ -309,6 +310,16 @@ func _test_stash() -> void:
 	_run(fight, 12)
 	_check("Seed Spit throws them all",
 		fight.tosses.size() == Fighter.MAX_STASH and fight.pets[0].stash == 0)
+
+
+func _test_double_toss() -> void:
+	var peanut := _fight(_pet("peanut"), _biscuit, 60.0).pets[0]
+	var other := _fight(_marmalade, _biscuit, 60.0).pets[0]
+	for fighter: Fighter in [peanut, other]:
+		fighter.tosses_left = 0
+		for i in Fighter.TOSS_RELOAD_FRAMES:
+			fighter._reload_tosses()
+	_check("Two seeds a throw come back more slowly", peanut.tosses_left == 0 and other.tosses_left == 1)
 
 
 func _test_second_hop() -> void:
@@ -1265,6 +1276,12 @@ func _test_daily() -> void:
 		before = daily.twist
 		twists[daily.twist] = true
 	_check("Every twist comes round", twists.size() == Twist.Kind.size() - 1)
+	var usual_day := Season.pretend
+	for month: int in [1, 6, 12]:
+		Season.pretend = { "year": 2026, "month": month, "day": 28 }
+		var now := Daily.for_today(pets, _visitors())
+		_check("There is a daily challenge in month %d, with visitors only in December" % month, now != null and now.pet != null and Season.is_visitor(now.rival.name) == (month == 12))
+	Season.pretend = usual_day
 	DirAccess.remove_absolute(Daily.FILE)
 	Daily.win(100)
 	Daily.win(100)
@@ -1723,6 +1740,12 @@ func _test_names_and_blocks() -> void:
 	_check("A blocked rival stays blocked", Rivals.is_blocked(id, file) and Rivals.blocked(file) == PackedStringArray([id]))
 	Rivals.block(id, "Bad Bob", false, file)
 	_check("A block can be lifted", not Rivals.is_blocked(id, file) and Rivals.blocked(file).is_empty())
+	Rivals.call_me("Sam", file)
+	var old_id := Rivals.my_id(file)
+	var old_record := Rivals.total(file)
+	Rivals.forget_name(file)
+	_check("Deleting online data takes the name and the id", Rivals.my_name(file) == "" and Rivals.my_id(file) != old_id)
+	_check("The record on this device stays", Rivals.total(file) == old_record)
 	DirAccess.remove_absolute(file)
 	_check("A room link has its code", Invite.code_in("https://example.com/i/12345") == "12345")
 	_check("A cup link has its code", Invite.code_in("https://example.com/i/c12345") == "c12345")

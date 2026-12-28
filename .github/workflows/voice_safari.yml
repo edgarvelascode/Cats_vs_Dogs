@@ -1,0 +1,94 @@
+# Opens the browser version with voice in Safari, in an iPhone simulator.
+# The pictures are in the log, see iphone.yml.
+name: Voice in Safari
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/voice_safari.yml", "backyard_pet_rumble/online_server/play/**", "backyard_pet_rumble/tools/make_play_page.py"]
+    branches: ["claude/project-thread-iofb3l"]
+permissions:
+  contents: read
+env:
+  GODOT: 4.8-stable
+  TEMPLATES: 4.8.stable
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: backyard_pet_rumble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Get Godot
+        run: |
+          from=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" $from/Godot_v${GODOT}_macos.arm64.zip &
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/templates.zip" $from/Godot_v${GODOT}_export_templates.tpz
+          wait
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          folder="$HOME/Library/Application Support/Godot/export_templates/$TEMPLATES"
+          mkdir -p "$folder"
+          unzip -qoj "$RUNNER_TEMP/templates.zip" templates/web_dlink_nothreads_release.zip templates/version.txt -d "$folder"
+          rm "$RUNNER_TEMP/templates.zip"
+          echo "$RUNNER_TEMP/Godot.app/Contents/MacOS" >> "$GITHUB_PATH"
+      - name: Open the browser version in Safari
+        run: |
+          python3 tools/get_voice_addon.py
+          Godot --headless --import
+          mkdir -p build/web build/ios/out
+          Godot --headless --export-release Web build/web/index.html
+          python3 tools/make_play_page.py build/web icon.png build/site/public/play
+          cp -R online_server/src online_server/package.json build/site/
+          sed 's|"durable_objects"|"assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true }, &|' \
+            online_server/wrangler.jsonc > build/site/wrangler.jsonc
+          out=$PWD/build/ios/out
+          cd build/site
+          npm install > /dev/null 2>&1
+          npx wrangler dev --port 8787 --var LIVEKIT_URL:ws://127.0.0.1:7880 --var LIVEKIT_KEY:devkey --var LIVEKIT_SECRET:secret > $out/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8787/play/ > /dev/null && break; sleep 1; done
+          phone=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $phone
+          xcrun simctl bootstatus $phone -b > /dev/null
+          xcrun simctl openurl $phone 'http://localhost:8787/play/?join=12345'
+          for i in 1 2 3 4 5; do
+            sleep 20
+            xcrun simctl io $phone screenshot $out/safari$i.png
+          done
+          for picture in $out/*.png; do
+            sips -s format jpeg -s formatOptions 60 -Z 1100 $picture --out small.jpg > /dev/null
+            echo "PICTURE $(basename $picture .png) $(base64 -i small.jpg | tr -d '\n')"
+          done
+          grep -E "GET|ERROR" $out/server.log | tail -20
+          # Why Safari quit, if it did.
+          for report in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2> /dev/null | head -4); do
+            echo "REPORT $(basename $report)"
+            grep -E '"(termination|exception|asi|procName|faultingThread)"' "$report" | head -8 | cut -c1-600
+          done
+          xcrun simctl spawn $phone log show --last 4m --style compact --predicate 'eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "WebProcess" AND eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "context lost"' | cut -c1-400 | tail -30
+      - name: Open it in the Mac's WebKit
+        run: |
+          mkdir -p "$RUNNER_TEMP/webkit" && cd "$RUNNER_TEMP/webkit"
+          npm init -y > /dev/null && npm install playwright > /dev/null 2>&1 && npx playwright install webkit > /dev/null 2>&1
+          cat > look.js <<'E'
+          const { webkit } = require("playwright");
+          (async () => {
+            const browser = await webkit.launch();
+            const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+            page.on("console", (m) => console.log("SAYS", m.text().slice(0, 300)));
+            page.on("pageerror", (e) => console.log("PAGE ERROR", String(e).slice(0, 300)));
+            page.on("crash", () => console.log("CRASHED"));
+            await page.goto("http://localhost:8787/play/?join=12345");
+            await page.waitForFunction(() => document.getElementById("loading").hidden, null, { timeout: 90000 }).catch((e) => console.log("NOT LOADED", e.message));
+            await page.waitForTimeout(8000);
+            await page.screenshot({ path: "webkit.jpg", type: "jpeg", quality: 60 }).catch((e) => console.log(e.message));
+            await browser.close();
+          })();
+          E
+          (curl -sf localhost:8787/play/ > /dev/null && echo "The server is up") || true
+          node look.js
+          [ -e webkit.jpg ] && echo "PICTURE webkit $(base64 -i webkit.jpg | tr -d '\n')"

@@ -1,0 +1,52 @@
+# Builds the voice addon's Android libraries again. The ones in its release are
+# laid out for memory pages of 4 KB, and Google Play wants 16 KB.
+# Take the result (voice-android.zip) and give it to tools/get_voice_addon.py.
+name: Voice for Android
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/voice.yml"]
+    branches: ["claude/project-thread-iofb3l"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Get the addon's source, version 0.4.0
+        run: |
+          git clone https://github.com/NodotProject/godot-livekit addon
+          git -C addon checkout e3d8ece7aad3b1a170874f289249a5670b4060f7
+      - name: Build
+        working-directory: addon
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ninja-build > /dev/null
+          pip install --break-system-packages scons
+          # From release 28 on, the NDK uses 16 KB by itself.
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null
+          export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358
+          echo "NDK=$ANDROID_NDK_ROOT" >> "$GITHUB_ENV"
+          unset ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_LATEST_HOME
+          ./build.sh android arm64
+      - name: Pack
+        working-directory: addon/addons/godot-livekit
+        run: |
+          tools=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
+          for library in bin/libgodot-livekit.android.arm64.so bin/android-arm64/*.so; do
+            $tools/llvm-strip --strip-unneeded $library
+            echo $library
+            $tools/llvm-readelf -lW $library | grep LOAD
+            if $tools/llvm-readelf -lW $library | grep LOAD | grep -vq '0x4000$'; then echo "Not ready for 16 KB"; exit 1; fi
+          done
+          # Godot has no place for Java classes without Gradle, so they go into the finished app.
+          platform=$(ls -d "$ANDROID_HOME"/platforms/android-3* | sort -V | tail -1)
+          "$(ls "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -1)" --release --min-api 24 --lib $platform/android.jar --output . bin/libwebrtc.jar
+          mv classes.dex bin/libwebrtc.dex
+          zip -r "$RUNNER_TEMP/voice-android.zip" bin/libgodot-livekit.android.arm64.so bin/android-arm64 bin/libwebrtc.dex
+          sha256sum "$RUNNER_TEMP/voice-android.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-android
+          path: ${{ runner.temp }}/voice-android.zip
+          compression-level: 0

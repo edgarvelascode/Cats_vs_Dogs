@@ -1,0 +1,95 @@
+# The game talks to itself: in an Android phone that isn't real, and next to it.
+# See backyard_pet_rumble/tests/phone_voice.sh.
+name: Voice on a phone
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/voice_phone.yml", "backyard_pet_rumble/online/voice_chat.gd", "backyard_pet_rumble/tests/phone_voice.sh"]
+    branches: ["claude/project-thread-iofb3l"]
+permissions:
+  contents: read
+concurrency:
+  group: voice-phone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GODOT: 4.8-stable
+      TEMPLATES: 4.8.stable
+    defaults:
+      run:
+        working-directory: backyard_pet_rumble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot, the addon and a voice server
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq pulseaudio espeak-ng libpipewire-0.3-0t64 > /dev/null
+          from=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" $from/Godot_v${GODOT}_linux.x86_64.zip &
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/templates.zip" $from/Godot_v${GODOT}_export_templates.tpz &
+          curl -fsSL --retry 3 https://github.com/livekit/livekit/releases/download/v1.13.7/livekit_1.13.7_linux_amd64.tar.gz | sudo tar xz -C /usr/local/bin livekit-server
+          python3 tools/get_voice_addon.py
+          wait
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP" && sudo mv "$RUNNER_TEMP"/Godot_v*.x86_64 /usr/local/bin/godot
+          folder=$HOME/.local/share/godot/export_templates/$TEMPLATES
+          mkdir -p $folder && unzip -qoj "$RUNNER_TEMP/templates.zip" templates/android_release.apk templates/version.txt -d $folder
+          rm "$RUNNER_TEMP/templates.zip"
+      - name: Make an app for the phone
+        run: |
+          # The phone is an Intel one, and those libraries are only in the addon's release.
+          python3 - <<'E'
+          import io, pathlib, sys, urllib.request, zipfile
+          sys.path.insert(0, "tools")
+          import get_voice_addon as addon
+          with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(addon.ADDRESS).read())) as archive:
+              for name in archive.namelist():
+                  if "android" in name or name.endswith(".gdextension"):
+                      archive.extract(name)
+          listing = pathlib.Path("addons/godot-livekit/godot-livekit.gdextension")
+          listing.write_text("\n".join(line for line in listing.read_text().splitlines() if not line.startswith(("macos", "ios"))))
+          E
+          d8=$(ls "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -1)
+          $d8 --release --min-api 24 --lib "$(ls -d "$ANDROID_HOME"/platforms/android-3* | sort -V | tail -1)/android.jar" --output . addons/godot-livekit/bin/libwebrtc.jar
+          mv classes.dex addons/godot-livekit/bin/libwebrtc.dex
+          keytool -genkeypair -keystore key -alias key -storepass android -keypass android -keyalg RSA -dname CN=Test 2> /dev/null
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$PWD/key GODOT_ANDROID_KEYSTORE_RELEASE_USER=key GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
+          cp project.godot export_presets.cfg "$RUNNER_TEMP"
+          sed -i 's|exclude_filter="tests/\*,|exclude_filter="|; s/armeabi-v7a=true/armeabi-v7a=false/; s/arm64-v8a=true/arm64-v8a=false/; s/^architectures\/x86_64=false/architectures\/x86_64=true/' export_presets.cfg
+          sed -i 's|^gradle_build/use_gradle_build=false|&\ncommand_line/extra_args="-- server=ws://10.0.2.2:8787 room=12345 host quiet"|' export_presets.cfg
+          sed -i 's|^run/main_scene=.*|run/main_scene="res://tests/online_voice.tscn"|' project.godot
+          godot --headless --import > /dev/null 2>&1 || true
+          settings=$(ls ~/.config/godot/editor_settings-4*.tres | tail -1)
+          sed -i "/^export\/android\/\(android_sdk_path\|java_sdk_path\)/d; s|^\[resource\]|&\nexport/android/android_sdk_path = \"$ANDROID_HOME\"\nexport/android/java_sdk_path = \"$JAVA_HOME\"|" $settings
+          godot --headless --export-release Android plain.apk 2>&1 | grep -iE -A2 'error|unable' || true
+          python3 tools/add_voice_classes.py plain.apk talking.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          $tools/zipalign -f -p 4 talking.apk aligned.apk
+          $tools/apksigner sign --ks key --ks-pass pass:android --out "$RUNNER_TEMP/app.apk" aligned.apk
+          cp "$RUNNER_TEMP/project.godot" "$RUNNER_TEMP/export_presets.cfg" .
+      - name: Start the servers
+        run: |
+          # An address of this computer that the phone can reach too.
+          here=$(hostname -I | cut -d' ' -f1)
+          livekit-server --dev --bind 0.0.0.0 --node-ip $here > "$RUNNER_TEMP/livekit.log" 2>&1 &
+          cd online_server && mkdir -p public && npm install > /dev/null 2>&1
+          npx wrangler dev --port 8787 --ip 0.0.0.0 --var LIVEKIT_URL:ws://$here:7880 --var LIVEKIT_KEY:devkey --var LIVEKIT_SECRET:secret > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do curl -s localhost:8787 > /dev/null && break; sleep 1; done
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=mouth rate=48000
+          pactl load-module module-null-sink sink_name=ears rate=48000
+          espeak-ng -w "$RUNNER_TEMP/words.wav" "Hello there, this is the corgi speaking. I am going to win this fight, just you wait and see. My bones are the best bones in the whole backyard."
+      - name: Let the phone use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Let them talk
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          working-directory: backyard_pet_rumble
+          script: bash tests/phone_voice.sh "$RUNNER_TEMP"
