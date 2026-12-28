@@ -156,6 +156,10 @@ var _panel: Control
 var _choice: Control
 var _shake := 0.0
 var _last_blow: LastBlow
+## Pixels between pets that stand nose to nose.
+var _elbows := 0.0
+## How much of the fall is left for a partner that drops in, on each side.
+var _drop_in: Array[float] = [0.0, 0.0]
 ## The latest knockout: the move, and what the clock said.
 var _knockout := []
 ## Up to 1 while a pet winds up for its Big Move, and which side that is.
@@ -715,9 +719,16 @@ func _process(delta: float) -> void:
 				at += _last_blow.offset()
 				at.x = clampf(at.x, Fighter.BODY / 2.0, Fighter.YARD + Fighter.BODY / 2.0)
 				_rigs[i].tumble = _last_blow.turn()
-			elif _last_blow.is_striking():
-				fighter = _last_blow.striker
-		_rigs[i].position = to_screen(at.x, at.y)
+			else:
+				at.x += _last_blow.step_back()
+				if _last_blow.is_striking():
+					fighter = _last_blow.striker
+		if _drop_in[i] > 0.0:
+			_drop_in[i] = maxf(0.0, _drop_in[i] - delta * 4.5)
+			at.y += 20.0 * _drop_in[i] * _drop_in[i]
+			if _drop_in[i] <= 0.0:
+				_rigs[i].bounce(2.6)
+		_rigs[i].position = to_screen(at.x, at.y) + Vector2(_elbow_room(i, delta), 0)
 		if fight.freeze > 0 and fighter.state == Fighter.State.STUNNED:
 			_rigs[i].position.x += randf_range(-5.0, 5.0)
 		# Hold the pose while a hit freezes the action. After the round, that
@@ -747,16 +758,18 @@ func _process(delta: float) -> void:
 ## The yard goes dark and the camera comes closer, until the Big Move has landed.
 func _show_big_move(delta: float) -> void:
 	_big_left = maxf(0.0, _big_left - delta)
-	_big = move_toward(_big, 1.0 if _big_left > 0.0 else 0.0, delta * (9.0 if _big_left > 0.0 else 3.5))
+	_big = move_toward(_big, 1.0 if _big_left > 0.0 else 0.0, delta * (9.0 if _big_left > 0.0 else 6.0))
+	if _big_left > 0.0 and _big_left < 0.12:
+		_leave_title() # Gone when the blow lands.
 	_backdrop.modulate = Color.WHITE.lerp(BIG_DARK, _big)
 	if _crowd:
 		_crowd.modulate = _backdrop.modulate
-	_glare.color.a = move_toward(_glare.color.a, 0.0, delta * 1.8)
+	_glare.color.a = move_toward(_glare.color.a, 0.0, delta * 1.6)
 
 
 func _announce_big_move(who: Fighter, move: MoveData) -> void:
 	_big_side = fight.pets.find(who)
-	_big_left = move.windup / 60.0 + 0.3
+	_big_left = move.windup / 60.0
 	_leave_title()
 	var title := BigTitle.new()
 	_title = title
@@ -938,6 +951,17 @@ func _on_surprise_started(surprise: Surprise) -> void:
 	_play("whoosh.wav", 0.6 if surprise.kind == Surprise.Kind.GUST else 0.85, -6.0)
 
 
+## Pets that stand nose to nose are drawn a little further apart, or one head
+## would hide the other. Returns the pixels for one of them.
+func _elbow_room(side: int, delta: float) -> float:
+	if side == 0:
+		var calm := [Fighter.State.READY, Fighter.State.GUARD, Fighter.State.DASH]
+		var is_calm := fight.phase == Fight.Phase.FIGHTING and fight.pets.all(func(pet: Fighter) -> bool: return pet.state in calm)
+		var close := 1.0 - clampf(fight.pets[0].gap_to(fight.pets[1]) / 5.0, 0.0, 1.0)
+		_elbows = move_toward(_elbows, 15.0 * close if is_calm else 0.0, delta * 110.0)
+	return _elbows * signf(fight.pets[side].x - fight.pets[1 - side].x)
+
+
 ## The partner's picture takes the other one's place.
 func _on_swapped(side: int) -> void:
 	var leaving := _rigs[side]
@@ -945,6 +969,7 @@ func _on_swapped(side: int) -> void:
 	_rigs[side] = coming
 	_spare_rigs[side] = leaving
 	coming.position = leaving.position
+	_drop_in[side] = 1.0
 	coming.visible = true
 	leaving.visible = false
 	for i in _touches.get_child_count():
@@ -1058,11 +1083,11 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_shake = maxf(_shake, 9.0 * weight)
 			if move == fight.pets[1 - fight.pets.find(who)].pet.big_move:
 				_big_left = minf(_big_left, 0.12)
-				_glare.color.a = 0.42
+				_glare.color.a = 0.16
 				_shake = maxf(_shake, 30.0)
 				_effects.add("ring", chest, Color.WHITE, 1.3, 0.35)
 				_effects.add("ring", chest, Style.SUN, 2.3, 0.6)
-				_effects.add("star", chest, Style.SUN, 2.1, 0.34)
+				_effects.add("star", chest, Style.SUN, 1.45, 0.26)
 				_effects.add("dust", feet, sand, 2.2, 0.6)
 			if _crowd and move.damage >= 9.0:
 				_crowd.cheer(weight * 0.6)
@@ -1283,6 +1308,8 @@ func _on_round_ended(winner: int) -> void:
 		if _knockout and _knockout[1] == fight.frames_left:
 			var way := 1 if loser.x >= fight.pets[winner].x else -1
 			_last_blow = LastBlow.new(fight.pets[winner], _knockout[0], way)
+			var wall := Fighter.YARD + Fighter.BODY / 2.0 if way > 0 else Fighter.BODY / 2.0
+			_last_blow.missing = maxf(0.0, LastBlow.FAR - absf(wall - loser.x))
 
 
 ## Before the finisher, or a loser could leave just in time.

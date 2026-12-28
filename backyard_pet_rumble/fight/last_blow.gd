@@ -17,6 +17,8 @@ const HIGH := 17.0
 
 ## Strikes the pose of the blow. Null when something thrown did it.
 var striker: Fighter
+## Steps the loser cannot fly because of the wall.
+var missing := 0.0
 var _age := 0.0
 ## Seconds of flight so far. They pass more slowly at first.
 var _flown := 0.0
@@ -55,6 +57,11 @@ func offset() -> Vector2:
 	if t >= 1.0:
 		up = 4.0 * sin(clampf((_flown - FLIGHT) / BOUNCE, 0.0, 1.0) * PI)
 	return Vector2(_way * FAR * ease(t, 0.7), up)
+
+
+## Steps the winner makes room when there is a wall behind the loser.
+func step_back() -> float:
+	return -_way * missing * smoothstep(0.1, 1.0, clampf(_flown / FLIGHT, 0.0, 1.0))
 
 
 ## One turn backwards through the air.

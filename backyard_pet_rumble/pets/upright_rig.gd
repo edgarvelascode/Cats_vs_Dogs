@@ -71,10 +71,12 @@ func _windup_pose(motion: MoveData.Motion, ready: float, pose: Pose) -> void:
 			pose.limbs[HAND_NEAR] = Vector2(-62, -16) * pull
 			pose.open = pull
 		MoveData.Motion.SWIPE:
-			pose.shift = Vector2(-14, 4) * pull
-			pose.lean = -0.36 * pull
+			# Draws the claws far back, close to the ground.
+			pose.shift = Vector2(-22, 12) * pull
+			pose.lean = 0.12 * pull
+			pose.squash = 1.0 - 0.08 * pull
 			pose.head_turn = 0.1 * pull
-			pose.limbs[HAND_NEAR] = Vector2(-86, -92) * pull
+			pose.limbs[HAND_NEAR] = Vector2(-122, -10) * pull
 			pose.limbs[HAND_FAR] = Vector2(26, -6) * pull
 			pose.limbs[FOOT_FAR] = Vector2(8, -18) * pull
 			pose.open = pull

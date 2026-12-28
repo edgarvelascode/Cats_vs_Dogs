@@ -9,7 +9,7 @@ extends Node2D
 ## Pixels in one step of the yard.
 const STEP := 9.0
 ## How far a beaten pet tips onto its back.
-const FALLEN := -1.24
+const FALLEN := -1.46
 enum { FOOT_FAR, HAND_FAR, FOOT_NEAR, HAND_NEAR }
 
 @export var head_calm: Texture2D

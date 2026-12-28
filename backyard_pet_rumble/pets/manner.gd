@@ -293,6 +293,7 @@ static func hop(kind: Kind, rise: float, clock: float, pose: PetRig.Pose) -> voi
 			pose.limbs[FOOT_NEAR] = Vector2(-16, -8.0 * tuck)
 			pose.limbs[FOOT_FAR] = Vector2(18, -12.0 * tuck)
 			pose.head = Vector2(0, 8.0 * rise)
+			pose.lean = -0.26 - 0.12 * tuck
 		Kind.SPRINGY:
 			pose.squash = 1.0 + 0.18 * absf(rise) - 0.12 * tuck
 			pose.lean = 0.2 * rise
@@ -302,11 +303,11 @@ static func hop(kind: Kind, rise: float, clock: float, pose: PetRig.Pose) -> voi
 			pose.limbs[HAND_FAR] = Vector2(4, -64.0 * maxf(0.0, rise) + 12.0 * tuck)
 		Kind.FLAPPING:
 			var wings := sin(clock * 26.0)
-			pose.limbs[HAND_NEAR] = Vector2(-72, -26.0 + 56.0 * wings)
-			pose.limbs[HAND_FAR] = Vector2(44, -26.0 + 56.0 * wings)
+			pose.limbs[HAND_NEAR] = Vector2(-92, -30.0 + 92.0 * wings)
+			pose.limbs[HAND_FAR] = Vector2(66, -30.0 + 92.0 * wings)
 			pose.limbs[FOOT_NEAR] = Vector2(-22, -12)
 			pose.limbs[FOOT_FAR] = Vector2(-16, -18)
-			pose.shift = Vector2(0, -5.0 * wings)
+			pose.shift = Vector2(0, -9.0 * wings)
 		Kind.LOW:
 			# A long leap, stretched out.
 			pose.lean = 0.5 + 0.2 * -rise
@@ -317,19 +318,22 @@ static func hop(kind: Kind, rise: float, clock: float, pose: PetRig.Pose) -> voi
 			pose.limbs[FOOT_FAR] = Vector2(-34, -14.0 - 12.0 * tuck)
 		Kind.CREEPING:
 			# All limbs out, like something dropping off the ceiling.
-			pose.lean = 0.24
+			pose.lean = 0.42
+			pose.head_turn = -0.3
 			pose.squash = 0.94 + 0.08 * absf(rise)
 			pose.limbs[HAND_NEAR] = Vector2(-60, -52.0 + 8.0 * sin(clock * 30.0))
 			pose.limbs[HAND_FAR] = Vector2(52, -52.0 - 8.0 * sin(clock * 30.0))
 			pose.limbs[FOOT_NEAR] = Vector2(-28, -18)
 			pose.limbs[FOOT_FAR] = Vector2(28, -20)
 		Kind.FLOATING:
-			pose.lean = -0.22 * rise
+			# Lies back and lets itself be carried.
+			pose.lean = -0.62 - 0.1 * rise
 			pose.squash = 1.02
+			pose.head_turn = 0.2
 			pose.limbs[HAND_NEAR] = Vector2(-58, -10.0 + 40.0 * rise)
 			pose.limbs[HAND_FAR] = Vector2(40, -10.0 + 40.0 * rise)
-			pose.limbs[FOOT_NEAR] = Vector2(-14, -14.0 + 10.0 * sin(clock * 5.0))
-			pose.limbs[FOOT_FAR] = Vector2(8, -14.0 - 10.0 * sin(clock * 5.0))
+			pose.limbs[FOOT_NEAR] = Vector2(26, -26.0 + 10.0 * sin(clock * 5.0))
+			pose.limbs[FOOT_FAR] = Vector2(30, -36.0 - 10.0 * sin(clock * 5.0))
 			pose.tail = 0.5 * rise
 		Kind.LOOSE:
 			pose.head = Vector2(0, 14.0 * rise)

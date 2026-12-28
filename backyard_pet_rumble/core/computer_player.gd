@@ -11,9 +11,9 @@ enum Level { EASY, NORMAL, HARD }
 ## Frames before it notices an attack.
 const REACTION: Array[float] = [28, 17, 10]
 ## How often it answers an attack it has noticed.
-const ALERTNESS: Array[float] = [0.15, 0.4, 0.65]
+const ALERTNESS: Array[float] = [0.15, 0.48, 0.65]
 ## How often it sees through a rival that does one Quick or Heavy after another.
-const WARINESS: Array[float] = [0.15, 0.4, 0.75]
+const WARINESS: Array[float] = [0.15, 0.52, 0.75]
 ## Longest wait between two decisions, in frames.
 const PAUSE: Array[float] = [56, 28, 15]
 ## How often a decision is to attack instead of wandering about.

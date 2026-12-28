@@ -441,6 +441,9 @@ func refresh() -> void:
 		var pet := _pet_on(side)
 		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival", "Partner", "Partner"][side]
 		_fill(slot, pet, "%s: %s" % [tr(who), pet.name if pet else tr("surprise!")])
+		var tag := slot.get_node("Title") as Label
+		var wide := tag.get_theme_default_font().get_string_size(tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
+		tag.add_theme_font_size_override("font_size", mini(23, floori(23.0 * 190.0 / wide)))
 		(slot.get_node("Picture") as TextureRect).texture = null
 		_stand(side, pet)
 		(slot.get_node("Stamp") as Label).visible = _is_selected[side]

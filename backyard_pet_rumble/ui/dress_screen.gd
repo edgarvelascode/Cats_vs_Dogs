@@ -167,6 +167,11 @@ func _add_thing(to: Control, what: Array, put_on: Callable, is_on: Callable) -> 
 	if not Wardrobe.is_on_offer(what):
 		return null
 	var tile := _make_tile(what[0], Wardrobe.is_open(what), Wardrobe.goal(what))
+	if what[1] == "":
+		var word := tile.get_node("Title") as Label
+		word.visible = true
+		word.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tile.pressed.connect(_choose.bind(tile, put_on))
 	to.add_child(tile)
 	_tiles[tile] = is_on
@@ -199,10 +204,9 @@ func _make_tile(title: String, is_open: bool, goal: String) -> Button:
 	var tile := Style.card(TILE, 16)
 	var name_tag := tile.get_node("Title") as Label
 	name_tag.text = title
-	# A name that doesn't fit is left to the box below.
-	name_tag.visible = name_tag.get_theme_default_font().get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= TILE.x - 6.0
-	if not name_tag.visible:
-		(tile.get_node("Picture") as TextureRect).offset_bottom = -8
+	# The box below tells the name.
+	name_tag.visible = false
+	(tile.get_node("Picture") as TextureRect).offset_bottom = -8
 	tile.set_meta("goal", "" if is_open else goal)
 	if not is_open:
 		(tile.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.55)

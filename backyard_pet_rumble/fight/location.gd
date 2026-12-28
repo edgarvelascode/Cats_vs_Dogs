@@ -13,8 +13,8 @@ enum {
 }
 ## How much a place pales behind the pets. More where the color is that of the
 ## pet who lives there.
-const HAZE := 0.55
-const THICK_HAZE := { MARMALADE: 1.0, VELVET: 1.0, ECHO: 0.9, IGGY: 0.8, MONTY: 0.8, CINDER: 0.9, TINY: 0.9, MIDAS: 0.9, BANDIT: 0.8, NIBBLES: 0.9 }
+const HAZE := 0.35
+const THICK_HAZE := { MARMALADE: 0.6, VELVET: 0.7, IGGY: 0.5, MONTY: 0.5, CINDER: 0.6, TINY: 0.6, MIDAS: 0.6, BANDIT: 0.55, NIBBLES: 0.6 }
 ## Stands for the home of the pet on the right.
 const RIVALS_HOME := -1
 
@@ -111,6 +111,7 @@ static func picture(place: int) -> Sprite2D:
 	var haze := ShaderMaterial.new()
 	haze.shader = preload("res://fight/haze.gdshader")
 	haze.set_shader_parameter("strength", THICK_HAZE.get(place, HAZE))
+	haze.set_shader_parameter("place", result.texture)
 	result.material = haze
 	return result
 
