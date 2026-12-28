@@ -102,16 +102,13 @@ func _ready() -> void:
 	for turn in _turns:
 		turn.visible = _pages > 1
 
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 30)
-	page.add_child(row)
-	var back := Style.button("Back", Style.PAPER, 26)
-	back.pressed.connect(go_back)
-	row.add_child(back)
+	# Leaves room for the button below.
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 62
+	page.add_child(gap)
 	var go := Style.button("Fight here!", Style.HEAVY, 36)
 	go.pressed.connect(_go)
-	row.add_child(go)
+	Style.corners(self, go_back, [go])
 	_choose(chosen)
 	go.grab_focus()
 	_turn_to(places.find(chosen) / (COLUMNS * ROWS), true)
@@ -194,6 +191,7 @@ func _fill(on: Button, place: int) -> void:
 	var picture: TextureRect = on.get_node("Picture")
 	var question: Label = on.get_node("Question")
 	(on.get_node("Title") as Label).text = _name_of(place)
+	Style.fit(on.get_node("Title"), CARD.x - 12.0, 21)
 	if place == Location.RIVALS_HOME and rival:
 		picture.texture = rival.portrait
 		return

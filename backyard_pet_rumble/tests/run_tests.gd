@@ -65,6 +65,7 @@ func _init() -> void:
 	_test_bracket()
 	_test_every_pet_has_words()
 	_test_homes()
+	_test_every_pet_moves()
 	_test_twists()
 	_test_surprises()
 	_test_combos()
@@ -1122,6 +1123,18 @@ func _test_homes() -> void:
 	for place in Location.NAMES.size():
 		_check("%s has pictures" % Location.NAMES[place], Location.texture(place).get_width() == 2800 and Location.thumbnail(place) != null)
 		_check("%s seats everybody" % Location.NAMES[place], Location.seats(place, 7).size() == 7)
+
+
+## Nobody is left out: each pet blinks, carries itself in its own way and has
+## cries for every occasion.
+func _test_every_pet_moves() -> void:
+	for id in DirAccess.get_directories_at("res://pets"):
+		var pet: PetData = load("res://pets/%s/%s.tres" % [id, id])
+		var rig: PetRig = pet.rig.instantiate()
+		_check("%s can blink" % pet.name, rig.head_blink != null)
+		_check("%s has a manner" % pet.name, rig is SnakeRig or rig.manner != Manner.Kind.PLAIN)
+		_check("%s has three cries of each kind" % pet.name, pet.more_attack_sounds.size() == 2 and pet.more_hurt_sounds.size() == 2)
+		rig.free()
 
 
 func _test_twists() -> void:

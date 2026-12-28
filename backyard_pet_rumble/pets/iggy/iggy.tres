@@ -32,7 +32,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Dewlap Slam"
-motion = 1
+motion = 18
 kind = 0
 damage = 10.9
 windup = 20

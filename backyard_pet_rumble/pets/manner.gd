@@ -20,6 +20,10 @@ enum Kind {
 	FLOATING,
 	## Held together by not much.
 	LOOSE,
+	## A slow strut with the tail in the air.
+	PROUD,
+	## Baked hard: rocks from side to side without bending.
+	STIFF,
 }
 
 ## Length of a step, how far the body rises between steps, how high the feet
@@ -33,6 +37,8 @@ const STEPS := {
 	Kind.CREEPING: [66.0, 2.0, 38.0, 0.08],
 	Kind.FLOATING: [104.0, 10.0, 12.0, 0.06],
 	Kind.LOOSE: [62.0, 13.0, 30.0, 0.17],
+	Kind.PROUD: [70.0, 5.0, 30.0, 0.04],
+	Kind.STIFF: [40.0, 6.0, 12.0, 0.2],
 }
 ## Seconds that a habit takes.
 const HABIT := 1.1
@@ -126,6 +132,29 @@ static func stand(kind: Kind, clock: float, still: float, pose: PetRig.Pose) -> 
 			pose.head_turn = 0.17 * sin(clock * 2.9 - 1.9)
 			pose.limbs[HAND_NEAR] = Vector2(-14.0 + 10.0 * sin(clock * 2.9 - 1.2), 36)
 			pose.limbs[HAND_FAR] = Vector2(-4.0 * roll, -4.0 + 4.0 * roll)
+		Kind.PROUD:
+			# Chin up, hips from side to side, and the tail for all to see.
+			var hip := sin(clock * 2.2)
+			pose.shift = Vector2(6.0 * hip * still, -2)
+			pose.lean = -0.07 - 0.05 * hip * still
+			pose.squash = 1.03 + 0.015 * sin(clock * 4.4) * still
+			pose.head = Vector2(-3.0 * hip * still, -2)
+			pose.head_turn = -0.12 + 0.06 * hip * still
+			pose.tail = 0.28 + 0.16 * sin(clock * 2.2 - 0.9)
+			pose.limbs[HAND_NEAR] = Vector2(-22, 12.0 + 3.0 * hip) * still + Vector2(-14, 6) * (1.0 - still)
+			pose.limbs[HAND_FAR] = Vector2(8.0 + 4.0 * hip, -10.0 - 5.0 * hip)
+			pose.limbs[FOOT_NEAR] = Vector2(-4, 0) * still
+			pose.limbs[FOOT_FAR] = Vector2(8, -6.0 * maxf(0.0, hip)) * still
+		Kind.STIFF:
+			# Like something standing on its edge.
+			var tick := clampf(sin(clock * 3.6) * 2.2, -1.0, 1.0)
+			pose.lean = 0.1 * tick * still
+			pose.shift = Vector2(4.0 * tick, -3.0 * absf(tick)) * still
+			pose.head_turn = -0.02 * tick
+			pose.limbs[HAND_NEAR] = Vector2(-34, -6.0 - 6.0 * tick)
+			pose.limbs[HAND_FAR] = Vector2(30, -6.0 + 6.0 * tick)
+			pose.limbs[FOOT_NEAR] = Vector2(-6, -9.0 * maxf(0.0, tick)) * still
+			pose.limbs[FOOT_FAR] = Vector2(6, -9.0 * maxf(0.0, -tick)) * still
 		_:
 			# Rocks from foot to foot with the fists up.
 			var breath := sin(clock * 5.0)
@@ -187,6 +216,17 @@ static func fidget(kind: Kind, t: float, pose: PetRig.Pose) -> void:
 			pose.head += Vector2(-16, 10) * slip
 			pose.head_turn -= 0.5 * slip
 			pose.limbs[HAND_FAR] += Vector2(-20, -34) * smoothstep(0.4, 0.62, t) * (1.0 - smoothstep(0.75, 1.0, t))
+		Kind.PROUD:
+			# Looks over its shoulder and shakes the tail at the rival.
+			pose.head_turn -= 0.16 * on
+			pose.tail += (0.3 + 0.26 * sin(turn * 5.0)) * on
+			pose.lean -= 0.08 * on
+			pose.limbs[HAND_FAR] += Vector2(-16, -22) * on
+		Kind.STIFF:
+			# Checks that nothing has crumbled off.
+			pose.head_turn += 0.3 * on
+			pose.head += Vector2(2, 4) * on
+			pose.limbs[HAND_NEAR] = pose.limbs[HAND_NEAR].lerp(Vector2(14, 16.0 + 6.0 * sin(turn * 4.0)), on)
 		_:
 			# Looks round, and waves the rival over.
 			pose.head_turn -= 0.1 * on
@@ -264,6 +304,20 @@ static func dash(kind: Kind, way: float, beat: float, clock: float, pose: PetRig
 			pose.limbs[HAND_NEAR] = Vector2(-66, -66.0 + 26.0 * sin(clock * 27.0))
 			pose.limbs[HAND_FAR] = Vector2(-30, -84.0 - 26.0 * sin(clock * 27.0))
 			return
+		Kind.PROUD:
+			# In a hurry, but not to be seen in one.
+			pose.lean = 0.2 if forward else -0.3
+			pose.shift = Vector2(5.0 * way, -4)
+			pose.tail = 0.5
+			pose.limbs[HAND_NEAR] = Vector2(-56, -10)
+			pose.limbs[HAND_FAR] = Vector2(6, -34)
+		Kind.STIFF:
+			# Tips from edge to edge. Nothing bends.
+			pose.gait = 1.6
+			pose.lean = (0.2 if forward else -0.2) + 0.12 * gallop
+			pose.shift = Vector2(5.0 * way, -7.0 * absf(gallop))
+			pose.limbs[HAND_NEAR] = Vector2(-52, -26)
+			pose.limbs[HAND_FAR] = Vector2(46, -26)
 		_:
 			pose.lean = 0.34 if forward else -0.26
 			pose.shift = Vector2(6 if forward else -4, 5)
@@ -342,3 +396,18 @@ static func hop(kind: Kind, rise: float, clock: float, pose: PetRig.Pose) -> voi
 			pose.limbs[HAND_FAR] = Vector2(40, -40.0 + 70.0 * rise)
 			pose.limbs[FOOT_NEAR] = Vector2(-18, -8.0 - 16.0 * absf(sin(clock * 13.0)))
 			pose.limbs[FOOT_FAR] = Vector2(16, -8.0 - 16.0 * absf(cos(clock * 13.0)))
+		Kind.PROUD:
+			pose.lean = -0.14 - 0.08 * rise
+			pose.tail = 0.6
+			pose.head_turn = -0.14
+			pose.limbs[HAND_NEAR] = Vector2(-62, -20.0 + 20.0 * rise)
+			pose.limbs[HAND_FAR] = Vector2(30, -52)
+			pose.limbs[FOOT_FAR] = Vector2(20, -20.0 * tuck)
+		Kind.STIFF:
+			# A whole star of cookie, tipping over in the air.
+			pose.lean = -0.3 * rise
+			pose.squash = 1.0
+			pose.limbs[HAND_NEAR] = Vector2(-66, -40)
+			pose.limbs[HAND_FAR] = Vector2(54, -40)
+			pose.limbs[FOOT_NEAR] = Vector2(-22, -6)
+			pose.limbs[FOOT_FAR] = Vector2(22, -6)

@@ -391,6 +391,7 @@ func _reward(screen: FightScreen, side := 0, then := Callable()) -> void:
 			if then:
 				then.call()
 			Wardrobe.count_win(id)
+		screen.goal = Wardrobe.next_prize(id)
 		screen.prizes = Wardrobe.open_names(id).filter(func(what: String) -> bool: return what not in before))
 
 
@@ -1144,6 +1145,8 @@ func _start(left: PetData, right: PetData, level: int, place: int, is_rematch :=
 		_team_up(screen, mates[0], mates[1], level < 0)
 	screen.menu_wanted.connect(show_start)
 	screen.rematch_wanted.connect(_start.bind(left, right, level, place, true, mates))
+	screen.other_pet_wanted.connect(_pick_pets.bind(PetSelect.Mode.DUEL if level < 0 else PetSelect.Mode.SINGLE))
+	screen.can_change_pets = true
 	_show(screen)
 
 
@@ -1193,7 +1196,7 @@ func _start_rush(rush: Rush) -> void:
 func _show_daily() -> void:
 	var screen := DailyScreen.new()
 	screen.daily = Daily.for_today(PETS, VISITORS)
-	screen.back_wanted.connect(show_start.bind(false, true))
+	screen.back_wanted.connect(show_start)
 	screen.fight_wanted.connect(_start_daily.bind(screen.daily))
 	_show(screen)
 	Sound.play_music("menu")

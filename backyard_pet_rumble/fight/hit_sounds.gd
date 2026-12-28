@@ -24,7 +24,7 @@ static func play(move: MoveData, is_knockout: bool) -> void:
 	_last = takes.filter(func(take: AudioStream) -> bool: return take != _last).pick_random()
 	Sound.play(_last, randf_range(0.93, 1.08))
 	match move.motion:
-		MoveData.Motion.SWIPE, MoveData.Motion.POUNCE, MoveData.Motion.WHIRL:
+		MoveData.Motion.SWIPE, MoveData.Motion.POUNCE, MoveData.Motion.WHIRL, MoveData.Motion.SPIKES:
 			Sound.play(CLAW, randf_range(0.9, 1.15))
-		MoveData.Motion.BITE:
+		MoveData.Motion.BITE, MoveData.Motion.CHOMP:
 			Sound.play(TEETH, randf_range(0.9, 1.1))

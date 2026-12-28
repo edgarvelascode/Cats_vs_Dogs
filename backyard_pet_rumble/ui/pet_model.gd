@@ -27,6 +27,17 @@ func _ready() -> void:
 	Wardrobe.dress(_rig, pet.name, look)
 
 
+## Puts a whole pet on a card from Style.card(), feet above the name.
+static func on_card(card: Button, who: PetData, wears := Vector2i.ZERO, facing := 1) -> PetModel:
+	var model := PetModel.new(who, wears, facing)
+	var room := card.custom_minimum_size
+	model.scale = Vector2.ONE * minf((room.y - 76.0) / 236.0, room.x / 232.0)
+	model.position = Vector2(room.x / 2.0, room.y - 60.0)
+	card.add_child(model)
+	card.move_child(model, 0)
+	return model
+
+
 func strike() -> void:
 	_blow = 0.0
 	z_index = 1 # Hits right out of the card.

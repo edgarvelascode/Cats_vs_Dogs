@@ -4236,3 +4236,33 @@ msgstr "Acepto"
 
 msgid "Not now"
 msgstr "Ahora no"
+
+msgid "Best hit: %s"
+msgstr "Mejor golpe: %s"
+
+msgid "Achievement"
+msgstr "Logro"
+
+msgid "New to wear"
+msgstr "Ropa nueva"
+
+msgid "Tap a gray one to see how to open it."
+msgstr "Toca una gris para ver cómo se abre."
+
+msgid "1 more win opens: %s"
+msgstr "1 victoria más abre: %s"
+
+msgid "%d more wins open: %s"
+msgstr "%d victorias más abren: %s"
+
+msgid "Sound and language"
+msgstr "Sonido e idioma"
+
+msgid "Fights"
+msgstr "Peleas"
+
+msgid "Your game"
+msgstr "Tu partida"
+
+msgid "Training, scenes, wardrobes and achievements"
+msgstr "Entrenamiento, escenas, ropa y logros"

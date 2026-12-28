@@ -38,6 +38,15 @@ static func earned() -> int:
 	return range(LIST.size()).filter(is_earned).size()
 
 
+## How many there were when the player last looked at them.
+static func seen() -> int:
+	return _saved().get_value("done", "seen", 0)
+
+
+static func look() -> void:
+	count("seen", earned() - seen())
+
+
 static func count(what: String, amount := 1) -> void:
 	var saved := _saved()
 	saved.set_value("done", what, saved.get_value("done", what, 0) + amount)

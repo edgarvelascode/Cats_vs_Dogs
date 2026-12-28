@@ -16,7 +16,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Hoof Slap"
-motion = 2
+motion = 24
 kind = 0
 damage = 4.4
 windup = 6
@@ -29,7 +29,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Antler Shove"
-motion = 1
+motion = 19
 kind = 0
 damage = 10.8
 windup = 19

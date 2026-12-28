@@ -67,7 +67,7 @@ func _ready() -> void:
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
 	strip.custom_minimum_size = Vector2(590, 0)
-	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 21)
+	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 24)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	strip.add_child(_hint)
@@ -167,7 +167,7 @@ func _add_thing(to: Control, what: Array, put_on: Callable, is_on: Callable) -> 
 	if not Wardrobe.is_on_offer(what):
 		return null
 	var tile := _make_tile(what[0], Wardrobe.is_open(what), Wardrobe.goal(what))
-	if what[1] == "":
+	if what[2] == Wardrobe.By.NOTHING:
 		var word := tile.get_node("Title") as Label
 		word.visible = true
 		word.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

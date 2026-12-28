@@ -21,7 +21,7 @@ head_calm = ExtResource("head")
 head_blink = ExtResource("head_blink")
 head_attack = ExtResource("head_attack")
 head_hurt = ExtResource("head_hurt")
-manner = 1
+manner = 4
 
 [node name="Parts" type="Node2D" parent="."]
 

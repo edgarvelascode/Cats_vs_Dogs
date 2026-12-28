@@ -5,7 +5,7 @@ extends Node2D
 
 signal menu_wanted
 signal rematch_wanted
-## Online: a rematch, but first another pet.
+## A rematch, but first another pet.
 signal other_pet_wanted
 ## Online, once: at the end, or when somebody leaves before that.
 signal settled(has_won: bool)
@@ -21,6 +21,8 @@ const GROUND := 610.0
 ## need them higher up.
 const FEET := 225.0
 const FEET_WITH_BUTTONS := 122.0
+## Further down when it is all over, to leave room for the card with the winner.
+const FEET_AT_END := 290.0
 ## The camera pulls back as the pets move apart. Even up close they stay small
 ## against the yard.
 const NEAR_ZOOM := 0.92
@@ -44,6 +46,9 @@ const SHOW_LATE := 28
 const SHOW_VERY_LATE := 240
 ## Seconds until a fight in a cup goes back to the bracket by itself.
 const LAST_LOOK := 7.0
+## Seconds between the last blow and the words that ask for a finisher. The rules
+## take no buttons that early either.
+const LAST_BLOW_SHOWN := 0.45
 const MIDDLE := (Fighter.YARD + Fighter.BODY) / 2.0
 
 var left: PetData
@@ -95,6 +100,10 @@ var life_left := 1.0
 var end_titles: Array[String] = []
 ## New things to wear, for the panel at the end.
 var prizes: Array[String] = []
+## What the next wins will bring, for the same panel.
+var goal := ""
+## Offers other pets at the end.
+var can_change_pets := false
 var opening := ""
 ## Shown small near the top, for as long as it isn't empty.
 var note := "":
@@ -155,11 +164,15 @@ var _panel: Control
 ## Which button does which finisher, while the rival is dizzy.
 var _choice: Control
 var _shake := 0.0
+## Where the camera keeps the pets now, between the three heights above.
+var _feet := 0.0
 var _last_blow: LastBlow
 ## Pixels between pets that stand nose to nose.
 var _elbows := 0.0
 ## How much of the fall is left for a partner that drops in, on each side.
 var _drop_in: Array[float] = [0.0, 0.0]
+## The hardest hit of the winner so far, for each side.
+var _best_hits: Array[MoveData] = [null, null]
 ## The latest knockout: the move, and what the clock said.
 var _knockout := []
 ## Up to 1 while a pet winds up for its Big Move, and which side that is.
@@ -367,14 +380,15 @@ func _ready() -> void:
 		_practice.uses_touch = _uses_touch()
 		_overlay.add_child(_practice)
 		for way: int in [-1, 1]:
-			var turn := Style.button("Back" if way < 0 else "Skip", Style.PAPER, 20)
+			var turn := Style.button("Back" if way < 0 else "Skip", Style.PAPER, 26)
 			turn.focus_mode = Control.FOCUS_NONE
 			turn.pressed.connect(_practice.turn_page.bind(way))
 			turn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 			turn.grow_horizontal = Control.GROW_DIRECTION_END if way > 0 else Control.GROW_DIRECTION_BEGIN
-			turn.offset_left = 44.0 * way
-			turn.offset_right = 44.0 * way
-			turn.offset_top = 112
+			turn.custom_minimum_size = Vector2(116, 60)
+			turn.offset_left = 50.0 * way
+			turn.offset_right = 50.0 * way
+			turn.offset_top = 110
 			_overlay.add_child(turn)
 	Sound.play_music(music if music else Location.MUSIC[place])
 	if is_late:
@@ -818,7 +832,7 @@ func _fade_buttons() -> void:
 	if not _uses_touch():
 		return
 	# The pets stand higher here, so the words have to as well.
-	_banner.offset_bottom = -340
+	_banner.offset_bottom = -404 if _choice else -340
 	var places: Array[Rect2] = []
 	for rig in _rigs:
 		var tall := 270.0 * absf(rig.scale.y)
@@ -832,7 +846,9 @@ func _follow(delta: float) -> void:
 	var middle := (_rigs[0].position.x + _rigs[1].position.x) / 2.0
 	var apart := absf(_rigs[0].position.x - _rigs[1].position.x)
 	var zoom := clampf(get_viewport_rect().size.x / (apart + 900.0), FAR_ZOOM, NEAR_ZOOM)
-	var feet := FEET_WITH_BUTTONS if _uses_touch() else FEET
+	var rest := FEET_AT_END if fight.phase == Fight.Phase.MATCH_OVER else FEET_WITH_BUTTONS if _uses_touch() else FEET
+	_feet = lerpf(_feet, rest, 1.0 - exp(-5.0 * delta)) if _feet > 0.0 else rest
+	var feet := _feet
 	if _big > 0.0:
 		zoom *= lerpf(1.0, BIG_ZOOM, _big)
 		middle = lerpf(middle, _rigs[_big_side].position.x, 0.25 * _big)
@@ -1040,6 +1056,10 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			if move.motion in [MoveData.Motion.SWIPE, MoveData.Motion.SWAT]:
 				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0) * GROWN, Color("ffd9a0"),
 					(1.25 if move.motion == MoveData.Motion.SWIPE else 0.8) * who.facing, 0.18)
+			elif move.motion in [MoveData.Motion.HORN, MoveData.Motion.SHELL, MoveData.Motion.BELLY, MoveData.Motion.ROLL]:
+				_effects.add("ring", feet + Vector2(who.facing * 100.0, -90.0) * GROWN, Color("ffd9a0"), 0.45, 0.22)
+			elif move.motion == MoveData.Motion.POUNCE:
+				_effects.add("slash", feet + Vector2(who.facing * 118.0, -96.0) * GROWN, Color("ffd9a0"), 1.2 * who.facing, 0.2)
 			elif move.motion in [MoveData.Motion.WING, MoveData.Motion.WHIRL]:
 				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0) * GROWN, Color("ffd9a0"), 1.5 * who.facing, 0.2)
 			if move.kind == MoveData.Kind.LUNGE:
@@ -1073,6 +1093,9 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_strike(who, move)
 			if what == "knockout":
 				_knockout = [move, fight.frames_left]
+			var hitter := 1 - fight.pets.find(who)
+			if _best_hits[hitter] == null or move.damage > _best_hits[hitter].damage:
+				_best_hits[hitter] = move
 			_rumble(who, 1.0 if what == "knockout" else clampf(move.damage / 18.0, 0.25, 0.9))
 			var weight := clampf(move.damage / 12.0, 0.6, 1.8)
 			_effects.add("star", chest, Style.SUN if weight < 1.2 else Color("ff7a3c"), weight, 0.28)
@@ -1087,7 +1110,8 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_shake = maxf(_shake, 30.0)
 				_effects.add("ring", chest, Color.WHITE, 1.3, 0.35)
 				_effects.add("ring", chest, Style.SUN, 2.3, 0.6)
-				_effects.add("star", chest, Style.SUN, 1.45, 0.26)
+				# Over the heads, so that the blow can be seen.
+				_effects.add("star", chest - Vector2(0, 105) * GROWN, Style.SUN, 1.45, 0.26)
 				_effects.add("dust", feet, sand, 2.2, 0.6)
 			if _crowd and move.damage >= 9.0:
 				_crowd.cheer(weight * 0.6)
@@ -1192,10 +1216,17 @@ func _play_stream(stream: AudioStream, pitch: float, volume := 0.0) -> void:
 func _on_dizzy(loser: int) -> void:
 	_tell_round(1 - loser)
 	_leave_title()
+	_dizzy_stars(loser)
+	# The blow that decided it all comes first.
+	await get_tree().create_timer(LAST_BLOW_SHOWN, false).timeout
+	if not is_inside_tree() or fight.phase != Fight.Phase.DIZZY:
+		return
 	_banner.text = "Finish the fight!"
+	_banner.add_theme_font_size_override("font_size", 58)
+	_banner.offset_bottom = -404
+	_pause_button.visible = false
 	_play("bell.wav", 0.7, -8.0)
 	_show_choice(1 - loser)
-	_dizzy_stars(loser)
 
 
 ## Tells whoever won on this device which button does what. A finisher that was
@@ -1208,7 +1239,7 @@ func _show_choice(winner: int) -> void:
 	_choice.alignment = BoxContainer.ALIGNMENT_CENTER
 	_choice.add_theme_constant_override("separation", 14)
 	_choice.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_choice.offset_top = 236 if _uses_touch() else 300 # Below the banner.
+	_choice.offset_top = 194 # Below the banner, and over the heads.
 	_choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in pet.finishers.size():
 		var button := Fight.FINISHER_BUTTONS[i]
@@ -1225,6 +1256,10 @@ func _show_choice(winner: int) -> void:
 
 
 func _hide_choice() -> void:
+	if fight.phase != Fight.Phase.DIZZY:
+		_banner.add_theme_font_size_override("font_size", 96)
+		_banner.offset_bottom = -340 if _uses_touch() else -200
+		_pause_button.visible = true
 	if _choice:
 		_choice.queue_free()
 		_choice = null
@@ -1352,7 +1387,12 @@ func _on_match_ended(winner: int) -> void:
 		_show_panel(tr("%s wins fight %d!") % [pet.name, ladder_fight], "Climb on", climb_wanted.emit, words)
 	else:
 		_show_panel(tr("%s wins this one.") % pet.name, "Try again", rematch_wanted.emit, words)
-	_panel.offset_bottom = -250 # Leave the winner in view.
+	# At the top, where the life bars were, to leave the winner in view.
+	_hud.visible = false
+	_pause_button.visible = false
+	_note.visible = false
+	_panel.offset_top = 14
+	_panel.offset_bottom = _panel.offset_top + _panel.get_child(0).get_combined_minimum_size().y - size_of_screen().y
 	if is_cup_fight:
 		_go_back_soon()
 
@@ -1370,12 +1410,13 @@ func _go_back_soon() -> void:
 
 
 func _add_pause_button() -> void:
-	var button := Style.button("II", Style.PAPER, 22)
+	var button := Style.button("II", Style.PAPER, 26)
 	button.focus_mode = Control.FOCUS_NONE
 	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	button.offset_left = -32
-	button.offset_right = 32
-	button.offset_top = 112
+	button.custom_minimum_size = Vector2(76, 60)
+	button.offset_left = -38
+	button.offset_right = 38
+	button.offset_top = 110
 	button.pressed.connect(pause)
 	_pause_button = button
 	_overlay.add_child(button)
@@ -1451,13 +1492,18 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	card.add_child(column)
-	column.add_child(Style.label(title, 56))
+	var is_end := fight.phase == Fight.Phase.MATCH_OVER and not _is_over
+	if is_end:
+		column.add_theme_constant_override("separation", 8)
+	column.add_child(Style.label(title, 48 if is_end else 56))
 	if help:
 		column.add_child(help)
 	if standing:
 		column.add_child(Style.label(standing, 24))
-	if prizes and fight.phase == Fight.Phase.MATCH_OVER:
-		column.add_child(Style.label(tr("New in the wardrobe: %s!") % ", ".join(prizes), 24, Style.HEAVY))
+	if is_end:
+		_add_facts(column)
+		if prizes:
+			column.add_child(_make_prizes())
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
@@ -1466,7 +1512,7 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	go.name = "Go"
 	go.pressed.connect(action)
 	buttons.add_child(go)
-	if lockstep and not is_cup_fight and fight.phase == Fight.Phase.MATCH_OVER and not _is_over:
+	if is_end and (can_change_pets or lockstep and not is_cup_fight):
 		var other := Style.button("Change pet", Style.SUN)
 		other.name = "Other"
 		other.pressed.connect(other_pet_wanted.emit)
@@ -1509,6 +1555,63 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 		column.add_child(more)
 	_overlay.add_child(_panel)
 	go.grab_focus()
+
+
+## How it was won, and what comes next.
+func _add_facts(column: Control) -> void:
+	var words: Array[String] = []
+	var best := _best_hits[fight.last_winner] if fight.last_winner >= 0 else null
+	if best:
+		words.append(tr("Best hit: %s") % tr(best.title))
+	if goal:
+		words.append(goal)
+	if words:
+		column.add_child(Style.label("     ".join(words), 23, Style.HEAVY))
+
+
+## New clothes and achievements side by side, each with its picture.
+func _make_prizes() -> Control:
+	const MOST := 3
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	# Things to wear first.
+	var badge := tr("Achievement: %s").get_slice("%s", 0)
+	var things := prizes.filter(func(what: String) -> bool: return not what.begins_with(badge))
+	var sorted: Array = things + prizes.filter(func(what: String) -> bool: return what.begins_with(badge))
+	for what: String in sorted.slice(0, MOST):
+		var chip := PanelContainer.new()
+		var is_badge := what.begins_with(badge)
+		var paper := Style.box(Color("ffe9a8") if is_badge else Color("c9f0b8"), 14, 3)
+		paper.content_margin_left = 12
+		paper.content_margin_right = 14
+		paper.content_margin_top = 4
+		paper.content_margin_bottom = 4
+		chip.add_theme_stylebox_override("panel", paper)
+		var inside := HBoxContainer.new()
+		inside.add_theme_constant_override("separation", 8)
+		chip.add_child(inside)
+		var texture := StartScreen.BADGES_PICTURE if is_badge else Wardrobe.picture_of(what)
+		if texture == null:
+			texture = StartScreen.WARDROBE_PICTURE
+		var picture := TextureRect.new()
+		picture.texture = texture
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		picture.custom_minimum_size = Vector2(52, 52)
+		inside.add_child(picture)
+		var title := Style.label("%s\n%s" % [tr("Achievement") if is_badge else tr("New to wear"), what.trim_prefix(badge)], 21)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		inside.add_child(title)
+		row.add_child(chip)
+	if sorted.size() > MOST:
+		row.add_child(Style.label("+%d" % (sorted.size() - MOST), 28))
+	return row
+
+
+func size_of_screen() -> Vector2:
+	return get_viewport_rect().size
 
 
 func _controls_help() -> Control:

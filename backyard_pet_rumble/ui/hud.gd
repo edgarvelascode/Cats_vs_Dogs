@@ -4,6 +4,8 @@ extends Control
 
 const BAR := Vector2(470, 34)
 const METER := Vector2(270, 16)
+## Behind the words and the lights, or bright places would swallow them.
+const SHADE := Color(Style.INK, 0.5)
 ## Blue and orange look different to everybody, and stripes help on top of that.
 const WELL := Color("43b4ff")
 const LOW := Color("ff7a1f")
@@ -57,6 +59,7 @@ func _draw_side(side: int) -> void:
 	var fighter := fight.pets[side]
 	var share := fighter.life / fighter.pet.life
 	var well := Rect2(Vector2(_edge if side == 0 else size.x - _edge - BAR.x, 32), BAR)
+	_draw_shade(side, 190.0 if frames[side].x else 176.0)
 	Frames.draw_bar(self, well, frames[side].y, side == 0)
 	_bar(side, 32, BAR, _trail[side], Color("ffd9a8"), frames[side].y == 0)
 	_bar(side, 32, BAR, share, WELL if share > DANGER else LOW, false)
@@ -91,23 +94,38 @@ func _draw_side(side: int) -> void:
 	var specials := [fighter.pet.special_1, fighter.pet.special_2]
 	var row := 166.0 if frames[side].x else 152.0
 	for i in 2:
-		var at := Vector2(_at(side, 18 + i * 44), row)
+		var at := Vector2(_at(side, 20 + i * 48), row)
 		var ready := fighter.recharge_share(specials[i])
 		if ready >= 1.0 and not fighter.can_use(specials[i], fight.pets[1 - side]):
 			ready = 0.0 # Nothing to copy, or no seeds to spit.
-		draw_circle(at, 17, Style.INK)
-		draw_arc(at, 8, -PI / 2, -PI / 2 + TAU * ready, 24,
-			Style.SPECIAL.lightened(0.35) if ready >= 1.0 else Color("8d8794"), 12)
-		_words(at + Vector2(0, 6), str(i + 1), 20, Color.WHITE, 0.5, 5)
+		draw_circle(at, 20, Style.INK)
+		draw_circle(at, 16, Style.SPECIAL if ready >= 1.0 else Color("5d5366"))
+		if ready < 1.0:
+			draw_arc(at, 8, -PI / 2, -PI / 2 + TAU * ready, 24, Color("8d8794"), 16)
+		MoveIcon.draw(self, specials[i], at, 1.0 if side == 0 else -1.0, Color.WHITE if ready >= 1.0 else Color(1, 1, 1, 0.55))
 
 	var toss: Texture2D = fighter.pet.toss.texture
 	for i in Fighter.MAX_TOSSES:
 		var tint := Color.WHITE if i < fighter.tosses_left else Color(0.1, 0.08, 0.12, 0.45)
-		draw_set_transform(Vector2(_at(side, 118 + i * 46), row), -0.5, Vector2.ONE * 0.19)
+		draw_set_transform(Vector2(_at(side, 126 + i * 46), row), -0.5, Vector2.ONE * 0.19)
 		draw_texture(toss, -toss.get_size() / 2.0, tint)
 	draw_set_transform(Vector2.ZERO)
 	if fight.is_tag():
 		_draw_partner(side, row + 44.0)
+
+
+func _draw_shade(side: int, bottom: float) -> void:
+	var shade := StyleBoxFlat.new()
+	shade.bg_color = SHADE
+	shade.set_corner_radius_all(14)
+	# Narrower below, where there is only the name and what is left to throw.
+	for part: Vector3 in [Vector3(23, 104, BAR.x + 18.0), Vector3(104, bottom, METER.x + 18.0)]:
+		var is_low := part.x > 100.0
+		shade.corner_radius_top_left = 0 if is_low else 14
+		shade.corner_radius_top_right = shade.corner_radius_top_left
+		shade.corner_radius_bottom_left = 0 if not is_low and side == 0 else 14
+		shade.corner_radius_bottom_right = 0 if not is_low and side == 1 else 14
+		draw_style_box(shade, Rect2(_edge - 9.0 if side == 0 else size.x - _edge + 9.0 - part.z, part.x, part.z, part.y - part.x))
 
 
 ## The pet that is waiting: its face and how much life it has left.

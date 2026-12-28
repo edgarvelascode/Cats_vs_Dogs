@@ -15,6 +15,7 @@ var _about := ""
 
 func _ready() -> void:
 	add_child(Style.backdrop(preload("res://art/start.jpg"), Color(0.7, 0.68, 0.8)))
+	Style.stand_in_ring(self)
 	# Everything is near the top, because a phone's keyboard covers the rest.
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -22,6 +23,9 @@ func _ready() -> void:
 	column.offset_top = 24
 	column.add_theme_constant_override("separation", 14)
 	add_child(column)
+	var back := Style.corners(self, go_back)
+	if Rivals.my_name() == "":
+		back.text = "Later"
 	column.add_child(Style.label("Pick your username" if Rivals.my_name() == "" else "Your username", 52, Style.SUN, 20))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -42,15 +46,16 @@ func _ready() -> void:
 	_go.pressed.connect(_finish)
 	row.add_child(_go)
 	_go.visible = _field.editable
-	var back := Style.button("Back" if Rivals.my_name() else "Later", Style.PAPER, 28)
-	back.pressed.connect(back_wanted.emit)
-	row.add_child(back)
 	_about = tr("Everybody you fight online can see it, so better not use your full name.\nYou can change it once every %d days.") % Rivals.KEEP_DAYS
 	var days := Rivals.days_to_keep()
 	if days:
 		_about = tr("You can change it again tomorrow." if days == 1 else "You can change it again in %d days.").replace("%d", str(days))
-	_note = Style.label("", 26, Style.PAPER, 12)
-	column.add_child(_note)
+	var paper := PanelContainer.new()
+	paper.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 18, 4))
+	paper.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_note = Style.label("", 25)
+	paper.add_child(_note)
+	column.add_child(paper)
 	_check()
 	if _field.editable:
 		_field.grab_focus.call_deferred()

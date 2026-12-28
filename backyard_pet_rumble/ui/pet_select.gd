@@ -24,7 +24,7 @@ const PARTNER_TITLES: Array[Array] = [
 	["Pick your partner", "Pick your rival's partner"], ["Pick your partner"], ["Pick your partner"],
 ]
 const SURPRISE := -1
-const CARD := Vector2(112, 112)
+const CARD := Vector2(106, 130)
 ## For when there are visitors, too.
 const SMALL_CARD := Vector2(98, 98)
 ## The cards scroll when they need more height than this.
@@ -100,7 +100,11 @@ func _ready() -> void:
 	_about = Style.label("", 23)
 	strip.add_child(_about)
 	column.add_child(strip)
-	column.add_child(_make_buttons())
+	# Leaves room for the buttons below.
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 66
+	column.add_child(gap)
+	_make_buttons()
 	for side in 4:
 		if chosen[side] != SURPRISE and (chosen[side] >= _fighters.size() or not Ladder.has_joined(_fighters[chosen[side]].name)):
 			chosen[side] = SURPRISE # All wins were thrown away.
@@ -205,6 +209,7 @@ func _make_scroll() -> ScrollContainer:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.follow_focus = true
+	_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rows = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 9)
 	_scroll.add_child(rows)
@@ -235,12 +240,12 @@ func _make_grid() -> GridContainer:
 	_grid = grid
 	var is_full := Season.has_visitors()
 	var size := SMALL_CARD if is_full else CARD
-	grid.columns = 7 if is_full else 6
+	grid.columns = 7
 	grid.add_theme_constant_override("h_separation", 9)
 	grid.add_theme_constant_override("v_separation", 9)
 	for i in _fighters.size():
-		var card := Style.card(size, 18 if is_full else 20)
-		_fill(card, _fighters[i], _fighters[i].name)
+		var card := Style.card(size, 22)
+		_fill(card, _fighters[i], _fighters[i].short_name())
 		if not Ladder.has_joined(_fighters[i].name):
 			card.visible = false # Nothing gives away that somebody is missing.
 		card.pressed.connect(choose.bind(i))
@@ -255,7 +260,7 @@ func _make_grid() -> GridContainer:
 			var badge := LadderScreen.make_collar(PetCollar.number_of(cup, ladder.collar), 17.0)
 			badge.position = Vector2(size.x - 24, 14)
 			card.add_child(badge)
-	var surprise := Style.card(size, 18 if is_full else 20)
+	var surprise := Style.card(size, 22)
 	_fill(surprise, null, "Surprise")
 	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
 	# Visitors come before the legends, so there is never anybody below Midas.
@@ -333,29 +338,17 @@ func show_rival_ready() -> void:
 	((find_child("Stranger", true, false) as Button).get_node("Title") as Label).text = "Rival: ready!"
 
 
-func _make_buttons() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	var back := Style.button("Back", Style.PAPER, 26)
-	back.pressed.connect(go_back)
-	row.add_child(back)
+func _make_buttons() -> void:
 	var dress := Style.button("Wardrobe", Style.SUN, 26)
 	dress.pressed.connect(func() -> void:
 		if _pet_on(_side):
 			dress_wanted.emit(_pet_on(_side)))
-	row.add_child(dress)
 	_tag_button = Style.button("", Style.PAPER, 26)
 	_tag_button.pressed.connect(_toggle_tag)
-	row.add_child(_tag_button)
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 24
-	row.add_child(gap)
 	_go = Style.button("Select", Style.HEAVY, 34)
 	_go.custom_minimum_size.x = 260
 	_go.pressed.connect(_press_go)
-	row.add_child(_go)
-	return row
+	Style.corners(self, go_back, [dress, _tag_button, _go])
 
 
 ## Selects one pet after the other, and then confirms.
@@ -395,7 +388,9 @@ func _pet_on(side: int) -> PetData:
 
 func _fill(card: Button, pet: PetData, title: String) -> void:
 	(card.get_node("Picture") as TextureRect).texture = pet.portrait if pet else null
-	(card.get_node("Title") as Label).text = title
+	var tag := card.get_node("Title") as Label
+	tag.text = title
+	Style.fit(tag, card.custom_minimum_size.x - 14.0, 22)
 	(card.get_node("Question") as Label).visible = pet == null
 
 
@@ -441,9 +436,6 @@ func refresh() -> void:
 		var pet := _pet_on(side)
 		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival", "Partner", "Partner"][side]
 		_fill(slot, pet, "%s: %s" % [tr(who), pet.name if pet else tr("surprise!")])
-		var tag := slot.get_node("Title") as Label
-		var wide := tag.get_theme_default_font().get_string_size(tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
-		tag.add_theme_font_size_override("font_size", mini(23, floori(23.0 * 190.0 / wide)))
 		(slot.get_node("Picture") as TextureRect).texture = null
 		_stand(side, pet)
 		(slot.get_node("Stamp") as Label).visible = _is_selected[side]

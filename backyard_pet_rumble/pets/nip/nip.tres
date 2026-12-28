@@ -17,7 +17,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Mitten Smack"
-motion = 2
+motion = 24
 kind = 0
 damage = 3.9
 windup = 6
