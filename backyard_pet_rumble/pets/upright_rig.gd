@@ -420,7 +420,7 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.open = hold
 		MoveData.Motion.BELLY:
 			# Belly first, with everything else left behind.
-			pose.shift = Vector2(62, -10) * hold
+			pose.shift = Vector2(84, -10) * hold
 			pose.lean = -0.55 * hold
 			pose.squash = 1.0 + 0.08 * hold
 			pose.head = Vector2(-20, 6) * hold
@@ -635,6 +635,10 @@ func _place(fighter: Fighter) -> void:
 			limb.open = pose.open > 0.35 and out > 0.6
 			limb.hand_size = 1.0 + 0.28 * pose.open * out
 			limb.reach_for(joint, hand, (hand - joint).angle() * out)
+	# Nothing is in front of a belly on its way.
+	var leads := int(pose.belly > 0.3)
+	for part: Node2D in [_body, _head]:
+		part.z_index = leads
 	# Both hands cover the face while guarding.
 	_limbs[HAND_FAR].z_index = 1 if fighter.state == Fighter.State.GUARD else 0
 	_limbs[HAND_NEAR].z_index = _limbs[HAND_FAR].z_index

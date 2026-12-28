@@ -1857,7 +1857,7 @@ func _files_in(folder: String, ending: String) -> Array[String]:
 func _test_habits_lose() -> void:
 	const PAIRS := [["biscuit", "velvet"], ["boulder", "nip"], ["marmalade", "axel"], ["tiny", "echo"], ["peanut", "bandit"],
 		["cinder", "iggy"], ["nine", "midas"], ["patches", "matilda"], ["velvet", "crumbs"], ["fizz", "biscuit"]]
-	for habit: String in ["quick, heavy", "quick, quick, heavy", "hop, heavy", "hop, quick", "throw and back away"]:
+	for habit: String in ["quick, heavy", "quick, quick, heavy", "hop, heavy", "hop, quick", "throw and back away", "special, heavy"]:
 		for level: int in [ComputerPlayer.Level.NORMAL, ComputerPlayer.Level.HARD]:
 			var won := 0
 			for i in PAIRS.size():
@@ -1890,6 +1890,13 @@ func _beats_computer(habit: String, pet: PetData, rival: PetData, level: float, 
 			elif wait < 0 and me.can_act():
 				input.heavy = me.quicks >= habit.count("quick")
 				input.quick = not input.heavy
+				wait = luck.randi_range(6, 19)
+		elif habit.begins_with("special"):
+			if gap > pet.quick.reach - 1.0:
+				input.move = me.facing
+			elif wait < 0 and me.can_act():
+				input.special = me.move == me.heavy
+				input.heavy = not input.special
 				wait = luck.randi_range(6, 19)
 		elif habit.begins_with("hop"):
 			input.move = me.facing if gap > 4.0 else 0

@@ -380,7 +380,10 @@ func _ready() -> void:
 		_practice.finished.connect(func() -> void:
 			_is_over = true
 			_practice.visible = false
-			_show_panel("You're ready!", "My first fight", first_fight_wanted.emit, Style.label("There are more lessons and combos in Training.", 26)))
+			_show_panel("You're ready!", "My first fight", first_fight_wanted.emit, Style.label("There are more lessons and combos in Training.", 26))
+			# Above the pets.
+			_panel.offset_top = 60
+			_panel.offset_bottom = 60 + _panel.get_child(0).get_combined_minimum_size().y - size_of_screen().y)
 		_practice.fight = fight
 		_practice.uses_touch = _uses_touch()
 		_overlay.add_child(_practice)
@@ -834,14 +837,16 @@ func _remember_places() -> void:
 
 ## Tells the buttons where the pets are, so that none of them hides one.
 func _fade_buttons() -> void:
-	if not _uses_touch():
-		return
-	# The pets stand higher here, so the words have to as well.
-	_banner.offset_bottom = -404 if _choice else -340
 	var places: Array[Rect2] = []
 	for rig in _rigs:
 		var tall := 270.0 * absf(rig.scale.y)
 		places.append(get_canvas_transform() * Rect2(rig.position - Vector2(tall * 0.3, tall), Vector2(tall * 0.6, tall)))
+	var is_covering := places.any(func(pet: Rect2) -> bool: return pet.intersects(_pause_button.get_global_rect()))
+	_pause_button.modulate.a = move_toward(_pause_button.modulate.a, 0.35 if is_covering else 1.0, 0.1)
+	if not _uses_touch():
+		return
+	# The pets stand higher here, so the words have to as well.
+	_banner.offset_bottom = -404 if _choice else -340
 	for touch: TouchControls in _touches.get_children():
 		touch.pets_at = places
 
@@ -1043,12 +1048,12 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_play("whoosh.wav", 1.6, -12.0)
 		"land":
 			# Heavy pets come down like it.
-			var bulk := clampf((who.pet.life - 85.0) / 40.0, 0.0, 1.0)
+			var bulk := Manner.bulk(rig.manner)
 			_effects.add("dust", feet, sand, lerpf(0.8, 1.6, bulk), lerpf(0.32, 0.45, bulk))
-			rig.bounce(lerpf(2.2, 4.4, bulk))
-			if bulk > 0.4:
-				_play("thump.wav", lerpf(1.5, 1.1, bulk), -16.0)
-				_shake = maxf(_shake, 5.0 * bulk)
+			rig.land()
+			if bulk > 0.6:
+				_play("thump.wav", 1.1, -14.0)
+				_shake = maxf(_shake, 6.0)
 		"dash":
 			_effects.add("dust", feet, sand, 1.2, 0.4)
 			_play("whoosh.wav", 1.25, -12.0)
@@ -1109,7 +1114,7 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_rumble(who, 1.0 if what == "knockout" else clampf(move.damage / 18.0, 0.25, 0.9))
 			var weight := clampf(move.damage / 12.0, 0.6, 1.8)
 			var is_big := move == fight.pets[hitter].pet.big_move
-			var spot := chest + Vector2(0, 35) * GROWN if move.motion == MoveData.Motion.BELLY else chest
+			var spot := chest + Vector2(who.facing * 8.0, 35) * GROWN if move.motion == MoveData.Motion.BELLY else chest
 			# A Big Move goes off behind the pets, so that the blow can be seen.
 			(_behind if is_big else _effects).add("star", spot, Style.SUN if weight < 1.2 or is_big else Color("ff7a3c"), 2.4 if is_big else weight, 0.28)
 			if move.damage >= 9.0:

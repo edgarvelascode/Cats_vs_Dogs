@@ -26,6 +26,16 @@ enum Kind {
 	STIFF,
 }
 
+## How hard a pet comes down after a hop.
+static func bulk(manner: Kind) -> float:
+	match manner:
+		Kind.HEAVY:
+			return 1.0
+		Kind.LOW, Kind.FLAPPING, Kind.FLOATING:
+			return 0.2
+	return 0.5
+
+
 ## Length of a step, how far the body rises between steps, how high the feet
 ## go, and how far the body rolls from side to side.
 const STEPS := {

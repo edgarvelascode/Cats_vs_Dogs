@@ -117,10 +117,23 @@ static func mark(on: Button, picked: bool, fill: Color) -> void:
 	on.add_theme_stylebox_override("hover", style)
 
 
-## The size for the names of pets on small cards. The longest one, Marmalade, has
-## to fit, and the others are just as big.
-static func name_size(width: float) -> int:
-	return clampi(floori(width / 4.97), 14, 22)
+## For the names of pets on small cards. They are all equally big, and a long one
+## is written narrower.
+static func fit_name(on: Label, width: float) -> void:
+	const SIZE := 21
+	var font := on.get_theme_default_font()
+	var wide := font.get_string_size(say(on.text), HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
+	var share := width / wide
+	on.add_theme_font_size_override("font_size", SIZE)
+	if share < 1.0:
+		var narrow := FontVariation.new()
+		narrow.base_font = font
+		narrow.variation_transform = Transform2D(Vector2(share, 0), Vector2(0, 1), Vector2.ZERO)
+		# The letters shrink, but not the steps between them.
+		narrow.spacing_glyph = -ceili((wide - width) / say(on.text).length())
+		on.add_theme_font_override("font", narrow)
+	else:
+		on.remove_theme_font_override("font")
 
 
 ## Makes a text smaller until it fits into `width`.

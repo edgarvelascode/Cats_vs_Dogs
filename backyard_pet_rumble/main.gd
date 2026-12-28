@@ -1163,6 +1163,8 @@ func _start_rush(rush: Rush) -> void:
 	var screen := FightScreen.new()
 	screen.left = _dressed(rush.pet, rival)
 	screen.right = _dressed(rival, rush.pet)
+	if screen.right != rival:
+		screen.right.life = Ladder.BOSS_LIFE
 	screen.looks = [Wardrobe.look_of(rush.pet.name), Vector2i.ZERO]
 	screen.place = Location.home(rival)
 	screen.has_introductions = false

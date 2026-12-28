@@ -55,7 +55,7 @@ func _ready() -> void:
 			_music.play())
 	add_child(_music)
 	var limiter := AudioEffectHardLimiter.new() # Loud moments shouldn't crackle.
-	limiter.ceiling_db = -1.0
+	limiter.ceiling_db = -2.0
 	AudioServer.add_bus_effect(0, limiter)
 	# Until the player picks a language, the game speaks the phone's.
 	language = OS.get_locale_language() if OS.get_locale_language() in LANGUAGES else "en"

@@ -189,10 +189,12 @@ func _draw() -> void:
 				draw_arc(effect.at, effect.size * (30.0 + 160.0 * t), 0, TAU, 48,
 					Color(effect.color, fade), 14.0 * (1.0 - t) + 2.0, true)
 			"dust":
-				for i in 5:
-					var side := (i - 2) * 26.0 * effect.size * (0.5 + t)
-					draw_circle(effect.at + Vector2(side, -10.0 * t - absf(i - 2) * 2.0),
-						11.0 * effect.size * (1.0 - t * 0.6), Color(effect.color, fade * 0.7))
+				# Big puffs roll outwards, small ones hang behind.
+				for i in 6:
+					var way := -1.0 if i < 3 else 1.0
+					var far: float = [1.0, 0.62, 0.3][i % 3]
+					var at := Vector2(way * far * 62.0 * (0.45 + sqrt(t)), -far * 6.0 - (1.4 - far) * 26.0 * t)
+					draw_circle(effect.at + at * effect.size, 15.0 * (0.4 + far * 0.7) * effect.size * (1.0 - t * 0.6), Color(effect.color, fade * 0.75))
 			"words":
 				var width := FONT.get_string_size(effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 				var place := effect.at + Vector2(-width / 2.0, -46.0 * t)

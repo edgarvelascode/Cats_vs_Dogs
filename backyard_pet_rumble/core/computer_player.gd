@@ -207,7 +207,7 @@ func _mind_storm() -> void:
 	elif is_new:
 		_catches = false
 	if is_new and _me.gap_to(_foe) < 24.0:
-		var is_attack := _foe.state == Fighter.State.WINDUP and _foe.move in [_foe.pet.quick, _foe.heavy]
+		var is_attack := _foe.state == Fighter.State.WINDUP and _foe.move.kind in [MoveData.Kind.STRIKE, MoveData.Kind.LUNGE]
 		if is_attack or _foe.state == Fighter.State.HOP:
 			_storm = minf(_storm + 1.0, STORM + 1.5)
 			if _storm > STORM and not _braces:

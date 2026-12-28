@@ -78,6 +78,8 @@ var _tail_swing := 0.0
 ## Landing bounce.
 var _bounce := 0.0
 var _bounce_speed := 0.0
+## 1 just after a heavy landing, and 0 soon after.
+var _landing := 0.0
 var _held: Sprite2D
 ## Turns the pet like a wheel.
 var _spin := 0.0
@@ -120,6 +122,14 @@ func bounce(strength: float) -> void:
 	_bounce_speed -= strength
 
 
+## Comes down from a hop. Heavy pets go deep into their knees.
+func land() -> void:
+	var bulk := Manner.bulk(manner)
+	_bounce = -0.27 * bulk
+	_bounce_speed = 0.0
+	_landing = bulk
+
+
 ## `x` and `y` are in steps and may lie between two frames of the fight.
 func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	if is_frozen:
@@ -151,6 +161,7 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	if y < 1.0:
 		_phase += moved / (_stride() * 2.0)
 	_bounce_speed += (-_bounce * 420.0 - _bounce_speed * 22.0) * delta
+	_landing = maxf(0.0, _landing - delta * 5.0)
 	_bounce = clampf(_bounce + _bounce_speed * delta, -0.3, 0.2)
 	_tail_swing = lerpf(_tail_swing, clampf(-moved * 0.03, -0.5, 0.5), 1.0 - exp(-7.0 * delta))
 	_place(fighter)
@@ -192,6 +203,9 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			pose.gait = pace
 			Manner.stand(manner, _clock, 1.0 - pace, pose)
 			pose.lean += 0.1 * pace * signf(fighter.speed * fighter.facing)
+			pose.head.y += 14.0 * _landing
+			pose.limbs[FOOT_NEAR].x -= 16.0 * _landing
+			pose.limbs[FOOT_FAR].x += 16.0 * _landing
 			if _until_fidget < 0.0:
 				_fidget(-_until_fidget / Manner.HABIT, pose)
 			_show_face(_calm_face())

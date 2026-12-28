@@ -48,7 +48,7 @@ func _ready() -> void:
 		var tile := Style.card(TILE, 22)
 		var name_tag := tile.get_node("Title") as Label
 		name_tag.text = pet.name
-		Style.fit(name_tag, TILE.x - 14.0, Style.name_size(TILE.x - 14.0))
+		Style.fit_name(name_tag, TILE.x - 14.0)
 		name_tag.z_index = 1 # Tails and feathers pass behind the name.
 		var rig: PetRig = pet.rig.instantiate()
 		rig.scale = Vector2.ONE * 0.5

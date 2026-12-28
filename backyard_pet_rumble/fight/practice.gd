@@ -209,7 +209,10 @@ func step(input: FightInput, delta: float) -> FightInput:
 			if foe.last_special == null:
 				foe.last_special = foe.pet.special_1
 		"big_move":
-			me.meter = Fighter.FULL_METER
+			if _count == 0:
+				me.meter = Fighter.FULL_METER
+			elif _clock - _count > 70:
+				_pass()
 		"combo":
 			if _combo.is_late(_clock):
 				_combo.done = 0
@@ -262,7 +265,13 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_count = _clock
 			elif not mine and _count > 0 and _clock - _count < CHANCE and what in ["hit", "tail_dropped"]:
 				_pass()
-		"toss", "big_move":
+		"big_move":
+			# Not before it has landed, or it would never be seen.
+			if mine and what == "attack" and move == pet.big_move:
+				_count = _clock
+			elif not mine and move == pet.big_move and what in ["hit", "guard_broken", "tail_dropped", "blocked"]:
+				_pass()
+		"toss":
 			if mine and what == "attack" and move == pet.get(lesson()):
 				_pass()
 		"special_1", "special_2":
