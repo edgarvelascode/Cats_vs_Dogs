@@ -334,7 +334,10 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD, is_settled := 
 		else show_start.bind(false, true) if mode == PetSelect.Mode.TRAINING else show_start as Callable)
 	screen.dress_wanted.connect(_dress_up.bind(mode, cup))
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
-		var mates := screen.partners() if PetSelect.is_tag else [] as Array[PetData]
+		# Not with an "if" on one line, which would forget that these are pets.
+		var mates: Array[PetData] = []
+		if PetSelect.is_tag:
+			mates = screen.partners()
 		var mate: PetData = mates[0] if mates else null
 		if mode == PetSelect.Mode.TOURNAMENT:
 			_remember_mate("%d/%s" % [cup, left.name], mate)
