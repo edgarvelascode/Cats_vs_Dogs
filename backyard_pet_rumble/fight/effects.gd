@@ -52,6 +52,19 @@ class Effect:
 var _effects: Array[Effect] = []
 
 
+static func color_of(element: PetData.Element) -> Color:
+	match element:
+		PetData.Element.LIGHTNING:
+			return Color("38b6ea")
+		PetData.Element.FIRE:
+			return Color("ff5a24")
+		PetData.Element.GOLD, PetData.Element.SPARKS:
+			return Color("f5a21c")
+		PetData.Element.RAINBOW:
+			return Color("ef6fc0")
+	return PIECES[element][1] if element in PIECES else Style.HEAVY
+
+
 func _init() -> void:
 	z_index = 2 # Above paws, which rise in front of faces.
 

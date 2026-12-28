@@ -117,4 +117,6 @@ func _place(fighter: Fighter) -> void:
 	# The blade points away from the base of the tail.
 	_tail.reach_for(from, tip, (tip - from).angle() + PI)
 	_tail.z_index = 1 if pose.limbs[TAIL].x > 90.0 else 0
+	var middle := Vector2(0, -64)
+	_parts.transform = Transform2D(0.0, middle) * Transform2D(tumble, Vector2.ZERO) * Transform2D(0.0, -middle)
 	_show_held(fighter)

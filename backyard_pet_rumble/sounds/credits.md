@@ -62,6 +62,14 @@ cut short, cleaned up and, for some, shifted in pitch.
 The files ending in `_2` and `_3` are other takes from the same recordings, and where
 a recording holds only one good call, that call at another pitch and pace.
 
+| Hits | Recording | By |
+| --- | --- | --- |
+| `hit_light` | [12 wet towel hitting/falling/punching floor sounds](https://opengameart.org/content/12-wet-towel-hittingfallingpunching-floor-sounds) | qubodup |
+| `hit_heavy` | [Punch](https://opengameart.org/content/punch) | qubodup |
+| `hit_huge` | [37 hits/punches](https://opengameart.org/content/37-hitspunches) | Independent.nu |
+| `claw` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck |
+| `bite` | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck |
+
 `bell`, `block`, `smack`, `thump` and `whoosh` were made for this game.
 
 ## Music

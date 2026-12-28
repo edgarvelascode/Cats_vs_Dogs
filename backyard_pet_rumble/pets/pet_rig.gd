@@ -76,6 +76,11 @@ var _held: Sprite2D
 var _spin := 0.0
 ## How far off the ground a dance takes it.
 var _lift := 0.0
+## Turns the pet over in the air, on top of its pose.
+var tumble := 0.0
+## How hard the last hit was: 0 for a nip, 1 for the hardest.
+var hurt := 0.5
+var _snaps := false
 
 
 func _ready() -> void:
@@ -88,6 +93,12 @@ func _ready() -> void:
 func spot_around_body() -> Vector2:
 	var side := Vector2.from_angle(randf() * TAU) * Vector2(104.0, 106.0)
 	return transform * _parts.transform * (Vector2(0, -118) + side + _pose.shift)
+
+
+## Takes up the next pose at once. The game freezes on every hit, and this way it
+## freezes on the blow and not on the way there.
+func snap() -> void:
+	_snaps = true
 
 
 func flash() -> void:
@@ -104,6 +115,7 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	if is_frozen:
 		return
 	_clock += delta
+	hurt = move_toward(hurt, 0.5, delta * 0.8)
 	var moved := 0.0 if _last_x == INF else (x - _last_x) * fighter.facing * STEP / absf(scale.y)
 	_last_x = x
 	if signf(scale.x) != fighter.facing:
@@ -114,7 +126,8 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	var goal := Pose.new()
 	# How quickly the pose is taken up. Strikes snap, the rest eases.
 	var snap := _choose_pose(fighter, goal)
-	_pose.approach(goal, 1.0 - exp(-snap * delta))
+	_pose.approach(goal, 1.0 if _snaps else 1.0 - exp(-snap * delta))
+	_snaps = false
 
 	if y < 1.0:
 		_phase += moved / (_stride() * 2.0)
@@ -195,15 +208,7 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			return 60.0 if left > 0.7 else 16.0
 		Fighter.State.STUNNED:
 			_show_face(head_hurt)
-			pose.shift = Vector2(-20, 0)
-			pose.lean = -0.38
-			pose.head = Vector2(-12, 4)
-			pose.head_turn = -0.12
-			pose.limbs[HAND_NEAR] = Vector2(48, 4)
-			pose.limbs[HAND_FAR] = Vector2(36, -14)
-			pose.limbs[FOOT_FAR] = Vector2(14, -14)
-			pose.limbs[FOOT_NEAR] = Vector2(-16, 0)
-			pose.tail = 0.4
+			_hurt_pose(pose)
 			return 48.0
 		Fighter.State.DIZZY:
 			# Sways round in circles, arms hanging.
@@ -245,6 +250,40 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			pose.tail = sin(_clock * 16.0) * 0.4
 			return 22.0
 	return 20.0
+
+
+## A nip only jerks the head back. A hard hit sends arms and legs flying.
+func _hurt_pose(pose: Pose) -> void:
+	pose.shift = Vector2(-20, 0)
+	pose.lean = -0.38
+	pose.head = Vector2(-12, 4)
+	pose.head_turn = -0.12
+	pose.limbs[HAND_NEAR] = Vector2(48, 4)
+	pose.limbs[HAND_FAR] = Vector2(36, -14)
+	pose.limbs[FOOT_FAR] = Vector2(14, -14)
+	pose.limbs[FOOT_NEAR] = Vector2(-16, 0)
+	pose.tail = 0.4
+	var other := Pose.new()
+	if hurt < 0.5:
+		other.shift = Vector2(-7, 0)
+		other.lean = -0.06
+		other.head = Vector2(-16, 1)
+		other.head_turn = -0.34
+		other.limbs[HAND_NEAR] = Vector2(8, 8)
+		other.limbs[HAND_FAR] = Vector2(4, 6)
+		other.tail = 0.15
+	else:
+		other.shift = Vector2(-30, -8)
+		other.lean = -0.72
+		other.squash = 1.06
+		other.head = Vector2(-20, 10)
+		other.head_turn = 0.3
+		other.limbs[HAND_NEAR] = Vector2(74, -62)
+		other.limbs[HAND_FAR] = Vector2(66, -84)
+		other.limbs[FOOT_FAR] = Vector2(46, -40)
+		other.limbs[FOOT_NEAR] = Vector2(6, -6)
+		other.tail = 0.8
+	pose.approach(other, absf(hurt - 0.5) * 2.0)
 
 
 ## The steps of every victory dance but the hop.
