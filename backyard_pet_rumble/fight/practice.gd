@@ -210,7 +210,9 @@ func step(input: FightInput, delta: float) -> FightInput:
 				foe.last_special = foe.pet.special_1
 		"big_move":
 			if _count == 0:
-				me.meter = Fighter.FULL_METER
+				# Not during the wind-up, or there would be a second one.
+				if me.can_act():
+					me.meter = Fighter.FULL_METER
 			elif _clock - _count > 70:
 				_pass()
 		"combo":

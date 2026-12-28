@@ -103,6 +103,11 @@ func add_rainbow(at: Vector2, speed: float) -> void:
 
 
 func add(kind: String, at: Vector2, color: Color, size := 1.0, life := 0.3, words := "") -> void:
+	if kind == "words":
+		# Never on top of other words.
+		for other in _effects:
+			if other.kind == "words" and other.age < 0.7 and absf(other.at.x - at.x) < 170.0 and absf(other.at.y - at.y) < 38.0:
+				at.y = other.at.y - 40.0
 	var effect := Effect.new()
 	effect.kind = kind
 	effect.at = at

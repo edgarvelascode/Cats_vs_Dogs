@@ -233,6 +233,11 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			_show_face(head_attack)
 			var ready := 1.0 - float(fighter.frames) / maxf(1.0, fighter.move.windup)
 			_windup_pose(fighter.move.motion, ready, pose)
+			# A long one keeps winding up until the very end.
+			var more := ready * clampf((fighter.move.windup - 8.0) / 10.0, 0.0, 1.0)
+			pose.shift += Vector2(-16, 5) * more
+			pose.lean -= 0.1 * more
+			pose.squash -= 0.07 * more
 			return 28.0
 		Fighter.State.LUNGE:
 			_show_face(head_attack)

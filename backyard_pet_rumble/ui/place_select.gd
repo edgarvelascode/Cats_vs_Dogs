@@ -43,9 +43,10 @@ func _ready() -> void:
 	page.add_theme_constant_override("separation", 10)
 	center.add_child(page)
 	page.add_child(Style.label("Pick a map", 52, Style.SUN, 20))
-	_title = Style.label("", 40, Style.PAPER, 16)
-	_title.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title = Style.label("", 32)
+	_title.add_theme_stylebox_override("normal", Style.box(Style.PAPER, 18, 5))
+	_title.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	_title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(_title)
 
 	var panel := PanelContainer.new()

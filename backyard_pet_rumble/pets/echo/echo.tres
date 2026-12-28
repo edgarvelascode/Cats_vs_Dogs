@@ -18,7 +18,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Peck"
-motion = 0
+motion = 27
 kind = 0
 damage = 5.1
 windup = 6

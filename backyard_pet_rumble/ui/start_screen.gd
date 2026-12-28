@@ -464,8 +464,6 @@ func _show_cups() -> void:
 	_add_note(rush, tr("%d fights") % Rush.FIGHTS)
 	if not is_open:
 		(rush.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.6)
-		(rush.get_node("Title") as Label).text = "Win the Backyard Cup"
-		Style.fit(rush.get_node("Title"), wide - 28.0, 25)
 	_tiles.add_child(Style.back_button(_show_modes))
 
 

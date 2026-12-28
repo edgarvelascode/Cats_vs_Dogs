@@ -222,6 +222,14 @@ func _windup_pose(motion: MoveData.Motion, ready: float, pose: Pose) -> void:
 			pose.flip = smoothstep(0.3, 0.8, ready)
 			pose.limbs[HAND_NEAR] = Vector2(20, -6) * pull
 			pose.limbs[HAND_FAR] = Vector2(14, -4) * pull
+		MoveData.Motion.PECK:
+			# The head goes up and back, with the wings out.
+			pose.lean = -0.16 * pull
+			pose.shift = Vector2(-10, 2) * pull
+			pose.head = Vector2(-20, -16) * pull
+			pose.head_turn = -0.34 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-60, -30) * pull
+			pose.limbs[HAND_FAR] = Vector2(-44, -34) * pull
 		MoveData.Motion.SHOVE:
 			# Both hands to the chest, and all the weight on the back foot.
 			pose.shift = Vector2(-18, 6) * pull
@@ -472,6 +480,15 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.limbs[HAND_NEAR] = Vector2(30, -10) * hold
 			pose.limbs[HAND_FAR] = Vector2(24, -8) * hold
 			pose.limbs[FOOT_NEAR] = Vector2(-8, -14) * hold
+		MoveData.Motion.PECK:
+			# Beak first and down.
+			pose.shift = Vector2(28, 4) * hold
+			pose.lean = 0.36 * hold
+			pose.head = Vector2(34, 14) * hold
+			pose.head_turn = 0.3 * hold
+			pose.limbs[HAND_NEAR] = Vector2(-78, -40) * hold
+			pose.limbs[HAND_FAR] = Vector2(-66, -48) * hold
+			pose.limbs[FOOT_FAR] = Vector2(24, 0) * hold
 		MoveData.Motion.SHOVE:
 			# Out of the way!
 			pose.shift = Vector2(34, 2) * hold
