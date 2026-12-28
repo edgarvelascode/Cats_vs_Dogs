@@ -32,7 +32,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Cape Slap"
-motion = 3
+motion = 15
 kind = 0
 damage = 10.6
 windup = 19

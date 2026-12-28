@@ -199,13 +199,15 @@ func _make_tile(title: String, is_open: bool, goal: String) -> Button:
 	var tile := Style.card(TILE, 16)
 	var name_tag := tile.get_node("Title") as Label
 	name_tag.text = title
-	var width := name_tag.get_theme_default_font().get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	if width > TILE.x - 14.0:
-		name_tag.add_theme_font_size_override("font_size", int(16.0 * (TILE.x - 14.0) / width))
+	# A name that doesn't fit is left to the box below.
+	name_tag.visible = name_tag.get_theme_default_font().get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= TILE.x - 6.0
+	if not name_tag.visible:
+		(tile.get_node("Picture") as TextureRect).offset_bottom = -8
 	tile.set_meta("goal", "" if is_open else goal)
 	if not is_open:
 		(tile.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.55)
 	var tell := func() -> void: _hint.text = "%s: %s" % [tr(title), goal] if not is_open else tile.get_meta("about", title)
+	tile.pressed.connect(tell)
 	tile.focus_entered.connect(tell)
 	tile.mouse_entered.connect(tell)
 	return tile
@@ -214,7 +216,6 @@ func _make_tile(title: String, is_open: bool, goal: String) -> Button:
 ## `put_on` changes the look, if this is something the player has.
 func _choose(tile: Button, put_on: Callable) -> void:
 	if tile.get_meta("goal"):
-		_hint.text = tile.get_meta("goal")
 		return
 	put_on.call()
 	Sound.play(preload("res://sounds/smack.wav"), 1.3, -8.0)

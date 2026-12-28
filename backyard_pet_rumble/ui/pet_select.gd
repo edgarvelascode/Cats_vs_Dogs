@@ -69,14 +69,12 @@ var _progress: Label
 var _fighters: Array[PetData] = []
 ## Each pet's saved tournament, in the order of `_fighters`.
 var _ladders: Array[Ladder] = []
-## Keeps the pictures of dressed-up pets.
-var _mirror: Node
+## The pet that stands on each slot.
+var _models: Array[PetModel] = [null, null, null, null]
 
 
 func _ready() -> void:
 	_fighters = pets + hidden
-	_mirror = Node.new()
-	add_child(_mirror)
 	add_child(Style.backdrop(preload("res://art/yard.jpg")))
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -196,6 +194,7 @@ func _make_slot(side: int) -> Button:
 	stamp.offset_bottom = 64
 	stamp.pivot_offset = Vector2(107, 25)
 	stamp.rotation = -0.12
+	stamp.z_index = 2
 	slot.add_child(stamp)
 	_slots[side] = slot
 	return slot
@@ -368,6 +367,7 @@ func _press_go() -> void:
 	if _pet_on(_side):
 		Crypt.find(_pet_on(_side).name)
 		Sound.cry(_pet_on(_side), false, 0.7)
+		_models[_side].strike()
 	Sound.play(preload("res://sounds/smack.wav"), 1.2, -4.0)
 	for place in _order():
 		if not _is_selected[place]:
@@ -424,8 +424,6 @@ func choose(index: int) -> void:
 
 
 func refresh() -> void:
-	for page in _mirror.get_children():
-		page.queue_free()
 	var is_done := _is_done()
 	var titles: Array = PARTNER_TITLES[mode] if _side >= 2 else TITLES[mode]
 	_title.text = "Ready to rumble?" if is_done else Ladder.NAMES[cup] if mode == Mode.TOURNAMENT and _side < 2 else titles[mini(_side % 2, titles.size() - 1)]
@@ -443,9 +441,8 @@ func refresh() -> void:
 		var pet := _pet_on(side)
 		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival", "Partner", "Partner"][side]
 		_fill(slot, pet, "%s: %s" % [tr(who), pet.name if pet else tr("surprise!")])
-		if pet and (side % 2 == 0 or mode == Mode.DUEL):
-			# What this pet wears shows here.
-			(slot.get_node("Picture") as TextureRect).texture = Wardrobe.picture(_mirror, pet, Wardrobe.look_of(pet.name), pet.portrait, 0.6)
+		(slot.get_node("Picture") as TextureRect).texture = null
+		_stand(side, pet)
 		(slot.get_node("Stamp") as Label).visible = _is_selected[side]
 		Style.mark(slot, side == _side and not is_done, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
@@ -460,6 +457,24 @@ func refresh() -> void:
 	if shown:
 		_about.text = tr("%s\nSpecials: %s, %s.  Big Move: %s.") % [
 			tr(shown.about), tr(shown.special_1.title), tr(shown.special_2.title), tr(shown.big_move.title)]
+
+
+## Puts this pet on its slot, in what it wears.
+func _stand(side: int, pet: PetData) -> void:
+	var old := _models[side]
+	var is_dressed := side % 2 == 0 or mode == Mode.DUEL
+	var look := Wardrobe.look_of(pet.name) if pet and is_dressed else Vector2i.ZERO
+	if old == null or old.pet != pet or old.look != look:
+		if old:
+			old.queue_free()
+			_models[side] = null
+		if pet == null:
+			return
+		_models[side] = PetModel.new(pet, look, 1 if side % 2 == 0 else -1)
+		_slots[side].add_child(_models[side])
+		_slots[side].move_child(_models[side], 0)
+	_models[side].position = Vector2(107, 128 if is_tag else 292)
+	_models[side].scale = Vector2.ONE * (0.46 if is_tag else 0.84)
 
 
 func _show_progress(ladder: Ladder) -> void:

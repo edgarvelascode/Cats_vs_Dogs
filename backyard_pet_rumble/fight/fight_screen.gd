@@ -975,7 +975,9 @@ func _rumble(who: Fighter, strength: float) -> void:
 func _strike(who: Fighter, move: MoveData) -> void:
 	var side := fight.pets.find(who)
 	_rigs[side].snap()
-	_rigs[side].hurt = clampf(remap(move.damage, 5.0, 19.0, 0.0, 1.0), 0.0, 1.0)
+	var foe := fight.pets[1 - side]
+	var is_hard := move in [foe.heavy, foe.pet.big_move]
+	_rigs[side].hurt = 1.0 if is_hard else clampf(remap(move.damage, 5.0, 19.0, 0.0, 1.0), 0.0, 1.0)
 	if move.kind not in [MoveData.Kind.TOSS, MoveData.Kind.TRAP]:
 		_rigs[1 - side].snap()
 
@@ -1013,6 +1015,8 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			if move.motion in [MoveData.Motion.SWIPE, MoveData.Motion.SWAT]:
 				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0) * GROWN, Color("ffd9a0"),
 					(1.25 if move.motion == MoveData.Motion.SWIPE else 0.8) * who.facing, 0.18)
+			elif move.motion in [MoveData.Motion.WING, MoveData.Motion.WHIRL]:
+				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0) * GROWN, Color("ffd9a0"), 1.5 * who.facing, 0.2)
 			if move.kind == MoveData.Kind.LUNGE:
 				_effects.add("dust", feet, sand, 1.3, 0.45)
 			elif move.motion == MoveData.Motion.ROAR:

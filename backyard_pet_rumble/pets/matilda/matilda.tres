@@ -31,7 +31,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Haymaker"
-motion = 3
+motion = 16
 kind = 0
 damage = 10.5
 windup = 17

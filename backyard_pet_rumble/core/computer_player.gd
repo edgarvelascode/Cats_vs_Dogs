@@ -20,6 +20,8 @@ const PAUSE: Array[float] = [56, 28, 15]
 const BOLDNESS: Array[float] = [0.5, 0.75, 0.9]
 ## How often it uses a full meter when the rival is close enough.
 const BIG_MOVES: Array[float] = [0.1, 0.35, 0.6]
+## Frames it goes after a rival who keeps throwing things from far away.
+const HUNT_FRAMES := 720
 ## Rest after landing a hit, so the rival can get away or hit back.
 const MERCY: Array[float] = [60, 24, 6]
 
@@ -42,6 +44,11 @@ var _dizzy_wait := 0
 var _quicks_seen := 0
 var _heavies_seen := 0
 var _punishes := false
+## Tosses it has seen lately, which it forgets again, and the frames left of
+## going after whoever threw them.
+var _throws_seen := 0
+var _grudge := 0.0
+var _hunt := 0
 ## The surprise it last thought about, and whether it noticed.
 var _surprise: Surprise
 var _notices := false
@@ -70,12 +77,15 @@ func read() -> FightInput:
 		_pause = maxi(_pause, roundi(_at_level(MERCY)))
 		_walk = 0.0
 	_expect_quicks()
+	_mind_throws()
 	input.guard = _guard_frames > 0
 	if _punishes and _me.can_act() and _foe.is_breathless():
 		_guard_frames = 0
 		input.guard = false
 		input.heavy = _me.gap_to(_foe) <= _me.heavy.reach
 		input.move = _me.facing
+		return input
+	if _hunt > 0 and _corner(input):
 		return input
 	_react(input)
 	if not _me.can_act() or input.guard or input.hop or input.quick:
@@ -104,6 +114,9 @@ func _look_again() -> void:
 	_punishes = false
 	_quicks_seen = 0
 	_heavies_seen = 0
+	_throws_seen = _foe.throws
+	_grudge = 0.0
+	_hunt = 0
 	_seen_frames = 0
 	_answered = false
 	_dash = 0
@@ -145,6 +158,37 @@ func _expect_quicks() -> void:
 	_heavies_seen = _foe.heavies
 
 
+## A rival who throws one thing after another from far away gets a visit.
+func _mind_throws() -> void:
+	_hunt -= 1
+	_grudge = maxf(0.0, _grudge - 1.0 / 400.0)
+	if _foe.throws > _throws_seen and _me.gap_to(_foe) > 16.0:
+		_grudge += 1.0
+		if _grudge > 1.1 and _random.randf() < _at_level(WARINESS):
+			_hunt = HUNT_FRAMES
+			_pause = mini(_pause, 4)
+	_throws_seen = _foe.throws
+
+
+## Gets close to the thrower behind its guard, and strikes when a Quick has just
+## bounced off. Returns whether it is busy with that.
+func _corner(input: FightInput) -> bool:
+	var gap := _me.gap_to(_foe)
+	if not _me.can_act() and _me.state != Fighter.State.GUARD or gap > 17.0:
+		return false
+	if _foe.state == Fighter.State.RECOVER and _foe.frames > 9:
+		input.heavy = gap <= _me.heavy.reach and _foe.frames > _me.heavy.windup - 4
+		input.quick = not input.heavy and gap <= _me.pet.quick.reach
+		input.move = _me.facing
+		_guard_frames = 0
+		return true
+	if _guard_frames <= 0 and _pause <= 0 and _random.randf() < _at_level(ALERTNESS):
+		_guard_frames = _random.randi_range(10, 26)
+		_pause = _guard_frames + _random.randi_range(6, 16)
+		_walk = _me.facing
+	return false
+
+
 ## Answers an attack once it has been visible for long enough.
 func _react(input: FightInput) -> void:
 	var gap := _me.gap_to(_foe)
@@ -152,6 +196,8 @@ func _react(input: FightInput) -> void:
 	if _foe.state == Fighter.State.WINDUP or _foe.state == Fighter.State.LUNGE:
 		if _foe.move.kind != MoveData.Kind.TOSS and gap <= _foe.move.reach + 4.0:
 			threat = "heavy" if _foe.move.breaks_guard else "attack"
+	if _foe.state == Fighter.State.HOP and gap < 20.0 and _foe.climb() < 0.6 and absf(_foe.speed) > 0.3:
+		threat = "hop"
 	for toss in _fight.tosses:
 		if toss.owner == _foe and absf(toss.x - _me.x) < 34.0:
 			threat = "toss"
@@ -163,12 +209,16 @@ func _react(input: FightInput) -> void:
 	if _answered or _seen_frames < _at_level(REACTION):
 		return
 	_answered = true
-	if _random.randf() > _at_level(ALERTNESS):
+	# Once it knows what to expect, it is ready for it.
+	var is_ready := _hunt > 0 and threat == "toss" and _random.randf() < 0.5
+	if not is_ready and _random.randf() > _at_level(ALERTNESS):
 		return
 	match threat:
 		"toss":
-			if _random.randf() < 0.5:
+			if _hunt > 0 or _random.randf() < 0.5:
 				input.hop = true
+				if _hunt > 0:
+					input.move = _me.facing # Over it, and closer.
 			else:
 				_guard_frames = 24
 		"heavy":
@@ -181,6 +231,10 @@ func _react(input: FightInput) -> void:
 				_pause = 20
 		"attack":
 			_guard_frames = 24
+		"hop":
+			# Waits for it to come down, and then it is out of tricks.
+			_guard_frames = 20
+			_punishes = true
 	input.guard = _guard_frames > 0
 
 
@@ -190,6 +244,12 @@ func _choose(input: FightInput) -> void:
 	var toward := float(_me.facing)
 	if _wants_to_swap():
 		input.swap = true
+		return
+	if _hunt > 0 and gap > 14.0:
+		_walk = toward
+		_pause = mini(_pause, 12)
+		if gap > 24.0 and not _fight.tosses.any(func(toss: Fight.Toss) -> bool: return toss.owner == _foe):
+			_dash = 4
 		return
 	_walk = toward if gap > pet.quick.reach - 1.0 else 0.0
 	if _random.randf() > _at_level(BOLDNESS):

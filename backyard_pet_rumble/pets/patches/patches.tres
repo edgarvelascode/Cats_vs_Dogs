@@ -30,7 +30,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Bear Arm"
-motion = 3
+motion = 14
 kind = 0
 damage = 10.5
 windup = 20
