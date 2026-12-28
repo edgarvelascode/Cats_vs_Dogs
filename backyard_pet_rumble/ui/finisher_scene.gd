@@ -84,7 +84,7 @@ func _begin() -> void:
 	for i in 2:
 		var who: PetData = [pet, victim][i]
 		var rig: PetRig = who.rig.instantiate()
-		rig.scale = Vector2.ONE * FightScreen.PET_SIZE
+		rig.scale = Vector2.ONE * FightScreen.FINISHER_SIZE
 		_stage.add_child(rig)
 		_rigs.append(rig)
 		_places.append(Vector2(640.0 + (i * 2 - 1) * APART, GROUND))

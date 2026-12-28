@@ -11,6 +11,9 @@ const SURE := "Sure? Delete it"
 ## Offers to throw away all tournament progress. Not in the middle of a fight.
 var can_reset := false
 
+const TABS: Array[String] = ["Sound and language", "Fights", "Your game"]
+
+var _tab := 0
 var _column: VBoxContainer
 
 
@@ -18,6 +21,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	draw.connect(func() -> void: draw_rect(Rect2(Vector2.ZERO, size), Color(Style.INK, 0.6)))
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 28, 7))
 	add_child(card)
@@ -48,65 +52,87 @@ func _clear() -> void:
 func _show_settings() -> void:
 	_clear()
 	_column.add_child(Style.label("Settings", 50))
-	_add_volume("Music", "music_volume")
-	_add_volume("Sounds", "sound_volume")
-	# Two switches to a row, or the page would not fit.
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 34)
-	grid.add_theme_constant_override("v_separation", 10)
-	_column.add_child(grid)
-	_add_switch(grid, "Pet introductions", "introductions")
-	_add_switch(grid, "Screen shake", "shake")
-	_add_switch(grid, "Yard surprises", "surprises")
-	_add_switch(grid, "Vibration", "vibration")
-	_add_switch(grid, "Emotes online", "emotes")
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 12)
+	_column.add_child(tabs)
+	for i in TABS.size():
+		var tab := Style.button(TABS[i], Style.SUN if i == _tab else Style.PAPER, 28)
+		tab.custom_minimum_size.x = 250
+		tab.pressed.connect(func() -> void:
+			_tab = i
+			_show_settings())
+		tabs.add_child(tab)
+		if i == _tab:
+			tab.grab_focus.call_deferred()
+	# Every tab is as tall as the others, so that nothing jumps.
+	var page := VBoxContainer.new()
+	page.custom_minimum_size = Vector2(860, 330)
+	page.alignment = BoxContainer.ALIGNMENT_CENTER
+	page.add_theme_constant_override("separation", 14)
+	_column.add_child(page)
+	[_fill_sound, _fill_fights, _fill_game][_tab].call(page)
+	var done := Style.button("Done", Style.HEAVY)
+	done.custom_minimum_size.x = 220
+	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	done.pressed.connect(_close)
+	_column.add_child(done)
+
+
+func _fill_sound(page: Control) -> void:
+	_add_volume(page, "Music", "music_volume")
+	_add_volume(page, "Sounds", "sound_volume")
+	_add_switch(page, "Vibration", "vibration")
 	if VoiceChat.is_possible() and OnlineLink.is_possible():
-		var row := _add_row("Voice with friends", grid)
 		var voice := Style.button("On" if Sound.voice else "Off", Style.SUN, 28)
-		voice.custom_minimum_size.x = 120
+		voice.custom_minimum_size.x = 342
 		voice.pressed.connect(func() -> void:
 			VoiceRules.set_voice(not Sound.voice, self, func() -> void:
 				voice.text = "On" if Sound.voice else "Off"
 				voice.grab_focus()))
-		row.add_child(voice)
-	var layout := Style.button("Phone buttons", Style.SUN, 28)
-	layout.pressed.connect(func() -> void:
-		var page := TouchEditor.new()
-		page.closed.connect(layout.grab_focus)
-		add_sibling(page))
-	grid.add_child(layout)
+		_add_row("Voice with friends", page).add_child(voice)
 	var language := Style.button("Language: English", Style.SUN, 28)
+	language.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	language.pressed.connect(func() -> void:
 		Sound.language = Sound.LANGUAGES[(Sound.LANGUAGES.find(Sound.language) + 1) % Sound.LANGUAGES.size()]
 		Sound.apply()
 		_show_settings())
-	grid.add_child(language)
-	if can_reset and OnlineLink.is_possible():
-		var backup := Style.button("Backup code", Style.SUN, 28)
-		backup.pressed.connect(func() -> void:
+	page.add_child(language)
+
+
+func _fill_fights(page: Control) -> void:
+	_add_switch(page, "Pet introductions", "introductions")
+	_add_switch(page, "Screen shake", "shake")
+	_add_switch(page, "Yard surprises", "surprises")
+	_add_switch(page, "Emotes online", "emotes")
+	var layout := Style.button("Phone buttons", Style.SUN, 28)
+	layout.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	layout.pressed.connect(func() -> void:
+		var editor := TouchEditor.new()
+		editor.closed.connect(layout.grab_focus)
+		add_sibling(editor))
+	page.add_child(layout)
+
+
+func _fill_game(page: Control) -> void:
+	var is_online := can_reset and OnlineLink.is_possible()
+	if is_online:
+		_add_wide(page, "Backup code", Style.SUN).pressed.connect(func() -> void:
 			Sound.save()
 			backup_wanted.emit())
-		grid.add_child(backup)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	_column.add_child(row)
-	var done := Style.button("Done", Style.HEAVY)
-	done.pressed.connect(_close)
-	row.add_child(done)
-	var credits := Style.button("Credits", Style.SUN)
-	credits.pressed.connect(_show_credits)
-	row.add_child(credits)
-	if can_reset and OnlineLink.is_possible():
-		var privacy := Style.button("Privacy", Style.SUN)
-		privacy.pressed.connect(_show_privacy)
-		row.add_child(privacy)
+		_add_wide(page, "Privacy", Style.SUN).pressed.connect(_show_privacy)
+	_add_wide(page, "Credits", Style.SUN).pressed.connect(_show_credits)
 	if can_reset:
-		var reset := Style.button("Start from scratch", Style.PAPER)
+		var reset := _add_wide(page, "Start from scratch", Style.PAPER)
 		reset.pressed.connect(_ask_to_reset.bind(reset))
-		row.add_child(reset)
-	done.grab_focus()
+
+
+func _add_wide(page: Control, text: String, color: Color) -> Button:
+	var button := Style.button(text, color, 28)
+	button.custom_minimum_size.x = 380
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_child(button)
+	return button
 
 
 ## The first press asks, the second one does it.
@@ -120,8 +146,8 @@ func _ask_to_reset(button: Button) -> void:
 	button.disabled = true
 
 
-func _add_volume(title: String, setting: String) -> void:
-	var row := _add_row(title)
+func _add_volume(page: Control, title: String, setting: String) -> void:
+	var row := _add_row(title, page)
 	var less := Style.button("-", Style.SUN, 30)
 	var pips := Control.new()
 	pips.custom_minimum_size = Vector2(170, 50)
@@ -143,10 +169,11 @@ func _add_volume(title: String, setting: String) -> void:
 		row.add_child(part)
 
 
-func _add_switch(grid: Control, title: String, setting: String) -> void:
-	var row := _add_row(title, grid)
+func _add_switch(page: Control, title: String, setting: String) -> void:
+	var row := _add_row(title, page)
 	var button := Style.button("On" if Sound.get(setting) else "Off", Style.SUN, 28)
-	button.custom_minimum_size.x = 120
+	# As wide as the volumes, so that everything lines up.
+	button.custom_minimum_size.x = 342
 	button.pressed.connect(func() -> void:
 		Sound.set(setting, not Sound.get(setting))
 		button.text = "On" if Sound.get(setting) else "Off"
@@ -155,15 +182,15 @@ func _add_switch(grid: Control, title: String, setting: String) -> void:
 	row.add_child(button)
 
 
-func _add_row(title: String, into: Control = null) -> HBoxContainer:
+func _add_row(title: String, page: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	var label := Style.label(title, 30)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.custom_minimum_size.x = 270
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.custom_minimum_size.x = 340
 	row.add_child(label)
-	(into if into else _column).add_child(row)
+	page.add_child(row)
 	return row
 
 
@@ -178,7 +205,7 @@ func _show_credits() -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(text)
-	var back := Style.button("Back", Style.HEAVY)
+	var back := Style.button("Back", Style.PAPER)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_show_settings)
 	_column.add_child(back)
@@ -205,7 +232,7 @@ func _show_privacy() -> void:
 	var delete := Style.button(DELETE, Style.PAPER, 28)
 	delete.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_column.add_child(delete)
-	var back := Style.button("Back", Style.HEAVY)
+	var back := Style.button("Back", Style.PAPER)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_show_settings)
 	_column.add_child(back)

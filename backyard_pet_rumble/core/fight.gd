@@ -338,6 +338,11 @@ func intro_share() -> float:
 	return 1.0 - float(_phase_frames) / INTRO_FRAMES if phase == Phase.INTRO else 1.0
 
 
+## Frames until this phase is over, for the ones that last a fixed time.
+func phase_frames_left() -> int:
+	return _phase_frames
+
+
 ## How far the finisher has played, from 0 to 1.
 func finisher_share() -> float:
 	return 1.0 - float(_phase_frames) / FINISHER_FRAMES if phase == Phase.FINISHER else 0.0

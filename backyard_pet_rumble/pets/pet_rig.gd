@@ -9,12 +9,15 @@ extends Node2D
 ## Pixels in one step of the yard.
 const STEP := 9.0
 ## How far a beaten pet tips onto its back.
-const FALLEN := -1.24
+const FALLEN := -1.46
 enum { FOOT_FAR, HAND_FAR, FOOT_NEAR, HAND_NEAR }
 
 @export var head_calm: Texture2D
+## The same with its eyes closed.
+@export var head_blink: Texture2D
 @export var head_attack: Texture2D
 @export var head_hurt: Texture2D
+@export var manner := Manner.Kind.PLAIN
 
 
 ## The numbers that make up one pose. Poses are blended, never jumped between.
@@ -32,6 +35,8 @@ class Pose:
 	var open := 0.0
 	## 1 turns the pet's back to the rival, for tail attacks.
 	var flip := 0.0
+	## Sticks the belly out.
+	var belly := 0.0
 	## How far each foot is from its resting place, and each hand from its
 	## place in the boxing stance.
 	var limbs: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -40,6 +45,7 @@ class Pose:
 		shift = shift.lerp(goal.shift, share)
 		lean = lerpf(lean, goal.lean, share)
 		squash = lerpf(squash, goal.squash, share)
+		belly = lerpf(belly, goal.belly, share)
 		head = head.lerp(goal.head, share)
 		head_turn = lerpf(head_turn, goal.head_turn, share)
 		tail = lerpf(tail, goal.tail, share)
@@ -63,7 +69,8 @@ var head_size := 1.0
 
 var _pose := Pose.new()
 var _phase := 0.0
-var _clock := 0.0
+## Starts anywhere, so that no two pets breathe together.
+var _clock := randf() * 20.0
 var _flash := 0.0
 var _height := 0.0
 var _last_x := INF
@@ -71,11 +78,21 @@ var _tail_swing := 0.0
 ## Landing bounce.
 var _bounce := 0.0
 var _bounce_speed := 0.0
+## 1 just after a heavy landing, and 0 soon after.
+var _landing := 0.0
 var _held: Sprite2D
 ## Turns the pet like a wheel.
 var _spin := 0.0
 ## How far off the ground a dance takes it.
 var _lift := 0.0
+## Turns the pet over in the air, on top of its pose.
+var tumble := 0.0
+## How hard the last hit was: 0 for a nip, 1 for the hardest.
+var hurt := 0.5
+var _snaps := false
+var _last_state := Fighter.State.READY
+var _until_blink := randf_range(0.5, 4.0)
+var _until_fidget := randf_range(2.0, 7.0)
 
 
 func _ready() -> void:
@@ -90,6 +107,12 @@ func spot_around_body() -> Vector2:
 	return transform * _parts.transform * (Vector2(0, -118) + side + _pose.shift)
 
 
+## Takes up the next pose at once. The game freezes on every hit, and this way it
+## freezes on the blow and not on the way there.
+func snap() -> void:
+	_snaps = true
+
+
 func flash() -> void:
 	_flash = 1.0
 
@@ -99,11 +122,21 @@ func bounce(strength: float) -> void:
 	_bounce_speed -= strength
 
 
+## Comes down from a hop. Heavy pets go deep into their knees.
+func land() -> void:
+	var bulk := Manner.bulk(manner)
+	_bounce = -0.27 * bulk
+	_bounce_speed = 0.0
+	_landing = bulk
+
+
 ## `x` and `y` are in steps and may lie between two frames of the fight.
 func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	if is_frozen:
 		return
 	_clock += delta
+	if hurt > 0.5:
+		hurt = maxf(0.5, hurt - delta * 0.9) # Gets a grip again.
 	var moved := 0.0 if _last_x == INF else (x - _last_x) * fighter.facing * STEP / absf(scale.y)
 	_last_x = x
 	if signf(scale.x) != fighter.facing:
@@ -111,14 +144,24 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 		_tail_swing += 0.6
 	_height = y
 
+	_until_blink -= delta
+	if _until_blink < -0.11:
+		_until_blink = randf_range(0.12, 0.2) if randf() < 0.2 else randf_range(1.6, 5.0)
+	_until_fidget = _until_fidget - delta if fighter.state == Fighter.State.READY and absf(fighter.speed) < 0.05 else maxf(_until_fidget, 1.0)
+	if _until_fidget < -Manner.HABIT:
+		_until_fidget = randf_range(4.0, 9.0)
+	if fighter.state != _last_state:
+		_change_state(fighter.state)
 	var goal := Pose.new()
 	# How quickly the pose is taken up. Strikes snap, the rest eases.
 	var snap := _choose_pose(fighter, goal)
-	_pose.approach(goal, 1.0 - exp(-snap * delta))
+	_pose.approach(goal, 1.0 if _snaps else 1.0 - exp(-snap * delta))
+	_snaps = false
 
 	if y < 1.0:
 		_phase += moved / (_stride() * 2.0)
 	_bounce_speed += (-_bounce * 420.0 - _bounce_speed * 22.0) * delta
+	_landing = maxf(0.0, _landing - delta * 5.0)
 	_bounce = clampf(_bounce + _bounce_speed * delta, -0.3, 0.2)
 	_tail_swing = lerpf(_tail_swing, clampf(-moved * 0.03, -0.5, 0.5), 1.0 - exp(-7.0 * delta))
 	_place(fighter)
@@ -133,37 +176,45 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	queue_redraw()
 
 
+func _change_state(state: Fighter.State) -> void:
+	_last_state = state
+	match state:
+		Fighter.State.HOP:
+			# Down and up again before the feet are far off the ground.
+			_bounce = -0.2
+			_bounce_speed = 6.0
+		Fighter.State.WON:
+			_clock = 0.0 # Dances start at the beginning.
+
+
+## The calm face, which blinks.
+func _calm_face() -> Texture2D:
+	return head_blink if head_blink and _until_blink < 0.0 else head_calm
+
+
 ## Fills in the pose this moment calls for and returns how fast to reach it.
 func _choose_pose(fighter: Fighter, pose: Pose) -> float:
-	var breath := sin(_clock * 5.0)
 	pose.tail = sin(_clock * 3.5) * 0.1
 	_spin = 0.0
 	_lift = 0.0
 	match fighter.state:
 		Fighter.State.READY:
 			var pace := clampf(absf(fighter.speed) / 0.6, 0.0, 1.0)
-			var still := 1.0 - pace
 			pose.gait = pace
-			# Rocks from foot to foot with the fists up.
-			pose.squash = 1.0 + breath * 0.022 * still
-			pose.head = Vector2(0, breath * 2.4) * still
-			pose.head_turn = sin(_clock * 2.5) * 0.025 * still
-			pose.limbs[HAND_NEAR] = Vector2(sin(_clock * 2.5) * 2.0, breath * 3.0) * still
-			pose.limbs[HAND_FAR] = Vector2(-sin(_clock * 2.5) * 2.0, -breath * 2.0) * still
-			pose.lean = 0.1 * pace * signf(fighter.speed * fighter.facing)
-			_show_face(head_calm)
+			Manner.stand(manner, _clock, 1.0 - pace, pose)
+			pose.lean += 0.1 * pace * signf(fighter.speed * fighter.facing)
+			pose.head.y += 14.0 * _landing
+			pose.limbs[FOOT_NEAR].x -= 16.0 * _landing
+			pose.limbs[FOOT_FAR].x += 16.0 * _landing
+			if _until_fidget < 0.0:
+				_fidget(-_until_fidget / Manner.HABIT, pose)
+			_show_face(_calm_face())
 			return 20.0
 		Fighter.State.DASH:
-			var forward := fighter.speed * fighter.facing > 0.0
 			pose.gait = 1.4
-			pose.lean = 0.34 if forward else -0.26
-			pose.shift = Vector2(6 if forward else -4, 5)
-			pose.head_turn = -0.14 if forward else 0.1
-			# Arms trail behind the rush.
-			pose.limbs[HAND_NEAR] = Vector2(-66, 4) if forward else Vector2(22, -6)
-			pose.limbs[HAND_FAR] = Vector2(-74, 14) if forward else Vector2(18, 0)
 			pose.tail = -0.35
-			_show_face(head_calm)
+			Manner.dash(manner, signf(fighter.speed * fighter.facing), _phase, _clock, pose)
+			_show_face(_calm_face())
 			return 34.0
 		Fighter.State.HOP:
 			return _hop_pose(fighter, pose)
@@ -176,12 +227,17 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			pose.limbs[HAND_NEAR] = Vector2(44, -34)
 			pose.limbs[HAND_FAR] = Vector2(28, -58)
 			pose.limbs[FOOT_NEAR] = Vector2(-10, 0)
-			_show_face(head_calm)
+			_show_face(_calm_face())
 			return 34.0
 		Fighter.State.WINDUP:
 			_show_face(head_attack)
 			var ready := 1.0 - float(fighter.frames) / maxf(1.0, fighter.move.windup)
 			_windup_pose(fighter.move.motion, ready, pose)
+			# A long one keeps winding up until the very end.
+			var more := ready * clampf((fighter.move.windup - 8.0) / 10.0, 0.0, 1.0)
+			pose.shift += Vector2(-16, 5) * more
+			pose.lean -= 0.1 * more
+			pose.squash -= 0.07 * more
 			return 28.0
 		Fighter.State.LUNGE:
 			_show_face(head_attack)
@@ -195,15 +251,7 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			return 60.0 if left > 0.7 else 16.0
 		Fighter.State.STUNNED:
 			_show_face(head_hurt)
-			pose.shift = Vector2(-20, 0)
-			pose.lean = -0.38
-			pose.head = Vector2(-12, 4)
-			pose.head_turn = -0.12
-			pose.limbs[HAND_NEAR] = Vector2(48, 4)
-			pose.limbs[HAND_FAR] = Vector2(36, -14)
-			pose.limbs[FOOT_FAR] = Vector2(14, -14)
-			pose.limbs[FOOT_NEAR] = Vector2(-16, 0)
-			pose.tail = 0.4
+			_hurt_pose(pose)
 			return 48.0
 		Fighter.State.DIZZY:
 			# Sways round in circles, arms hanging.
@@ -245,6 +293,40 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			pose.tail = sin(_clock * 16.0) * 0.4
 			return 22.0
 	return 20.0
+
+
+## A nip only jerks the head back. A hard hit sends arms and legs flying.
+func _hurt_pose(pose: Pose) -> void:
+	pose.shift = Vector2(-20, 0)
+	pose.lean = -0.38
+	pose.head = Vector2(-12, 4)
+	pose.head_turn = -0.12
+	pose.limbs[HAND_NEAR] = Vector2(48, 4)
+	pose.limbs[HAND_FAR] = Vector2(36, -14)
+	pose.limbs[FOOT_FAR] = Vector2(14, -14)
+	pose.limbs[FOOT_NEAR] = Vector2(-16, 0)
+	pose.tail = 0.4
+	var other := Pose.new()
+	if hurt < 0.5:
+		other.shift = Vector2(-7, 0)
+		other.lean = -0.06
+		other.head = Vector2(-16, 1)
+		other.head_turn = -0.34
+		other.limbs[HAND_NEAR] = Vector2(8, 8)
+		other.limbs[HAND_FAR] = Vector2(4, 6)
+		other.tail = 0.15
+	else:
+		other.shift = Vector2(-30, -8)
+		other.lean = -0.72
+		other.squash = 1.06
+		other.head = Vector2(-20, 10)
+		other.head_turn = 0.3
+		other.limbs[HAND_NEAR] = Vector2(74, -62)
+		other.limbs[HAND_FAR] = Vector2(66, -84)
+		other.limbs[FOOT_FAR] = Vector2(46, -40)
+		other.limbs[FOOT_NEAR] = Vector2(6, -6)
+		other.tail = 0.8
+	pose.approach(other, absf(hurt - 0.5) * 2.0)
 
 
 ## The steps of every victory dance but the hop.
@@ -361,9 +443,14 @@ func _dance_pose(dance: PetData.Dance, pose: Pose) -> float:
 	return 22.0
 
 
+## What this pet does when nothing happens. `t` goes from 0 to 1.
+func _fidget(t: float, pose: Pose) -> void:
+	Manner.fidget(manner, t, pose)
+
+
 ## Ground covered between two footfalls.
 func _stride() -> float:
-	return 58.0
+	return Manner.STEPS[manner][0]
 
 
 func _show_face(_face: Texture2D) -> void:

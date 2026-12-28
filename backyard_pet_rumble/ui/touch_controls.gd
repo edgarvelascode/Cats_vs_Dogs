@@ -14,6 +14,8 @@ const DEAD_ZONE := 0.28
 ## back down to the second one before the next hop.
 const HOP_ZONE := 0.5
 const HOP_REST := 0.3
+## How much is left of a button in front of a pet.
+const FADED := 0.3
 ## Name, colour and radius. TouchLayout knows where they go.
 const BUTTONS := {
 	"toss": ["Toss", Style.TOSS, 56.0],
@@ -44,6 +46,10 @@ var is_off := false:
 	set(value):
 		is_off = value
 		visible = visible and not is_off
+
+## Where the pets are on the screen. Whatever covers one of them fades.
+var pets_at: Array[Rect2] = []
+var _shown := {} ## What it is -> how much of it shows, up to 1.
 
 var _stick_finger := -1
 var _stick_center := Vector2.ZERO
@@ -189,7 +195,13 @@ func move_to(what: String, at: Vector2) -> void:
 	TouchLayout.spots[what] = Vector2(_room.end.x - at.x if is_right else at.x - _room.position.x, size.y - at.y)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	for what: String in BUTTONS.keys() + ["stick"]:
+		var radius: float = STICK_RADIUS if what == "stick" else BUTTONS[what][2]
+		var at := _stick_center if what == "stick" and _stick_finger != -1 else spot(what)
+		var covers := pets_at.any(func(pet: Rect2) -> bool:
+			return at.distance_to(at.clamp(pet.position, pet.end)) < radius * _scale)
+		_shown[what] = move_toward(_shown.get(what, 1.0), FADED if covers else 1.0, delta * 5.0)
 	self_modulate.a = TouchLayout.fade / 0.8 if TouchLayout.fade < 0.8 else 1.0
 	if visible:
 		queue_redraw()
@@ -203,9 +215,10 @@ func _draw() -> void:
 		draw_line(_area.position + Vector2(0, _area.size.y * 0.62), Vector2(_area.position.x, _area.end.y), Color(1, 1, 1, 0.45), 4.0)
 	if player:
 		_draw_words(Vector2(spot("stick").x, _area.end.y - 34 * _scale), player, 26, 8)
-	draw_circle(center, reach, Color(1, 1, 1, 0.28))
-	draw_arc(center, reach, 0, TAU, 48, Color(1, 1, 1, 0.8), 5.0, true)
-	draw_circle(center + _stick * reach * 0.6, 42.0 * _scale, Color(Style.INK, 0.75))
+	var stick_shown: float = _shown.get("stick", 1.0)
+	draw_circle(center, reach, Color(1, 1, 1, 0.28 * stick_shown))
+	draw_arc(center, reach, 0, TAU, 48, Color(1, 1, 1, 0.8 * stick_shown), 5.0, true)
+	draw_circle(center + _stick * reach * 0.6, 42.0 * _scale, Color(Style.INK, 0.75 * stick_shown))
 
 	for button in BUTTONS:
 		if button == "big_move" and fighter and not fighter.has_big_move():
@@ -216,38 +229,45 @@ func _draw() -> void:
 		var at := _place(button)
 		var radius: float = BUTTONS[button][2] * _scale * (0.92 if held else 1.0)
 		var color: Color = BUTTONS[button][1]
+		var shown: float = _shown.get(button, 1.0)
 		if button == "special":
-			_draw_special(at, radius, color)
+			_draw_special(at, radius, color, shown)
+			if fighter:
+				# The one that the stick would pick right now.
+				var pick := fighter.pet.special_2 if _stick.x * fighter.facing > DEAD_ZONE else fighter.pet.special_1
+				draw_set_transform(at + Vector2(0, 30) * _scale, 0.0, Vector2.ONE * 1.3 * _scale)
+				MoveIcon.draw(self, pick, Vector2.ZERO, float(fighter.facing), Color(1, 1, 1, shown))
+				draw_set_transform(Vector2.ZERO)
 		else:
 			var empty: bool = button == "toss" and fighter and fighter.tosses_left == 0
-			draw_circle(at, radius, Color(color.darkened(0.55) if empty else color, solid))
-		draw_arc(at, radius, 0, TAU, 48, Color.WHITE, 5.0, true)
-		_draw_words(at, BUTTONS[button][0], roundi(26 * _scale))
+			draw_circle(at, radius, Color(color.darkened(0.55) if empty else color, solid * shown))
+		draw_arc(at, radius, 0, TAU, 48, Color(1, 1, 1, shown), 5.0, true)
+		_draw_words(at, BUTTONS[button][0], roundi(26 * _scale), 0, shown)
 		if button == "toss":
 			for i in fighter.tosses_left if fighter else Fighter.MAX_TOSSES:
-				draw_circle(at + Vector2((i - 1) * 18.0, 27.0) * _scale, 6.0 * _scale, Color.WHITE)
+				draw_circle(at + Vector2((i - 1) * 18.0, 27.0) * _scale, 6.0 * _scale, Color(1, 1, 1, shown))
 
 
 ## The Special button fills up like a clock. It shows whichever special the
 ## stick would pick right now.
-func _draw_special(at: Vector2, radius: float, color: Color) -> void:
+func _draw_special(at: Vector2, radius: float, color: Color, shown: float) -> void:
 	if fighter == null:
-		draw_circle(at, radius, Color(color, 0.95))
+		draw_circle(at, radius, Color(color, 0.95 * shown))
 		return
 	var toward := _stick.x * fighter.facing > DEAD_ZONE
 	var share := fighter.recharge_share(fighter.pet.special_2 if toward else fighter.pet.special_1)
 	if share >= 1.0:
-		draw_circle(at, radius, Color(color, 0.78))
+		draw_circle(at, radius, Color(color, 0.78 * shown))
 		return
-	draw_circle(at, radius, Color(color.darkened(0.55), 0.8))
+	draw_circle(at, radius, Color(color.darkened(0.55), 0.8 * shown))
 	var points := PackedVector2Array([at])
 	for i in 33:
 		points.append(at + Vector2.UP.rotated(TAU * share * i / 32.0) * radius)
 	if share > 0.02:
-		draw_colored_polygon(points, Color(color, 0.78))
+		draw_colored_polygon(points, Color(color, 0.78 * shown))
 
 
-func _draw_words(at: Vector2, words: String, font_size: int, outline := 0) -> void:
+func _draw_words(at: Vector2, words: String, font_size: int, outline := 0, shown := 1.0) -> void:
 	words = tr(words)
 	var font := get_theme_default_font()
 	var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -255,4 +275,4 @@ func _draw_words(at: Vector2, words: String, font_size: int, outline := 0) -> vo
 		draw_string_outline(font, at + Vector2(-width / 2.0, font_size * 0.35), words,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, outline, Style.INK)
 	draw_string(font, at + Vector2(-width / 2.0, font_size * 0.35), words,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, shown))

@@ -31,7 +31,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Double Claw"
-motion = 3
+motion = 17
 kind = 0
 damage = 11.9
 windup = 16
@@ -63,6 +63,7 @@ spin = 0.6
 [sub_resource type="Resource" id="special_1"]
 script = ExtResource("move")
 title = "Stink Cloud"
+is_cloud = true
 motion = 11
 kind = 0
 damage = 9.4
@@ -123,7 +124,7 @@ name = "Petunia"
 species = "Skunk"
 about = "Lingering Stink: specials keep hurting for 3 more damage over 3 seconds."
 specialty = 12
-life = 90.0
+life = 95.0
 speed = 23.0
 damage_taken = 1.0
 guard_leak = 0.2

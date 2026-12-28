@@ -20,7 +20,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Chomp"
-motion = 0
+motion = 25
 kind = 0
 damage = 4.5
 windup = 7
@@ -33,7 +33,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Skull Slam"
-motion = 1
+motion = 21
 kind = 0
 damage = 11.2
 windup = 20
@@ -128,7 +128,7 @@ name = "Tiny"
 species = "Tyrannosaurus"
 about = "Big Bones: things thrown at Tiny still hurt, but never stop it in its tracks."
 specialty = 15
-life = 107.0
+life = 103.0
 speed = 21.0
 damage_taken = 0.95
 guard_leak = 0.2

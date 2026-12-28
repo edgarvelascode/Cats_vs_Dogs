@@ -27,6 +27,9 @@ const PIECES := {
 @onready var _body_home := _body.position
 @onready var _head_home := _head.position
 @onready var _tail_home := _tail.position
+## How much longer the tail looks while the pet has its back turned.
+var _tail_growth := 0.3
+
 @onready var _tail_calm := _tail.texture
 @onready var _tail_calm_offset := _tail.offset
 
@@ -34,15 +37,7 @@ const PIECES := {
 func _hop_pose(fighter: Fighter, pose: Pose) -> float:
 	# 1 when leaving the ground, -1 when about to land.
 	var rise := clampf(fighter.climb() / 2.2, -1.0, 1.0)
-	var tuck := 1.0 - absf(rise)
-	pose.lean = 0.12 * rise
-	pose.squash = 1.0 + 0.08 * absf(rise)
-	pose.tail = 0.4 * rise
-	# Legs trail on the way up, tuck at the top and reach for the ground.
-	pose.limbs[FOOT_NEAR] = Vector2(-20.0 * rise, -4.0 - 26.0 * tuck)
-	pose.limbs[FOOT_FAR] = Vector2(-10.0 * rise, -12.0 - 24.0 * tuck)
-	pose.limbs[HAND_NEAR] = Vector2(-54, -26.0 + 26.0 * rise)
-	pose.limbs[HAND_FAR] = Vector2(24, -22.0 + 22.0 * rise)
+	Manner.hop(manner, rise, _clock, pose)
 	_show_face(head_calm)
 	if fighter.air_move:
 		_show_face(head_attack)
@@ -79,10 +74,12 @@ func _windup_pose(motion: MoveData.Motion, ready: float, pose: Pose) -> void:
 			pose.limbs[HAND_NEAR] = Vector2(-62, -16) * pull
 			pose.open = pull
 		MoveData.Motion.SWIPE:
-			pose.shift = Vector2(-14, 4) * pull
-			pose.lean = -0.36 * pull
+			# Draws the claws far back, close to the ground.
+			pose.shift = Vector2(-22, 12) * pull
+			pose.lean = 0.12 * pull
+			pose.squash = 1.0 - 0.08 * pull
 			pose.head_turn = 0.1 * pull
-			pose.limbs[HAND_NEAR] = Vector2(-86, -92) * pull
+			pose.limbs[HAND_NEAR] = Vector2(-122, -10) * pull
 			pose.limbs[HAND_FAR] = Vector2(26, -6) * pull
 			pose.limbs[FOOT_FAR] = Vector2(8, -18) * pull
 			pose.open = pull
@@ -141,9 +138,134 @@ func _windup_pose(motion: MoveData.Motion, ready: float, pose: Pose) -> void:
 			pose.limbs[HAND_FAR] = Vector2(30, -40) * pull
 		MoveData.Motion.TUCK:
 			_curl(pull * 0.7, pose)
+		MoveData.Motion.SMASH:
+			# Both fists go up behind the head.
+			pose.shift = Vector2(-12, -10) * pull
+			pose.lean = -0.34 * pull
+			pose.squash = 1.0 + 0.1 * pull
+			pose.head_turn = -0.14 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-96, -112) * pull
+			pose.limbs[HAND_FAR] = Vector2(-104, -118) * pull
+			pose.limbs[FOOT_FAR] = Vector2(14, -20) * pull
+		MoveData.Motion.WING:
+			# Turns away with both wings spread.
+			pose.shift = Vector2(-16, -4) * pull
+			pose.lean = -0.24 * pull
+			pose.squash = 1.0 + 0.06 * pull
+			pose.head_turn = 0.16 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-100, -66) * pull
+			pose.limbs[HAND_FAR] = Vector2(-84, -88) * pull
+			pose.tail = 0.4 * pull
+			pose.open = pull
+		MoveData.Motion.UPPERCUT:
+			# Down low, with the fist almost on the ground.
+			pose.shift = Vector2(-14, 20) * pull
+			pose.squash = 1.0 - 0.17 * pull
+			pose.lean = 0.2 * pull
+			pose.head_turn = 0.12 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-52, 44) * pull
+			pose.limbs[HAND_FAR] = Vector2(14, -14) * pull
+			pose.limbs[FOOT_NEAR] = Vector2(-16, 0) * pull
+		MoveData.Motion.WHIRL:
+			# Turns its back, and comes round with the blow.
+			pose.shift = Vector2(-12, 8) * pull
+			pose.lean = -0.16 * pull
+			pose.squash = 1.0 - 0.08 * pull
+			pose.flip = smoothstep(0.1, 0.6, ready)
+			pose.head_turn = 0.2 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-92, -14) * pull
+			pose.limbs[HAND_FAR] = Vector2(-60, -6) * pull
+			pose.open = pull
+		MoveData.Motion.BELLY:
+			# Draws the belly in first.
+			pose.shift = Vector2(-26, 6) * pull
+			pose.lean = 0.24 * pull
+			pose.squash = 1.0 - 0.12 * pull
+			pose.head_turn = -0.12 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-24, -40) * pull
+			pose.limbs[HAND_FAR] = Vector2(30, -40) * pull
+			pose.limbs[FOOT_NEAR] = Vector2(-20, 0) * pull
+		MoveData.Motion.HORN:
+			# Head down, scraping the ground with one foot.
+			pose.shift = Vector2(-20, 12) * pull
+			pose.lean = 0.3 * pull
+			pose.squash = 1.0 - 0.1 * pull
+			pose.head = Vector2(10, 22) * pull
+			pose.head_turn = 0.42 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-60, 6) * pull
+			pose.limbs[HAND_FAR] = Vector2(-44, 12) * pull
+			pose.limbs[FOOT_NEAR] = Vector2(-22.0 + 8.0 * sin(_clock * 30.0), -6) * pull
+		MoveData.Motion.SHELL:
+			# Pulls everything in and turns its back.
+			pose.shift = Vector2(-22, 10) * pull
+			pose.squash = 1.0 - 0.12 * pull
+			pose.head = Vector2(-6, 20) * pull
+			pose.flip = smoothstep(0.3, 0.8, ready)
+			pose.limbs[HAND_NEAR] = Vector2(-10, 14) * pull
+			pose.limbs[HAND_FAR] = Vector2(-10, 18) * pull
+		MoveData.Motion.CHOMP:
+			# The head goes up, and up.
+			pose.shift = Vector2(-16, -4) * pull
+			pose.lean = -0.36 * pull
+			pose.squash = 1.0 + 0.1 * pull
+			pose.head = Vector2(-10, -24) * pull
+			pose.head_turn = -0.4 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-10, -14) * pull
+			pose.limbs[HAND_FAR] = Vector2(8, -18) * pull
+			pose.limbs[FOOT_FAR] = Vector2(12, -18) * pull
+		MoveData.Motion.SPIKES:
+			# Crouches and turns its back, spines up.
+			pose.shift = Vector2(-20, 14) * pull
+			pose.squash = 1.0 - 0.16 * pull
+			pose.lean = 0.1 * pull
+			pose.head = Vector2(0, 12) * pull
+			pose.flip = smoothstep(0.3, 0.8, ready)
+			pose.limbs[HAND_NEAR] = Vector2(20, -6) * pull
+			pose.limbs[HAND_FAR] = Vector2(14, -4) * pull
+		MoveData.Motion.PECK:
+			# The head goes up and back, with the wings out.
+			pose.lean = -0.16 * pull
+			pose.shift = Vector2(-10, 2) * pull
+			pose.head = Vector2(-20, -16) * pull
+			pose.head_turn = -0.34 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-60, -30) * pull
+			pose.limbs[HAND_FAR] = Vector2(-44, -34) * pull
+		MoveData.Motion.SHOVE:
+			# Both hands to the chest, and all the weight on the back foot.
+			pose.shift = Vector2(-18, 6) * pull
+			pose.lean = -0.2 * pull
+			pose.squash = 1.0 - 0.07 * pull
+			pose.limbs[HAND_NEAR] = Vector2(6, -34) * pull
+			pose.limbs[HAND_FAR] = Vector2(-6, -36) * pull
+			pose.open = pull
+		MoveData.Motion.SCOOP:
+			# The paw hangs low behind.
+			pose.shift = Vector2(-10, 12) * pull
+			pose.lean = 0.2 * pull
+			pose.squash = 1.0 - 0.1 * pull
+			pose.head_turn = 0.12 * pull
+			pose.limbs[HAND_NEAR] = Vector2(-76, 22) * pull
+			pose.limbs[HAND_FAR] = Vector2(20, -20) * pull
+			pose.open = pull
+		MoveData.Motion.JAB:
+			# The fist only goes back to the shoulder.
+			pose.lean = -0.08 * pull
+			pose.shift = Vector2(-6, 2) * pull
+			pose.limbs[HAND_NEAR] = Vector2(-24, -22) * pull
+			pose.limbs[HAND_FAR] = Vector2(4, -20) * pull
+			pose.limbs[FOOT_FAR] = Vector2(4, -10) * pull
+		MoveData.Motion.STOMP:
+			# Rears up.
+			pose.lean = -0.24 * pull
+			pose.shift = Vector2(-8, -6) * pull
+			pose.squash = 1.0 + 0.05 * pull
+			pose.head_turn = -0.12 * pull
+			pose.limbs[HAND_NEAR] = Vector2(10, -88) * pull
+			pose.limbs[HAND_FAR] = Vector2(14, -60) * pull
 
 
 func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
+	_tail_growth = 0.45 if motion == MoveData.Motion.TAIL else 0.3
 	match motion:
 		MoveData.Motion.BITE:
 			pose.shift = Vector2(16, 0) * hold
@@ -198,12 +320,27 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.limbs[HAND_FAR] = Vector2(-44, 8) * hold
 			pose.limbs[FOOT_FAR] = Vector2(22, 0) * hold
 			pose.open = hold
-		MoveData.Motion.CHARGE, MoveData.Motion.POUNCE:
-			pose.shift = Vector2(10, 6) * hold
-			pose.squash = 1.0 - 0.1 * hold
-			pose.lean = 0.2 * hold
-			pose.limbs[FOOT_FAR] = Vector2(22, 0) * hold
-			pose.limbs[HAND_NEAR] = Vector2(20, 14) * hold
+		MoveData.Motion.POUNCE:
+			# Lands on the rival with both paws.
+			pose.shift = Vector2(34, -14) * hold
+			pose.lean = 0.6 * hold
+			pose.head_turn = -0.35 * hold
+			pose.limbs[HAND_NEAR] = Vector2(118, -18) * hold
+			pose.limbs[HAND_FAR] = Vector2(92, -36) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-40, -20) * hold
+			pose.limbs[FOOT_FAR] = Vector2(-46, -8) * hold
+			pose.tail = -0.4 * hold
+			pose.open = hold
+		MoveData.Motion.CHARGE:
+			# Runs its head into the rival's belly.
+			pose.shift = Vector2(34, 4) * hold
+			pose.lean = 0.6 * hold
+			pose.head = Vector2(16, 8) * hold
+			pose.limbs[HAND_NEAR] = Vector2(-92, -8) * hold
+			pose.limbs[HAND_FAR] = Vector2(-90, 4) * hold
+			pose.limbs[FOOT_FAR] = Vector2(40, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-18, 0) * hold
+			pose.tail = -0.4 * hold
 		MoveData.Motion.FLURRY:
 			pose.shift = Vector2(16, 0) * hold
 			pose.lean = 0.2 * hold
@@ -220,10 +357,16 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.limbs[HAND_NEAR] = Vector2(-50, 0) * hold
 			pose.limbs[HAND_FAR] = Vector2(-40, 0) * hold
 		MoveData.Motion.ROLL:
-			_curl(hold * 0.6, pose)
+			# Still a ball as it hits. It unrolls afterwards.
+			_curl(hold, pose)
+			pose.shift = Vector2(42, -8) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(10, -16) * hold
+			pose.limbs[FOOT_FAR] = Vector2(-10, -16) * hold
+			_spin = lerpf(TAU, 0.9, hold)
+			_lift = 26.0 * absf(sin(_spin * 0.5))
 		MoveData.Motion.TAIL:
 			# Spins round so the tail does the hitting.
-			pose.shift = Vector2(14, 2) * hold
+			pose.shift = Vector2(30, 2) * hold
 			pose.flip = hold
 			pose.lean = 0.2 * hold
 			pose.head_turn = -0.1 * hold
@@ -241,6 +384,146 @@ func _strike_pose(motion: MoveData.Motion, hold: float, pose: Pose) -> void:
 			pose.limbs[FOOT_FAR] = Vector2(-52, -4) * hold
 		MoveData.Motion.TUCK:
 			_curl(1.0 if hold > 0.05 else 0.0, pose)
+		MoveData.Motion.SMASH:
+			# Down on the rival's head, and nearly over it.
+			pose.shift = Vector2(30, 12) * hold
+			pose.lean = 0.56 * hold
+			pose.squash = 1.0 - 0.13 * hold
+			pose.head = Vector2(8, 8) * hold
+			pose.head_turn = -0.16 * hold
+			pose.limbs[HAND_NEAR] = Vector2(112, 26) * hold
+			pose.limbs[HAND_FAR] = Vector2(84, 32) * hold
+			pose.limbs[FOOT_FAR] = Vector2(38, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-20, -12) * hold
+		MoveData.Motion.WING:
+			# Both wings clap shut on the rival.
+			pose.shift = Vector2(28, -12) * hold
+			pose.lean = 0.3 * hold
+			pose.head_turn = -0.2 * hold
+			pose.limbs[HAND_NEAR] = Vector2(132, 18) * hold
+			pose.limbs[HAND_FAR] = Vector2(104, -44) * hold
+			pose.limbs[FOOT_FAR] = Vector2(10, -18) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-20, -8) * hold
+			pose.tail = -0.5 * hold
+			pose.open = hold
+		MoveData.Motion.UPPERCUT:
+			# Up through the chin and off the ground.
+			pose.shift = Vector2(32, -30) * hold
+			pose.lean = -0.2 * hold
+			pose.squash = 1.0 + 0.16 * hold
+			pose.head_turn = -0.26 * hold
+			pose.limbs[HAND_NEAR] = Vector2(98, -94) * hold
+			pose.limbs[HAND_FAR] = Vector2(-52, 30) * hold
+			pose.limbs[FOOT_FAR] = Vector2(26, -34) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(4, -12) * hold
+		MoveData.Motion.WHIRL:
+			# A whole turn, with both arms flying out.
+			pose.shift = Vector2(24, 0) * hold
+			pose.lean = 0.12 * hold
+			pose.head_turn = -0.22 * hold
+			pose.limbs[HAND_NEAR] = Vector2(138, 12) * hold
+			pose.limbs[HAND_FAR] = Vector2(-108, -4) * hold
+			pose.limbs[FOOT_FAR] = Vector2(30, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-26, 0) * hold
+			pose.open = hold
+		MoveData.Motion.BELLY:
+			# Belly first, with everything else left behind.
+			pose.shift = Vector2(84, -10) * hold
+			pose.lean = -0.55 * hold
+			pose.squash = 1.0 + 0.08 * hold
+			pose.head = Vector2(-20, 6) * hold
+			pose.head_turn = 0.1 * hold
+			pose.limbs[HAND_NEAR] = Vector2(-10, 30) * hold
+			pose.limbs[HAND_FAR] = Vector2(-92, -34) * hold
+			pose.belly = hold
+			pose.limbs[FOOT_FAR] = Vector2(34, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(4, 0) * hold
+		MoveData.Motion.HORN:
+			# Hooks upwards.
+			pose.shift = Vector2(36, -10) * hold
+			pose.lean = 0.42 * hold
+			pose.squash = 1.0 + 0.08 * hold
+			pose.head = Vector2(22, -4) * hold
+			pose.head_turn = -0.4 * hold
+			pose.limbs[HAND_NEAR] = Vector2(-80, 6) * hold
+			pose.limbs[HAND_FAR] = Vector2(-70, 14) * hold
+			pose.limbs[FOOT_FAR] = Vector2(40, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-22, -8) * hold
+		MoveData.Motion.SHELL:
+			# Backs into the rival.
+			pose.shift = Vector2(48, 2) * hold
+			pose.flip = hold
+			pose.lean = -0.3 * hold
+			pose.squash = 1.0 - 0.06 * hold
+			pose.head = Vector2(-4, 18) * hold
+			pose.limbs[HAND_NEAR] = Vector2(-8, 10) * hold
+			pose.limbs[HAND_FAR] = Vector2(-8, 14) * hold
+		MoveData.Motion.CHOMP:
+			# And down it comes.
+			pose.shift = Vector2(26, 10) * hold
+			pose.lean = 0.5 * hold
+			pose.squash = 1.0 - 0.12 * hold
+			pose.head = Vector2(34, 14) * hold
+			pose.head_turn = 0.18 * hold
+			pose.limbs[HAND_NEAR] = Vector2(-20, 6) * hold
+			pose.limbs[HAND_FAR] = Vector2(-20, 10) * hold
+			pose.limbs[FOOT_FAR] = Vector2(38, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-18, -10) * hold
+			pose.tail = 0.4 * hold
+		MoveData.Motion.SPIKES:
+			# Throws its back at the rival.
+			pose.shift = Vector2(50, -4) * hold
+			pose.flip = hold
+			pose.lean = -0.35 * hold
+			pose.squash = 1.0 - 0.1 * hold
+			pose.head = Vector2(0, 10) * hold
+			pose.limbs[HAND_NEAR] = Vector2(30, -10) * hold
+			pose.limbs[HAND_FAR] = Vector2(24, -8) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-8, -14) * hold
+		MoveData.Motion.PECK:
+			# Beak first and down.
+			pose.shift = Vector2(28, 4) * hold
+			pose.lean = 0.36 * hold
+			pose.head = Vector2(34, 14) * hold
+			pose.head_turn = 0.3 * hold
+			pose.limbs[HAND_NEAR] = Vector2(-78, -40) * hold
+			pose.limbs[HAND_FAR] = Vector2(-66, -48) * hold
+			pose.limbs[FOOT_FAR] = Vector2(24, 0) * hold
+		MoveData.Motion.SHOVE:
+			# Out of the way!
+			pose.shift = Vector2(34, 2) * hold
+			pose.lean = 0.3 * hold
+			pose.head_turn = -0.14 * hold
+			pose.limbs[HAND_NEAR] = Vector2(104, -22) * hold
+			pose.limbs[HAND_FAR] = Vector2(96, -46) * hold
+			pose.limbs[FOOT_FAR] = Vector2(30, 0) * hold
+			pose.limbs[FOOT_NEAR] = Vector2(-18, 0) * hold
+			pose.open = hold
+		MoveData.Motion.SCOOP:
+			# Up from below, right under the chin.
+			pose.shift = Vector2(18, -8) * hold
+			pose.lean = -0.14 * hold
+			pose.squash = 1.0 + 0.06 * hold
+			pose.head_turn = -0.12 * hold
+			pose.limbs[HAND_NEAR] = Vector2(98, -84) * hold
+			pose.limbs[HAND_FAR] = Vector2(-30, 8) * hold
+			pose.limbs[FOOT_FAR] = Vector2(22, 0) * hold
+			pose.open = hold
+		MoveData.Motion.JAB:
+			# Straight from the shoulder.
+			pose.shift = Vector2(18, 0) * hold
+			pose.lean = 0.16 * hold
+			pose.limbs[HAND_NEAR] = Vector2(128, -34) * hold
+			pose.limbs[HAND_FAR] = Vector2(-14, -18) * hold
+			pose.limbs[FOOT_FAR] = Vector2(26, 0) * hold
+		MoveData.Motion.STOMP:
+			# Both front hoofs come down.
+			pose.shift = Vector2(20, 4) * hold
+			pose.lean = 0.32 * hold
+			pose.squash = 1.0 - 0.06 * hold
+			pose.limbs[HAND_NEAR] = Vector2(110, 18) * hold
+			pose.limbs[HAND_FAR] = Vector2(92, -6) * hold
+			pose.limbs[FOOT_FAR] = Vector2(24, 0) * hold
 
 
 ## Pulls the head and limbs in, like a ball or a turtle in its shell.
@@ -282,6 +565,8 @@ func _lunge_pose(fighter: Fighter, pose: Pose) -> void:
 			pose.limbs[FOOT_NEAR] = Vector2(10, -16)
 			pose.limbs[FOOT_FAR] = Vector2(-10, -16)
 			_spin = fmod(_clock * 21.0, TAU)
+			# Its middle is lower when it stands on its head.
+			_lift = 26.0 * absf(sin(_spin * 0.5))
 		MoveData.Motion.FLOP:
 			var slope := clampf(fighter.flight(), -1.0, 1.0)
 			pose.lean = 0.9 - 0.6 * slope
@@ -327,8 +612,8 @@ func _place(fighter: Fighter) -> void:
 	var pace := minf(1.0, pose.gait)
 	var squash := pose.squash + _bounce
 	# The body rises between footfalls and rolls from side to side.
-	var bob := absf(cos(_phase * TAU)) * -7.0 * pace
-	var sway := sin(_phase * TAU) * 0.05 * pace
+	var bob: float = absf(cos(_phase * TAU)) * -Manner.STEPS[manner][1] * pace
+	var sway: float = sin(_phase * TAU) * Manner.STEPS[manner][3] * pace
 	if floats and fighter.state not in [Fighter.State.KNOCKED_OUT, Fighter.State.DIZZY]:
 		bob = -13.0 + sin(_clock * 2.6) * 6.0
 
@@ -340,8 +625,8 @@ func _place(fighter: Fighter) -> void:
 		* Transform2D(0.0, Vector2(2.0 - squash, squash), 0.0, Vector2.ZERO)
 		* Transform2D(0.0, -hips)
 	)
-	_body.transform = body * Transform2D(0.0, Vector2(0.5, 0.5), 0.0, _body_home)
-	_tail.transform = body * Transform2D(pose.tail + _tail_swing, Vector2.ONE * (0.5 + 0.3 * pose.flip), 0.0, _tail_home)
+	_body.transform = body * Transform2D(0.0, Vector2(0.5 + 0.2 * pose.belly, 0.5 + 0.05 * pose.belly), 0.0, _body_home + Vector2(16, 0) * pose.belly)
+	_tail.transform = body * Transform2D(pose.tail + _tail_swing, Vector2.ONE * (0.5 + _tail_growth * pose.flip), 0.0, _tail_home)
 	var neck := body * _head_home + pose.head
 	# The heavy head stays more upright than the body and lags behind it.
 	var stretch := Vector2(1.5 - squash * 0.5, 0.5 + squash * 0.5) * 0.5 * head_size
@@ -361,12 +646,16 @@ func _place(fighter: Fighter) -> void:
 			var tilt := clampf((joint.x - foot.x) / 40.0, -0.6, 1.0) * raised
 			limb.reach_for(joint, foot, tilt)
 		else:
-			var swing := sin((_phase + (0.5 if i == HAND_FAR else 0.0)) * TAU) * 9.0 * pace
+			var swing := sin((_phase + (0.5 if i == HAND_FAR else 0.0)) * TAU) * 9.0 * pace * float(fighter.state == Fighter.State.READY)
 			var hand := body * limb.rest + pose.limbs[i] + Vector2(swing, 0)
 			var out := clampf(pose.limbs[i].length() / 50.0, 0.0, 1.0)
 			limb.open = pose.open > 0.35 and out > 0.6
 			limb.hand_size = 1.0 + 0.28 * pose.open * out
 			limb.reach_for(joint, hand, (hand - joint).angle() * out)
+	# Nothing is in front of a belly on its way.
+	var leads := int(pose.belly > 0.3)
+	for part: Node2D in [_body, _head]:
+		part.z_index = leads
 	# Both hands cover the face while guarding.
 	_limbs[HAND_FAR].z_index = 1 if fighter.state == Fighter.State.GUARD else 0
 	_limbs[HAND_NEAR].z_index = _limbs[HAND_FAR].z_index
@@ -379,7 +668,7 @@ func _place(fighter: Fighter) -> void:
 	var turned := 1.0 - 2.0 * pose.flip
 	turned = maxf(turned, 0.45) if turned > 0.0 else minf(turned, -0.45)
 	_parts.transform = (
-		Transform2D(0.0, middle + Vector2(26, 14) * fallen - Vector2(0, _lift)) * Transform2D(pose.roll + _spin, Vector2(turned, 1.0), 0.0, Vector2.ZERO)
+		Transform2D(0.0, middle + Vector2(26, 14) * fallen - Vector2(0, _lift)) * Transform2D(pose.roll + _spin + tumble, Vector2(turned, 1.0), 0.0, Vector2.ZERO)
 		* Transform2D(0.0, -middle)
 	)
 	_show_held(fighter)
@@ -411,4 +700,4 @@ func _run_step(phase: float) -> Vector2:
 	if t < 0.5:
 		return Vector2(_stride() * (0.5 - t * 2.0), 0.0)
 	var swing := (t - 0.5) * 2.0
-	return Vector2(_stride() * (smoothstep(0.0, 1.0, swing) - 0.5), -20.0 * sin(PI * swing))
+	return Vector2(_stride() * (smoothstep(0.0, 1.0, swing) - 0.5), -Manner.STEPS[manner][2] * sin(PI * swing))

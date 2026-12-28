@@ -98,11 +98,13 @@ static func card(size: Vector2, font_size: int) -> Button:
 	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	title.offset_top = -font_size * 1.6
 	title.offset_bottom = -6
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	result.add_child(title)
 	var question := label("?", 170, SUN, 24)
 	question.name = "Question"
 	question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	question.offset_bottom = -font_size * 1.4
 	question.visible = false
 	result.add_child(question)
 	return result
@@ -113,6 +115,91 @@ static func mark(on: Button, picked: bool, fill: Color) -> void:
 	var style := box(SUN if picked else fill, 18, 8 if picked else 4)
 	on.add_theme_stylebox_override("normal", style)
 	on.add_theme_stylebox_override("hover", style)
+
+
+## For the names of pets on small cards. They are all equally big, and a long one
+## is written narrower.
+static func fit_name(on: Label, width: float) -> void:
+	const SIZE := 21
+	var font := on.get_theme_default_font()
+	var wide := font.get_string_size(say(on.text), HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
+	var share := width / wide
+	on.add_theme_font_size_override("font_size", SIZE)
+	if share < 1.0:
+		var narrow := FontVariation.new()
+		narrow.base_font = font
+		narrow.variation_transform = Transform2D(Vector2(share, 0), Vector2(0, 1), Vector2.ZERO)
+		# The letters shrink, but not the steps between them.
+		narrow.spacing_glyph = -ceili((wide - width) / say(on.text).length())
+		on.add_theme_font_override("font", narrow)
+	else:
+		on.remove_theme_font_override("font")
+
+
+## Makes a text smaller until it fits into `width`.
+static func fit(on: Label, width: float, most: int) -> void:
+	var wide := on.get_theme_default_font().get_string_size(say(on.text), HORIZONTAL_ALIGNMENT_LEFT, -1, most).x
+	on.add_theme_font_size_override("font_size", mini(most, floori(most * width / maxf(wide, 1.0))))
+
+
+## The same corners on every screen: the way back at the top left, and at the
+## bottom right, under the thumb, what the screen is for. `buttons` go from left
+## to right, so the main one comes last. Returns the button that leads back.
+static func corners(screen: Node, go_back: Callable, buttons: Array[Button] = []) -> Button:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(center)
+	var page := Control.new()
+	page.custom_minimum_size = Vector2(1280, 720)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(page)
+	var back := back_button(go_back)
+	page.add_child(back)
+	page.add_child(foot(buttons))
+	return back
+
+
+static func back_button(go_back: Callable, text := "Back") -> Button:
+	var back := button(text, PAPER, 28)
+	back.name = "Back"
+	back.position = Vector2(40, 20)
+	back.custom_minimum_size = Vector2(120, 62)
+	back.pressed.connect(go_back)
+	return back
+
+
+## A row of buttons that ends at the bottom right of a page of 1280 x 720.
+static func foot(buttons: Array[Button]) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 16)
+	row.position = Vector2(40, 622)
+	row.size = Vector2(1200, 76)
+	for one in buttons:
+		one.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(one)
+	return row
+
+
+## Two pets in the ring of the start screen's picture, for pages that would
+## leave it empty.
+static func stand_in_ring(screen: Node) -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(center)
+	var page := Control.new()
+	page.custom_minimum_size = Vector2(1280, 720)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(page)
+	var pair: Array[PetData] = [load("res://pets/biscuit/biscuit.tres"), load("res://pets/marmalade/marmalade.tres")]
+	for i in 2:
+		var model := PetModel.new(pair[i], Wardrobe.look_of(pair[i].name), 1 - i * 2)
+		model.position = Vector2(490 + i * 300, 640)
+		model.scale = Vector2.ONE * 1.1
+		page.add_child(model)
 
 
 ## A picture that covers the whole screen, whatever its shape.

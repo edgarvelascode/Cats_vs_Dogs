@@ -30,27 +30,19 @@ func _ready() -> void:
 	faces.add_theme_constant_override("separation", 40)
 	column.add_child(faces)
 	for pet in pets:
-		var face := TextureRect.new()
-		face.texture = Wardrobe.picture(self, pet, Wardrobe.look_of(pet.name) if pets.size() == 1 else Vector2i.ZERO, pet.portrait)
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		face.custom_minimum_size = Vector2(300, 270)
-		faces.add_child(face)
+		var card := Style.card(Vector2(320, 330), 32)
+		card.focus_mode = Control.FOCUS_NONE
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		(card.get_node("Title") as Label).text = pet.name
+		Style.mark(card, false, pet.color.lightened(0.45))
+		PetModel.on_card(card, pet, Wardrobe.look_of(pet.name) if pets.size() == 1 else Vector2i.ZERO, 1 if pet == pets[0] else -1)
+		faces.add_child(card)
 	column.add_child(Style.label(about, 30, Style.PAPER, 12))
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 18)
-	column.add_child(buttons)
 	var go := Style.button("Go on", Style.HEAVY, 36)
 	go.pressed.connect(go_on_wanted.emit)
 	var another := Style.button(other, Style.SUN, 28)
 	another.pressed.connect(new_one_wanted.emit)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.pressed.connect(go_back)
-	for button: Button in [go, another, back]:
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		buttons.add_child(button)
+	Style.corners(self, go_back, [another, go])
 	go.grab_focus()
 
 

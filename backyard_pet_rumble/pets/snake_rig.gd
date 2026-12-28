@@ -16,6 +16,14 @@ func _stride() -> float:
 	return 90.0
 
 
+## Rises up and shakes the tip of its tail.
+func _fidget(t: float, pose: Pose) -> void:
+	var up := sin(t * PI)
+	pose.head += Vector2(-16.0 + 14.0 * sin(t * TAU * 2.0), -22) * up
+	pose.head_turn -= 0.14 * up
+	pose.limbs[TAIL] += Vector2(7.0 * sin(t * 60.0), -34) * up
+
+
 func _show_face(face: Texture2D) -> void:
 	_head.texture = face
 
@@ -117,4 +125,6 @@ func _place(fighter: Fighter) -> void:
 	# The blade points away from the base of the tail.
 	_tail.reach_for(from, tip, (tip - from).angle() + PI)
 	_tail.z_index = 1 if pose.limbs[TAIL].x > 90.0 else 0
+	var middle := Vector2(0, -64)
+	_parts.transform = Transform2D(0.0, middle) * Transform2D(tumble, Vector2.ZERO) * Transform2D(0.0, -middle)
 	_show_held(fighter)

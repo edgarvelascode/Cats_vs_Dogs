@@ -30,7 +30,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Shin Swing"
-motion = 3
+motion = 17
 kind = 0
 damage = 10.8
 windup = 19
@@ -125,7 +125,7 @@ name = "Rattles"
 species = "Skeleton Dachshund"
 about = "Falls Apart: a hard hit knocks him to pieces for a moment, and nothing can hit the pieces."
 specialty = 22
-life = 90.0
+life = 97.0
 speed = 28.0
 damage_taken = 1.0
 guard_leak = 0.2

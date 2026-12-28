@@ -1405,6 +1405,15 @@ msgstr "Gana %d peleas con %s (llevas %d)"
 msgid "%s for %s"
 msgstr "%s para %s"
 
+msgid "%s color for %s"
+msgstr "color %s para %s"
+
+msgid "Hop over it!"
+msgstr "¡Salta por encima!"
+
+msgid "Hop over what your rival throws with %s."
+msgstr "Salta por encima de lo que lance tu rival con %s."
+
 msgid "Slap"
 msgstr "Bofetada"
 
@@ -2894,7 +2903,7 @@ msgid "Forty boxes down to three. The yard is white, and most of it isn't snow."
 msgstr "De cuarenta cajas quedan tres. El patio está blanco, y casi nada de eso es nieve."
 
 msgid "Fuse square"
-msgstr "Plaza de la mecha"
+msgstr "La mecha"
 
 msgid "Gingerbread Cat"
 msgstr "Gato de jengibre"
@@ -4236,3 +4245,33 @@ msgstr "Acepto"
 
 msgid "Not now"
 msgstr "Ahora no"
+
+msgid "Best hit: %s"
+msgstr "Mejor golpe: %s"
+
+msgid "Achievement"
+msgstr "Logro"
+
+msgid "New to wear"
+msgstr "Ropa nueva"
+
+msgid "Tap a gray one to see how to open it."
+msgstr "Toca una gris para ver cómo se abre."
+
+msgid "1 more win opens: %s"
+msgstr "1 victoria más abre: %s"
+
+msgid "%d more wins open: %s"
+msgstr "%d victorias más abren: %s"
+
+msgid "Sound and language"
+msgstr "Sonido e idioma"
+
+msgid "Fights"
+msgstr "Peleas"
+
+msgid "Your game"
+msgstr "Tu partida"
+
+msgid "Training, scenes, wardrobes and achievements"
+msgstr "Entrenamiento, escenas, ropa y logros"

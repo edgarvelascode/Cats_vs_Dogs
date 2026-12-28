@@ -14,6 +14,8 @@ const FILES: Array[String] = ["user://tournament.cfg", "user://grand_rumble.cfg"
 ## Added to the level of every fight when the player picks Normal or Hard. The
 ## first fight is always the easiest, and the last is one level up from there.
 const HARDER := 0.4
+## Bandit is much tougher as the boss than in the hands of a player.
+const BOSS_LIFE := 140.0
 ## Bandit's twin, who takes over as the boss when Bandit does the climbing.
 const TWIN := "Rascal"
 ## The pet waiting just before the finish.
@@ -349,6 +351,7 @@ func _find(id: String) -> PetData:
 ## The boss, with a special stolen from one of the pets before.
 func _bandit() -> PetData:
 	var result := steal(_boss, rivals[_robbed], _robbed_second)
+	result.life = BOSS_LIFE
 	if pet.name == _boss.name:
 		result.name = TWIN
 		result.nickname = "The Other Twin"

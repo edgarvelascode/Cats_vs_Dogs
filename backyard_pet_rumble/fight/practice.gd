@@ -27,7 +27,7 @@ const LESSONS := [
 ]
 
 ## The lessons for somebody who has never played.
-const FIRST: Array[String] = ["walk", "quick", "guard", "heavy", "special_1", "big_move"]
+const FIRST: Array[String] = ["walk", "quick", "guard", "hop", "heavy", "special_1", "big_move"]
 ## Frames in which a hit still counts as punishing a rival who is out of breath.
 const CHANCE := 80
 
@@ -40,6 +40,7 @@ var _lesson := 0
 var _count := 0
 var _done := 0.0
 var _clock := 0
+var _has_cleared := false
 var _combo: Combos
 ## A row of chips, one for each hit of a combo.
 var _chips: HBoxContainer
@@ -49,12 +50,11 @@ var _text: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", Style.box(Style.PAPER, 20, 5))
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
 	_title = Style.label("", 30)
-	_text = Style.label("", 24)
+	_text = Style.label("", 26)
 	column.add_child(_title)
 	column.add_child(_text)
 	_chips = HBoxContainer.new()
@@ -117,12 +117,14 @@ func _show_lesson() -> void:
 		_chips.remove_child(chip)
 		chip.queue_free()
 	_combo = null
+	_text.visible = true
+	add_theme_stylebox_override("panel", Style.box(Style.PAPER, 20, 5))
 	if lesson() == "combo":
 		_show_combo(_lesson - LESSONS.size() + 1)
 		return
 	var what: Array = LESSONS[-1] if lesson() == "free" else _lessons[_lesson]
 	_title.text = what[1] if what[0] == "free" else tr("%d of %d: %s") % [_lesson + 1, _lessons.size() if is_first_time else LESSONS.size() - 1, tr(what[1])]
-	var how := tr(what[2])
+	var how := tr("Hop over what your rival throws with %s." if _is_dodging() else what[2])
 	if "%s" in how:
 		how = how % _buttons(what[3])
 	_text.text = how
@@ -178,6 +180,9 @@ func step(input: FightInput, delta: float) -> FightInput:
 			turn_page(1)
 		return FightInput.new()
 	var rival := FightInput.new()
+	if me.state == Fighter.State.HOP:
+		for toss in fight.tosses:
+			_has_cleared = _has_cleared or toss.owner == foe and absf(toss.x - me.x) < 5.0
 	match lesson():
 		"walk":
 			_count += 1 if absf(input.move) > 0.0 else 0
@@ -186,6 +191,11 @@ func step(input: FightInput, delta: float) -> FightInput:
 		"guard":
 			rival.move = foe.facing if foe.gap_to(me) > 6.0 else 0
 			rival.quick = _clock % 80 == 0 and foe.gap_to(me) <= 9.0
+		"hop":
+			if _is_dodging():
+				foe.tosses_left = Fighter.MAX_TOSSES
+				rival.toss = _clock % 110 == 0 and foe.gap_to(me) > 24.0
+				rival.move = -foe.facing if foe.gap_to(me) <= 45.0 else 0
 		"heavy":
 			rival.guard = true
 		"spammer":
@@ -199,7 +209,12 @@ func step(input: FightInput, delta: float) -> FightInput:
 			if foe.last_special == null:
 				foe.last_special = foe.pet.special_1
 		"big_move":
-			me.meter = Fighter.FULL_METER
+			if _count == 0:
+				# Not during the wind-up, or there would be a second one.
+				if me.can_act():
+					me.meter = Fighter.FULL_METER
+			elif _clock - _count > 70:
+				_pass()
 		"combo":
 			if _combo.is_late(_clock):
 				_combo.done = 0
@@ -227,9 +242,15 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_mark_chips()
 				if _combo.is_done():
 					_pass()
-		"dash", "hop":
-			if mine and what == lesson():
+		"dash":
+			if mine and what == "dash":
 				_pass()
+		"hop":
+			# At first, any hop will do. Afterwards it has to clear something.
+			if mine and what == "land" and (not _is_dodging() or _has_cleared):
+				_pass()
+			elif mine and what == "hop":
+				_has_cleared = false
 		"quick":
 			if not mine and move == pet.quick and what in ["hit", "tail_dropped"]:
 				_pass()
@@ -246,7 +267,13 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_count = _clock
 			elif not mine and _count > 0 and _clock - _count < CHANCE and what in ["hit", "tail_dropped"]:
 				_pass()
-		"toss", "big_move":
+		"big_move":
+			# Not before it has landed, or it would never be seen.
+			if mine and what == "attack" and move == pet.big_move:
+				_count = _clock
+			elif not mine and move == pet.big_move and what in ["hit", "guard_broken", "tail_dropped", "blocked"]:
+				_pass()
+		"toss":
 			if mine and what == "attack" and move == pet.get(lesson()):
 				_pass()
 		"special_1", "special_2":
@@ -255,7 +282,15 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 					_pass()
 
 
+## In the first lessons, there is something to hop over.
+func _is_dodging() -> bool:
+	return is_first_time and lesson() == "hop"
+
+
 func _pass() -> void:
 	_done = DONE_SECONDS
+	add_theme_stylebox_override("panel", Style.box(Color("8fdc9a"), 20, 5))
+	_text.visible = false
 	_title.text = ["Nice!", "That's it!", "Good one!", "Perfect!"].pick_random()
+	reset_size()
 	Sound.play(preload("res://sounds/bell.wav"), 1.6, -10.0)

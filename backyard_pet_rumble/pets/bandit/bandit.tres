@@ -19,7 +19,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Swipe"
-motion = 2
+motion = 25
 kind = 0
 damage = 4.2
 windup = 6
@@ -32,7 +32,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Bin Slam"
-motion = 3
+motion = 17
 kind = 0
 damage = 10.1
 windup = 18
@@ -127,7 +127,7 @@ name = "Bandit"
 species = "Raccoon"
 about = "The backyard boss. Steals a special from every rival."
 specialty = 0
-life = 140.0
+life = 102.0
 speed = 26.0
 damage_taken = 1.0
 guard_leak = 0.2

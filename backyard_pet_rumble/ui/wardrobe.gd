@@ -348,6 +348,35 @@ static func open_names(id: String) -> Array[String]:
 	return result
 
 
+## What a few more wins with this pet open next, in words. Empty when everything
+## that takes wins is open.
+static func next_prize(id: String) -> String:
+	var least := 0
+	var prize := ""
+	for color in COLORS:
+		var missing: int = color[1] - wins(id)
+		if missing > 0 and (prize == "" or missing < least):
+			least = missing
+			prize = Style.say("%s color for %s") % [Style.say(color[0]), id]
+	for what in ITEMS:
+		var missing: int = what[3] - all_wins() if what[2] == By.WINS else 0
+		if missing > 0 and (prize == "" or missing < least):
+			least = missing
+			prize = Style.say(what[0])
+	if prize == "":
+		return ""
+	return Style.say("1 more win opens: %s" if least == 1 else "%d more wins open: %s").replace("%d", str(least)).replace("%s", prize)
+
+
+## The picture of something that open_names() tells, or null.
+static func picture_of(prize: String) -> Texture2D:
+	for list: Array[Array] in [ITEMS, BELTS, SUITS]:
+		for what in list:
+			if what[1] and Style.say(what[0]) == prize:
+				return load("res://art/%s/%s.png" % ["suits" if list == SUITS else "wear", what[1]])
+	return null
+
+
 ## Wins of every pet that has any.
 static func wins_by_pet() -> Array:
 	var saved := _saved()

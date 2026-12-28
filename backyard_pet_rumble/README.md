@@ -70,8 +70,10 @@ Quick and Toss also work during a hop. Tosses that meet knock each other down.
   `surprise.gd` is what the yard does during a fight, and `combos.gd` lists the combo challenges in Training.
 - `pets/` has one folder per pet. Edit a pet's `.tres` file in Godot to tune its life, speed and attacks, or to change what it says.
   `pet_rig.gd` holds the poses for every kind of attack, and `pet_limb.gd` bends a painted leg to reach its paw. Pictures hold two pixels for each drawing unit.
+  `manner.gd` has the ways of standing, walking, dashing and hopping (`manner` in a pet's `_rig.tscn`). `tools/make_blinks.py` draws the `head_blink.png` of every pet.
 - `fight/` shows a fight: movement, effects and sound, plus the introductions, entrances, finishers and practice lessons.
-  `location.gd` lists the places to fight in: a home for every pet (`art/homes/`), where its ladder fight takes place, and four shared ones.
+  `location.gd` lists the places to fight in: a home for every pet (`art/homes/`), where its ladder fight takes place, and four shared ones. `haze.gdshader` pales a place behind the pets.
+  `last_blow.gd` is the slow motion of a knockout, `big_title.gd` the name of a Big Move, `round_wipe.gd` what goes across between rounds, and `hit_sounds.gd` picks the sound of a hit.
 - `core/finisher_data.gd` lists the kinds of finishers, three for each pet, and `fight/finisher_show.gd` plays them. `core/scenes.gd` knows which scenes and finishers the player has seen, for the Scenes page.
 - `core/season.gd` knows the dates and counts what the player did in each season. `KEEP_PETS_AFTERWARDS` lets the visitors stay. For a new year, add rows with that year to the lists in `ui/wardrobe.gd`. `ui/festive.gd` draws the decorations and `ui/frames.gd` the frames. Start the game with `-- date=2026-12-31` to try out a day.
 - `ui/` has the start screen, picking pets (`pet_select.gd`) and maps (`place_select.gd`), the tournament ladder, the friends cup, settings, life bars and touch buttons.

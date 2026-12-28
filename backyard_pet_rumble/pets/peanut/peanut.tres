@@ -18,7 +18,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Jab"
-motion = 2
+motion = 23
 kind = 0
 damage = 6.0
 windup = 7
@@ -31,7 +31,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Belt Chop"
-motion = 3
+motion = 16
 kind = 0
 damage = 7.3
 windup = 17

@@ -67,7 +67,7 @@ func _ready() -> void:
 	var strip := PanelContainer.new()
 	strip.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 14, 4))
 	strip.custom_minimum_size = Vector2(590, 0)
-	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 21)
+	_hint = Style.label("Win fights to open more. Looks never change how a pet fights.", 24)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	strip.add_child(_hint)
@@ -167,6 +167,11 @@ func _add_thing(to: Control, what: Array, put_on: Callable, is_on: Callable) -> 
 	if not Wardrobe.is_on_offer(what):
 		return null
 	var tile := _make_tile(what[0], Wardrobe.is_open(what), Wardrobe.goal(what))
+	if what[2] == Wardrobe.By.NOTHING:
+		var word := tile.get_node("Title") as Label
+		word.visible = true
+		word.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tile.pressed.connect(_choose.bind(tile, put_on))
 	to.add_child(tile)
 	_tiles[tile] = is_on
@@ -199,13 +204,14 @@ func _make_tile(title: String, is_open: bool, goal: String) -> Button:
 	var tile := Style.card(TILE, 16)
 	var name_tag := tile.get_node("Title") as Label
 	name_tag.text = title
-	var width := name_tag.get_theme_default_font().get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	if width > TILE.x - 14.0:
-		name_tag.add_theme_font_size_override("font_size", int(16.0 * (TILE.x - 14.0) / width))
+	# The box below tells the name.
+	name_tag.visible = false
+	(tile.get_node("Picture") as TextureRect).offset_bottom = -8
 	tile.set_meta("goal", "" if is_open else goal)
 	if not is_open:
 		(tile.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.55)
 	var tell := func() -> void: _hint.text = "%s: %s" % [tr(title), goal] if not is_open else tile.get_meta("about", title)
+	tile.pressed.connect(tell)
 	tile.focus_entered.connect(tell)
 	tile.mouse_entered.connect(tell)
 	return tile
@@ -214,7 +220,6 @@ func _make_tile(title: String, is_open: bool, goal: String) -> Button:
 ## `put_on` changes the look, if this is something the player has.
 func _choose(tile: Button, put_on: Callable) -> void:
 	if tile.get_meta("goal"):
-		_hint.text = tile.get_meta("goal")
 		return
 	put_on.call()
 	Sound.play(preload("res://sounds/smack.wav"), 1.3, -8.0)
