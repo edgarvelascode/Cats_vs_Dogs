@@ -10,6 +10,12 @@ signal boom(at: Vector2, strength: float)
 const STRIKE := 0.2
 const LANDED := 0.36
 const GOLD: Shader = preload("res://fight/gold.gdshader")
+## The winner makes room for the large prop in these.
+const STEPS_BACK: Array[FinisherData.Kind] = [
+	FinisherData.Kind.DROP, FinisherData.Kind.DROP_IN, FinisherData.Kind.CAGE, FinisherData.Kind.WRAP_STAY,
+	FinisherData.Kind.WRAP_ROLL, FinisherData.Kind.WRAP_FLOAT, FinisherData.Kind.RIDE, FinisherData.Kind.WHEEL,
+	FinisherData.Kind.SPIN, FinisherData.Kind.RAIN, FinisherData.Kind.STOMP, FinisherData.Kind.BLAST,
+]
 ## Halfway up a pet, on screen and in the pet's own drawing units.
 const MIDDLE := 95.0
 const MIDDLE_OF_RIG := 145.0
@@ -45,6 +51,10 @@ var _shelf := Rect2()
 var _twinkle := Vector2.INF
 var _eyes := Vector2.INF
 var _hole := Vector2.INF
+## Where stars go round somebody's head.
+var _dazed := Vector2.INF
+var _top := INF
+var _is_solid := false
 
 
 ## The kind of show that knows this move.
@@ -74,8 +84,8 @@ func start(which: FinisherData, winning: PetRig, losing: PetRig, champion: PetDa
 		return
 	_unit = 0.5 if move.prop.get_width() > LARGE else 1.0
 	_prop = _make_sprite()
-	if move.kind == FinisherData.Kind.WRAP_FLOAT:
-		_prop.modulate.a = 0.75 # Shows who is inside.
+	if move.is_see_through and move.kind == FinisherData.Kind.WRAP_FLOAT:
+		_prop.modulate.a = 0.75
 	if move.kind in [FinisherData.Kind.SWIRL, FinisherData.Kind.WHEEL, FinisherData.Kind.STUCK]:
 		# Behind both pets.
 		var home := loser.get_parent()
@@ -126,10 +136,14 @@ func play(share: float, delta: float) -> void:
 	loser.modulate.a = 1.0
 	loser.rotation = 0.0
 	loser.scale = Vector2(signf(loser.scale.x), 1.0) * absf(winner.scale.y)
+	_dazed = Vector2.INF
 	var ground := loser.position
 	var fall := clampf((share - STRIKE) / (LANDED - STRIKE), 0.0, 1.0)
 	if fall >= 1.0 and move.kind not in [FinisherData.Kind.NUDGE, FinisherData.Kind.OWN]:
 		_bump("landed", ground, 1.0)
+	loser.suffers = share > 0.0
+	if move.kind in STEPS_BACK:
+		winner.position.x = _in_view(winner.position.x - way * 60.0 * smoothstep(0.0, 1.0, fall), 80.0)
 	match move.kind:
 		FinisherData.Kind.DROP, FinisherData.Kind.DROP_IN, FinisherData.Kind.CAGE:
 			_drop(ground, fall)
@@ -180,7 +194,9 @@ func play(share: float, delta: float) -> void:
 		FinisherData.Kind.OWN:
 			_play_own(ground, fall, share)
 		_:
-			_wrap(ground, fall, share)
+			_wrap(ground, fall)
+	if share < LANDED:
+		_dread(ground, share, delta)
 	queue_redraw()
 
 
@@ -228,6 +244,50 @@ func _hold_loser(at: Vector2, turn := 0.0, size := 1.0) -> void:
 	loser.position = at + Vector2(0, MIDDLE_OF_RIG * absf(loser.scale.y)).rotated(turn)
 
 
+## It sees it coming: shivers and sweats, under a shadow that grows.
+func _dread(ground: Vector2, share: float, delta: float) -> void:
+	var fear := clampf(share / LANDED, 0.0, 1.0)
+	loser.position.x += sin(_clock * 52.0) * 5.0 * fear
+	if randf() < delta * 16.0 * fear:
+		_add_effect("drop", ground + Vector2(randf_range(-70.0, 70.0), randf_range(-215.0, -160.0)), Color("8fd4f5"), 0.8, 0.45)
+
+
+## Keeps something where the camera can see it.
+func _in_view(x: float, margin := 110.0) -> float:
+	var view := get_viewport().get_canvas_transform().affine_inverse()
+	var left := (view * Vector2.ZERO).x
+	var right := (view * Vector2(get_viewport_rect().size.x, 0)).x
+	return clampf(x, left + margin, right - margin)
+
+
+## The side that has space for something this long. Rather away from the winner.
+func _roomy_side(ground: Vector2, long: float) -> float:
+	return way if is_equal_approx(_in_view(ground.x + way * long, 0.0), ground.x + way * long) else -way
+
+
+## Falls out of the sky, lands on its face and stays there. `t` counts seconds.
+func _crash(at: Vector2, t: float) -> void:
+	const FALL := 0.22
+	var down := clampf(t / FALL, 0.0, 1.0)
+	loser.modulate.a = 1.0 if t > 0.0 else 0.0
+	suffering.act_out(Fighter.State.STUNNED)
+	if down < 1.0:
+		_hold_loser(at + Vector2(0, -MIDDLE - 760.0 * (1.0 - down * down)), way * (1.0 - down) * 9.0)
+		return
+	_bump("crash", at, 0.9)
+	var after := t - FALL
+	if after < 0.4:
+		# One bounce, flat as a pancake at both ends of it.
+		var hop := after / 0.4
+		_hold_loser(at + Vector2(0, -76.0 - sin(hop * PI) * 90.0), way * hop * PI / 2.0)
+		loser.scale *= Vector2(1.0 + 0.4 * (1.0 - hop), 1.0 - 0.4 * (1.0 - hop))
+		return
+	_bump("crash again", at, 0.4)
+	_hold_loser(at + Vector2(0, -76.0), way * (PI / 2.0 + 0.05 * sin(_clock * 9.0)))
+	loser.scale *= Vector2(0.86, 1.0)
+	_dazed = at + Vector2(way * 30.0, -160.0)
+
+
 func _size_prop(size: float) -> void:
 	_prop.scale = Vector2.ONE * size * _unit
 
@@ -252,33 +312,65 @@ func _drop(ground: Vector2, fall: float) -> void:
 		big = 1.24
 	_prop.visible = fall > 0.0
 	var bounce := _bounce_after_landing()
-	_stand_prop(ground - Vector2(0, bounce + (0.0 if into else 26.0) + (1.0 - fall * fall) * 760.0), big)
-	_prop.rotation = 0.0 if into else 0.06 * way
+	# Something that lies on somebody never lies quite still.
+	var kick := maxf(0.0, sin(_since * 9.0)) * maxf(0.0, sin(_since * 2.3)) if _since > 0.5 else 0.0
+	_stand_prop(ground - Vector2(0, bounce + (0.0 if into else 26.0 + 9.0 * kick) + (1.0 - fall * fall) * 760.0), big)
+	_prop.rotation = 0.0 if into else 0.06 * way + 0.05 * kick * way
 	if fall < 1.0:
 		return
-	var tall := absf(loser.scale.y)
 	if is_cage:
-		# Rattles the bars.
+		# Throws itself against the bars, left and right.
 		loser.scale *= 0.94
-		var rattle := sin(_clock * 34.0) * 5.0 * maxf(0.0, sin(_clock * 2.6))
-		loser.position.x += rattle
-		_prop.position.x += rattle * 0.5
+		var beat := fmod(_since, 0.5) / 0.5
+		var side := 1.0 if int(_since / 0.5) % 2 == 0 else -1.0
+		loser.position.x += lerpf(-34.0, 34.0, ease(minf(1.0, beat * 2.5), 2.0)) * side
+		loser.rotation = 0.16 * side * (1.0 - beat)
+		_prop.position.x += side * 12.0 * exp(-maxf(0.0, beat - 0.4) * 14.0) * float(beat > 0.4)
+		_prop.rotation = 0.03 * side * exp(-maxf(0.0, beat - 0.4) * 9.0) * float(beat > 0.4)
+		suffering.act_out(Fighter.State.STUNNED if beat > 0.4 else Fighter.State.DIZZY)
 	elif into:
-		# Peeks over the rim, up and down.
-		loser.scale = Vector2(signf(loser.scale.x) * tall * 0.86, tall * 0.86)
-		loser.position = ground + Vector2(0, -100.0 + 8.0 * sin(_clock * 4.0) - bounce)
+		_struggle(ground, _prop.position.y + _top_of_prop() * big - bounce)
 	else:
-		loser.scale = Vector2(signf(loser.scale.x) * tall * 1.3, tall * 0.3)
+		# Flat on its belly, and only the head came out from under it.
+		var half := _prop.texture.get_width() * _unit * big / 2.0
+		var side := _roomy_side(ground, half + 120.0)
+		suffering.act_out(Fighter.State.STUNNED)
+		loser.scale *= Vector2(0.8 + 0.1 * kick, 1.0)
+		loser.rotation = side * (PI / 2.0 - 0.1 * kick)
+		loser.position = ground + Vector2(side * (half - 105.0), -76.0)
+		_dazed = ground + Vector2(side * (half + 16.0), -160.0)
 
 
-## Off into the sky, ending in a twinkle.
+## Goes under in whatever it has landed in, comes up for air, and can't get out.
+func _struggle(ground: Vector2, rim: float) -> void:
+	const DUNK := 0.95
+	loser.scale *= 0.86
+	var beat := fmod(_since, DUNK) / DUNK
+	# Up fast, a moment of panic, and down again.
+	var up := ease(clampf(beat / 0.18, 0.0, 1.0), 0.4) * (1.0 - smoothstep(0.75, 1.0, beat))
+	loser.position = Vector2(ground.x + sin(_clock * 30.0) * 5.0 * up, rim + lerpf(125.0, 58.0, up))
+	loser.rotation = 0.14 * sin(_clock * 11.0) * up
+	_prop.rotation = 0.035 * sin(_clock * 22.0) * up
+	suffering.act_out(Fighter.State.STUNNED if beat < 0.45 else Fighter.State.DIZZY)
+	if _since > 0.2:
+		_bump("up %d" % int(_since / DUNK), Vector2(ground.x, rim), 0.16)
+	if beat < 0.3 and randf() < 0.35:
+		_add_effect("drop", Vector2(ground.x + randf_range(-90.0, 90.0), rim - randf_range(20.0, 120.0)), Color("8fd4f5"), 0.9, 0.45)
+
+
+## Off into the sky, ending in a twinkle. What goes up comes down.
 func _launch(ground: Vector2, share: float) -> void:
+	const BACK := 1.15
 	if _prop:
 		_prop.visible = share < LANDED + 0.12
 		_size_prop(0.5)
 		var slide := clampf(share / LANDED, 0.0, 1.0)
 		_prop.position = winner.position.lerp(ground, slide) + Vector2(0, -14.0 - sin(slide * PI) * 90.0)
-	_fly_off(ground, clampf((share - LANDED) / 0.34, 0.0, 1.0))
+	if _since < BACK:
+		_fly_off(ground, clampf((share - LANDED) / 0.28, 0.0, 1.0))
+		return
+	_twinkle = Vector2.INF
+	_crash(Vector2(_in_view(ground.x + way * 150.0, 170.0), ground.y), _since - BACK)
 
 
 func _fly_off(ground: Vector2, gone: float) -> void:
@@ -312,35 +404,94 @@ func _fetch(ground: Vector2, share: float) -> void:
 	_hold_loser(ground + Vector2(0, -34.0 - 760.0 * (1.0 - down * down)), PI + wobble)
 
 
-## Packed inside the prop, which then stays, rolls away or floats off.
-func _wrap(ground: Vector2, grow: float, share: float) -> void:
+## Packed inside the prop, which then stays, rolls about or floats up.
+func _wrap(ground: Vector2, grow: float) -> void:
+	const BIG := 1.02
+	const POP := 1.05
 	var middle := ground + Vector2(0, -78)
-	var big := 1.02
-	# What can't be looked through lets the head stick out.
-	var deep := 58.0 if _unit == 1.0 else -22.0
 	_prop.visible = grow > 0.0
-	_size_prop(big * maxf(0.01, ease(grow, 0.4)))
+	_size_prop(BIG * maxf(0.01, ease(grow, 0.4)))
 	_prop.position = middle
 	_prop.rotation = 0.0
 	if grow <= 0.0:
 		return
-	loser.scale *= lerpf(1.0, 0.7, grow)
+	var top := _top_of_prop() * BIG
+	# What can't be looked through lets the head stick out.
+	var deep := top + 34.0 if _is_solid else 58.0
+	loser.scale *= lerpf(1.0, 0.72, grow)
 	loser.position = middle + Vector2(0, deep * grow + 78.0 * (1.0 - grow))
-	var leave := clampf((share - LANDED - 0.14) / 0.42, 0.0, 1.0)
+	if grow < 1.0:
+		return
+	suffering.act_out(Fighter.State.STUNNED if fmod(_since, 0.8) < 0.4 else Fighter.State.DIZZY)
+	var fight_it := sin(_clock * 26.0) * maxf(0.0, sin(_clock * 4.0))
 	match move.kind:
 		FinisherData.Kind.WRAP_STAY:
-			_prop.rotation = sin(_clock * 26.0) * 0.07 * maxf(0.0, sin(_clock * 3.0))
-			_prop.position = ground + Vector2(0, 6.0 - _bottom_of_prop() * big)
+			_prop.rotation = fight_it * 0.09
+			_prop.position = ground + Vector2(0, 6.0 - _bottom_of_prop() * BIG)
+			# Pushes until its head pops out, and gets pulled back in.
+			var push := maxf(0.0, sin(_since * 5.2)) if _is_solid else 0.0
+			_prop.scale *= Vector2(1.0 - 0.07 * push, 1.0 + 0.08 * push)
+			loser.position = _prop.position + Vector2(0, deep + 48.0 - 40.0 * push).rotated(_prop.rotation)
+			if not _is_solid:
+				loser.position = _prop.position + Vector2(fight_it * 6.0, deep)
+			loser.rotation = _prop.rotation * 1.6
 		FinisherData.Kind.WRAP_ROLL:
-			var distance := way * 1300.0 * leave * leave
+			# As far as the fence, back again, and a last wobble.
+			var far := absf(_in_view(ground.x + way * 420.0, 120.0) - ground.x)
+			var out := clampf((_since - 0.3) / 0.6, 0.0, 1.0)
+			var back := clampf((_since - 0.9) / 0.9, 0.0, 1.0)
+			var distance := way * far * (out * out - 0.86 * ease(back, 0.5))
+			if _since > 0.9:
+				_bump("fence", ground + Vector2(way * far, -60.0), 0.6)
+			if back >= 1.0:
+				distance += sin(_since * 9.0) * 26.0 * exp(-(_since - 1.8) * 2.0)
+				_dazed = middle + Vector2(distance, top - (112.0 if _is_solid else 24.0))
 			_prop.position += Vector2(distance, 0)
-			_prop.rotation = distance / 120.0
+			# Ends the right way up.
+			_prop.rotation = distance / (0.14 * far) * TAU * 0.43 if back < 1.0 else 0.012 * (distance - way * 0.14 * far)
+			if back < 1.0:
+				_prop.rotation = way * (out * out - ease(back, 0.5)) * TAU * 2.0
 			loser.position = _prop.position + Vector2(0, deep).rotated(_prop.rotation)
 			loser.rotation = _prop.rotation
 		FinisherData.Kind.WRAP_FLOAT:
-			var up := Vector2(sin(_clock * 2.0) * 26.0 * leave, -820.0 * leave * leave)
-			_prop.position += up
-			loser.position += up
+			var up := 270.0 * ease(clampf(_since / 0.9, 0.0, 1.0), -1.8)
+			var swing := sin(_since * 3.4) * 0.28
+			if _is_solid:
+				# Hung up for later, by the feet.
+				var hook := ground + Vector2(0, -900.0)
+				_prop.position = hook + Vector2(0, 900.0 + middle.y - ground.y - up * 0.6).rotated(swing * 0.3)
+				_prop.rotation = PI + swing + fight_it * 0.08
+				loser.position = _prop.position + Vector2(0, deep).rotated(_prop.rotation)
+				loser.rotation = _prop.rotation
+				_thread = PackedVector2Array([hook, _prop.position + Vector2(0, -top - 6.0).rotated(_prop.rotation)])
+			elif _since < POP:
+				_prop.position += Vector2(sin(_since * 5.0) * 30.0, -up)
+				_prop.scale *= 1.0 + 0.05 * sin(_clock * 14.0)
+				loser.position = _prop.position + Vector2(fight_it * 8.0, deep)
+				loser.rotation = fight_it * 0.2
+			else:
+				_prop.visible = false
+				if "burst" not in _seen:
+					_bump("burst", middle - Vector2(0, up), 0.5)
+					for i in 12:
+						_add_effect("drop" if i % 2 else "puff", middle + Vector2(randf_range(-80.0, 80.0), -up + randf_range(-80.0, 80.0)), Color("e6f7ff"), 1.2, 0.6)
+				_plunge(ground, _since - POP, up + 78.0)
+
+
+## Hangs in the air for a moment, looks, and drops flat on the ground.
+func _plunge(ground: Vector2, t: float, high: float) -> void:
+	const LOOK := 0.22
+	var down := clampf((t - LOOK) / 0.2, 0.0, 1.0)
+	suffering.act_out(Fighter.State.STUNNED)
+	loser.rotation = 0.0
+	loser.position = ground - Vector2(0, high * (1.0 - down * down))
+	if down < 1.0:
+		return
+	_bump("plunged", ground, 0.9)
+	var after := t - LOOK - 0.2
+	loser.scale *= Vector2(1.5, 0.42 + 0.3 * exp(-after * 5.0) * sin(after * 24.0))
+	suffering.act_out(Fighter.State.DIZZY)
+	_dazed = ground + Vector2(0, -105.0)
 
 
 ## A golden light runs up the rival, which freezes, and a pedestal pushes it up.
@@ -355,7 +506,7 @@ func _gild(ground: Vector2, fall: float, share: float) -> void:
 	var tall := absf(loser.scale.y)
 	_gold.set_shader_parameter("line", lerpf(ground.y + 20.0, ground.y - 420.0 * tall, fall))
 	if fall > 0.0:
-		suffering.act_out(Fighter.State.WON) # Beaten, but what a pose.
+		suffering.act_out(Fighter.State.STUNNED) # Not how it wanted to be remembered.
 	if fall >= 1.0:
 		_gold.set_shader_parameter("line", -10000.0) # Gold all over, wherever it goes.
 		loser.is_frozen = true
@@ -378,17 +529,32 @@ func _paint(node: Node) -> void:
 		_paint(child)
 
 
-## A truck comes past, and the rival leaves on its nose.
+## A truck runs the rival over. The next one is right behind it.
 func _drive(ground: Vector2, fall: float) -> void:
 	const NOSE := 190.0
-	_prop.visible = fall > 0.0
-	var front := ground.x - way * 1300.0 * (1.0 - fall) + way * 420.0 * _since * (1.0 + 1.6 * _since)
+	const NEXT := 1.2
+	const SPEED := 2100.0
+	var is_second := _since > NEXT - 0.5
+	var time := _since - NEXT if is_second else _since if fall >= 1.0 else (fall - 1.0) * 0.45
+	var front := ground.x + way * SPEED * time
+	_prop.visible = fall > 0.0 and time < 0.75
 	_stand_prop(Vector2(front - way * NOSE, ground.y - absf(sin(_clock * 22.0)) * 5.0 + 14.0), 1.55)
 	_prop.scale.x *= way
-	if fall >= 1.0:
-		_hold_loser(Vector2(front + way * 4.0, ground.y - 116.0), way * (0.32 + 0.05 * sin(_clock * 30.0)))
-		if Engine.get_process_frames() % 5 == 0:
-			_add_effect("dust", Vector2(front - way * 330.0, ground.y), Color("e8dcc8"), 0.9, 0.4)
+	if _prop.visible and Engine.get_process_frames() % 5 == 0:
+		_add_effect("dust", Vector2(front - way * 330.0, ground.y), Color("e8dcc8"), 0.9, 0.4)
+	if fall < 1.0:
+		return
+	# Flat, peels itself off the road, sees the other one, and flat again.
+	var up := smoothstep(0.35, 0.7, _since)
+	if _since > NEXT:
+		_bump("next", ground, 0.9)
+		up = 0.62 * smoothstep(NEXT + 0.5, NEXT + 1.0, _since)
+	else:
+		loser.position.x += sin(_clock * 60.0) * 5.0 * smoothstep(0.7, 0.9, _since)
+	suffering.act_out(Fighter.State.STUNNED if up < 0.5 or _since < NEXT else Fighter.State.DIZZY)
+	loser.scale *= Vector2(1.7 - 0.6 * up, 0.15 + 0.62 * up + 0.03 * sin(_clock * 17.0))
+	if _since > NEXT + 0.9:
+		_dazed = ground + Vector2(0, -125.0)
 
 
 ## Carried home, very slowly.
@@ -530,8 +696,13 @@ func _wear(ground: Vector2, fall: float) -> void:
 	_prop.position = spot
 	# The drawing fills most of its picture.
 	_prop.scale = Vector2.ONE * wide / (_prop.texture.get_width() * 0.8) * (1.0 + 0.35 * exp(-_since * 7.0) * cos(_since * 26.0))
-	suffering.act_out(Fighter.State.GUARD if fmod(_since, 1.6) > 0.8 else Fighter.State.READY)
-	loser.position.x += sin(_clock * 38.0) * 2.5
+	# Everybody can see it. There is nowhere to hide.
+	var is_hiding := fmod(_since, 1.3) > 0.65
+	suffering.act_out(Fighter.State.GUARD if is_hiding else Fighter.State.DIZZY)
+	loser.scale *= Vector2(1.04, 0.9) if is_hiding else Vector2.ONE
+	loser.position.x += sin(_clock * 46.0) * (5.0 if is_hiding else 2.0)
+	if randf() < 0.12:
+		_add_effect("drop", ground + Vector2(randf_range(-60.0, 60.0), -170.0), Color("8fd4f5"), 0.9, 0.5)
 
 
 ## A shower that ends in a pile.
@@ -562,7 +733,10 @@ func _rain(ground: Vector2, share: float) -> void:
 	# Sinks a little further with every hit, and then looks out over the top.
 	var down := clampf(_since / 0.85, 0.0, 1.0)
 	var out := clampf((_since - 1.25) / 0.2, 0.0, 1.0)
-	loser.position.y -= out * (118.0 + 5.0 * sin(_clock * 3.4))
+	loser.position.y -= out * ((34.0 if move.is_see_through else 108.0) + 5.0 * sin(_clock * 3.4))
+	loser.rotation = out * 0.14 * sin(_clock * 3.4)
+	if out >= 1.0:
+		_dazed = loser.position + Vector2(0, -190.0)
 	loser.scale *= Vector2(1.0 + 0.1 * down, 1.0 - 0.16 * down - 0.07 * absf(sin(minf(_since, 1.0) * 31.0)))
 	suffering.act_out(Fighter.State.STUNNED if down < 1.0 else Fighter.State.DIZZY)
 
@@ -585,7 +759,7 @@ func _splat(ground: Vector2, share: float, fall: float) -> void:
 	var slide := maxf(0.0, _since - FLIGHT - 0.5)
 	suffering.act_out(Fighter.State.STUNNED)
 	loser.z_index = 3
-	var at := (ground + Vector2(0, -MIDDLE)).lerp(middle, out) + Vector2(0, 560.0 * slide * slide * near)
+	var at := (ground + Vector2(0, -MIDDLE)).lerp(middle, out) + Vector2(0, 230.0 * slide * slide * near)
 	_hold_loser(at, way * (1.0 - out) * 8.0 + 0.12 * way, lerpf(1.0, 3.5 * near, out * out))
 	if out >= 1.0:
 		_bump("glass", middle, 0.9)
@@ -646,25 +820,42 @@ func _stomp(ground: Vector2, fall: float) -> void:
 	# Peels itself off the ground, only to be flattened again.
 	var up := clampf((_since - 0.5) / 0.3, 0.0, 1.0) if _since < AGAIN else 0.0
 	var flutter := 0.03 * sin(_clock * 16.0)
+	if _since > AGAIN + 0.8:
+		up = 0.36 * smoothstep(AGAIN + 0.8, AGAIN + 1.3, _since) # Never quite the same again.
+		_dazed = ground + Vector2(0, -110.0)
 	loser.scale *= Vector2(1.45 - 0.3 * up, 0.12 + 0.5 * up + flutter)
 	suffering.act_out(Fighter.State.DIZZY)
 
 
-## Leg day.
+## Leg day. Until the legs can't keep up.
 func _run(ground: Vector2, fall: float) -> void:
+	const TIRED := 0.85
 	var size := 1.36 * ease(fall, 0.4)
 	_prop.visible = fall > 0.0
 	_size_prop(maxf(size, 0.01))
 	var middle := ground + Vector2(0, -118.0 * size)
 	_prop.position = middle + Vector2(0, sin(_clock * 40.0) * 2.0 * fall)
-	_prop.rotation = way * minf(_since * _since * 9.0, _since * 16.0)
+	var turn := minf(_since, TIRED)
+	var round_we_go := maxf(0.0, _since - TIRED) * 8.0
+	_prop.rotation = way * (turn * turn * 11.0 + round_we_go)
 	if fall < 1.0:
 		return
-	loser.scale *= 0.86
-	loser.position = ground + Vector2(sin(_since * 5.0) * 22.0, -14.0)
-	suffering.act_out(Fighter.State.DASH, MoveData.Motion.BITE, 0.0, -way * 3.0)
-	if randf() < 0.22:
-		_add_effect("drop", loser.position + Vector2(randf_range(-30.0, 30.0), -190.0), Color("8fd4f5"), 0.7, 0.45)
+	loser.scale *= 0.74
+	if _since < TIRED:
+		var slip := smoothstep(TIRED - 0.35, TIRED, _since)
+		loser.position = ground + Vector2(way * (-24.0 + 24.0 * slip) + sin(_since * 22.0) * 7.0, -14.0)
+		loser.rotation = way * 0.22
+		suffering.act_out(Fighter.State.DASH, MoveData.Motion.BITE, 0.0, -way * 5.0)
+		if randf() < 0.5:
+			_add_effect("drop", loser.position + Vector2(randf_range(-40.0, 40.0), -170.0), Color("8fd4f5"), 0.9, 0.45)
+		return
+	# Over the top, and over the top again.
+	_bump("tripped", ground, 0.5)
+	suffering.act_out(Fighter.State.STUNNED)
+	var rim := middle.distance_to(ground) - 14.0
+	loser.position = middle + Vector2(0, rim).rotated(way * round_we_go)
+	loser.rotation = way * round_we_go
+	_bump("over %d" % int(round_we_go / TAU), ground, 0.2)
 
 
 ## Turned all the way up.
@@ -679,7 +870,7 @@ func _blast(ground: Vector2, fall: float) -> void:
 	if fall < 1.0:
 		return
 	var number := int(_since / BEAT)
-	if _since < HOLD + 1.0 and "beat %d" % number not in _seen:
+	if "beat %d" % number not in _seen:
 		_bump("beat %d" % number, spot, 0.22)
 		_add_effect("ring", spot + Vector2(way * 40.0, -90.0), Style.SUN, 1.5, 0.45)
 	suffering.act_out(Fighter.State.STUNNED)
@@ -690,7 +881,15 @@ func _blast(ground: Vector2, fall: float) -> void:
 		loser.position = ground + Vector2(way * (30.0 * lift + 14.0 * _since), -46.0 * lift + sin(_clock * 41.0) * 5.0)
 		return
 	var gone := _since - HOLD
-	_hold_loser(ground + Vector2(way * (110.0 + 1500.0 * gone), -100.0 - 260.0 * gone), way * (1.25 + gone * 14.0))
+	var wall := _in_view(ground.x + way * 600.0, 46.0)
+	var flown := ground.x + way * (110.0 + 1500.0 * gone)
+	if (wall - flown) * way > 0.0:
+		_hold_loser(Vector2(flown, ground.y - 100.0 - 260.0 * gone), way * (1.25 + gone * 14.0))
+		return
+	# There is a fence there, and the music won't let it down.
+	_bump("fence", Vector2(wall, ground.y - 150.0), 0.8)
+	_hold_loser(Vector2(wall, ground.y - 170.0 + 16.0 * beat), way * PI / 2.0 + 0.1 * beat, 1.0)
+	loser.scale *= Vector2(1.25 + 0.1 * beat, 0.55 - 0.12 * beat)
 
 
 ## Red in the sun, black in the fire.
@@ -750,22 +949,39 @@ func _spray(ground: Vector2, share: float, fall: float, delta: float) -> void:
 			_add_effect("ray", ground + Vector2(way * randf_range(-40.0, 170.0), randf_range(-120.0, -20.0)), Color("eafff2"), 0.8, 0.6)
 
 
-## Tucked in, spun, and off it goes.
+## Tucked in, spun, off the fence and back.
 func _spin(ground: Vector2, fall: float) -> void:
-	const SPIN_UP := 0.55
+	const SPIN_UP := 0.4
+	const BACK := 0.85
+	const STOP := 1.55
 	_prop.visible = fall > 0.0
-	var gone := maxf(0.0, _since - SPIN_UP)
-	var at := ground + Vector2(way * 1500.0 * gone * gone, 0)
+	var far := _in_view(ground.x + way * 420.0, 150.0) - ground.x
+	var out := clampf((_since - SPIN_UP) / (BACK - SPIN_UP), 0.0, 1.0)
+	var back := ease(clampf((_since - BACK) / (STOP - BACK), 0.0, 1.0), 0.5)
+	var at := ground + Vector2(far * (out * out - 0.9 * back), 0)
 	_stand_prop(at - Vector2(0, _bounce_after_landing() + (1.0 - fall * fall) * 760.0), 1.22)
 	if fall < 1.0:
 		return
-	loser.modulate.a = 0.0
-	var turn := _since * _since * 30.0 + _since * 6.0
-	_prop.scale.x *= 0.72 + 0.28 * absf(cos(turn))
-	_prop.rotation = 0.05 * sin(turn * 0.5)
-	_prop.flip_h = cos(turn) < 0.0
-	if randf() < 0.4:
-		_add_effect("dust", at + Vector2(randf_range(-100.0, 100.0), 0), Color("e8dcc8"), 0.7, 0.35)
+	if _since > BACK:
+		_bump("fence", ground + Vector2(far, -60.0), 0.6)
+	var spin := minf(_since, STOP)
+	var turn := spin * 26.0 - 6.0 * spin * spin
+	if _since < STOP:
+		_prop.scale.x *= 0.72 + 0.28 * absf(cos(turn))
+		_prop.rotation = 0.05 * sin(turn * 0.5)
+		_prop.flip_h = cos(turn) < 0.0
+		if randf() < 0.4:
+			_add_effect("dust", at + Vector2(randf_range(-100.0, 100.0), 0), Color("e8dcc8"), 0.7, 0.35)
+	# The head goes round as well, and round, long after the shell has stopped.
+	var rim := _prop.position.y + _top_of_prop() * 1.22
+	var wobble := sin(_since * 7.0)
+	loser.scale *= 0.8
+	loser.scale.x *= cos(turn) if _since < STOP and absf(cos(turn)) > 0.25 else 1.0
+	loser.position = Vector2(at.x + (0.0 if _since < STOP else 12.0 * wobble), rim + 46.0)
+	loser.rotation = 0.0 if _since < STOP else 0.16 * wobble
+	suffering.act_out(Fighter.State.STUNNED if _since < STOP else Fighter.State.DIZZY)
+	if _since >= STOP:
+		_dazed = Vector2(loser.position.x + 14.0 * wobble, rim - 125.0)
 
 
 ## There's always room for one more.
@@ -830,12 +1046,27 @@ func _stick(ground: Vector2, fall: float) -> void:
 ## Distance from the middle of the prop's picture down to where it ends, at its
 ## usual size.
 func _bottom_of_prop() -> float:
-	if _bottom == 0.0:
+	_measure()
+	return _bottom
+
+
+## The same, up to where it begins. Less than 0.
+func _top_of_prop() -> float:
+	_measure()
+	return _top
+
+
+func _measure() -> void:
+	if _top == INF:
 		var picture := _prop.texture.get_image()
 		if picture.is_compressed():
 			picture.decompress()
-		_bottom = (picture.get_used_rect().end.y - picture.get_height() / 2.0) * _unit
-	return _bottom
+		var used := picture.get_used_rect()
+		_bottom = (used.end.y - picture.get_height() / 2.0) * _unit
+		_top = (used.position.y - picture.get_height() / 2.0) * _unit
+		_is_solid = not move.is_see_through
+		for spot: Vector2 in [Vector2(0.38, 0.62), Vector2(0.62, 0.62), Vector2(0.4, 0.72), Vector2(0.6, 0.42)]:
+			_is_solid = _is_solid and picture.get_pixelv(used.position + Vector2i(Vector2(used.size) * spot)).a > 0.95
 
 
 func _draw() -> void:
@@ -866,8 +1097,25 @@ func _draw() -> void:
 		for i in 7:
 			var at := _hole + Vector2((i - 3) * 27.0, -8.0 - 13.0 * (3 - absi(i - 3)) * 0.8)
 			draw_circle(at, 20.0, Color("8a5a34") if i % 2 else Color("a8733f"))
+	_draw_dazed()
 	if _eyes != Vector2.INF:
 		for side: float in [-1.0, 1.0]:
 			var at := _eyes + Vector2(side * 24.0, 62.0)
 			draw_circle(at, 15.0, Color.WHITE)
 			draw_circle(at + Vector2(-way * 4.0, 2.0), 6.0, Style.INK)
+
+
+## Stars go round, half of them behind the head.
+func _draw_dazed() -> void:
+	if _dazed == Vector2.INF:
+		return
+	for i in 4:
+		var turn := _clock * 4.2 + i * TAU / 4.0
+		var at := _dazed + Vector2(cos(turn) * 62.0, sin(turn) * 17.0)
+		var size := 13.0 + 4.0 * sin(turn)
+		var star := PackedVector2Array()
+		for j in 10:
+			star.append(at + Vector2.from_angle(j * TAU / 10.0 + _clock * 2.0) * size * (1.0 if j % 2 == 0 else 0.48))
+		draw_colored_polygon(star, Style.SUN)
+		star.append(star[0])
+		draw_polyline(star, Style.INK, 3.5, true)

@@ -119,6 +119,7 @@ prop = ExtResource("finisher_0")
 script = ExtResource("finisher")
 title = "Snack Attack"
 kind = 15
+is_see_through = true
 prop = ExtResource("seed_picture")
 
 [resource]

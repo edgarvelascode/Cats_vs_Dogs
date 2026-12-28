@@ -89,6 +89,8 @@ var _lift := 0.0
 var tumble := 0.0
 ## How hard the last hit was: 0 for a nip, 1 for the hardest.
 var hurt := 0.5
+## Nothing but a pained face, whatever it is doing.
+var suffers := false
 var _snaps := false
 var _last_state := Fighter.State.READY
 var _until_blink := randf_range(0.5, 4.0)

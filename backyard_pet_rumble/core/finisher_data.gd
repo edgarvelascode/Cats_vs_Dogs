@@ -61,5 +61,7 @@ enum Kind {
 @export var act := &""
 ## Drawn very large. Some moves can do without.
 @export var prop: Texture2D
+## You can see who is inside or under it, even where the drawing doesn't say so.
+@export var is_see_through := false
 ## Other props that fall along with it, for a finisher with many pieces.
 @export var more_props: Array[Texture2D] = []

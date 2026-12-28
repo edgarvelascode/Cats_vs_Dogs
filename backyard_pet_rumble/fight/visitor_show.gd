@@ -329,6 +329,8 @@ func icing(ground: Vector2, fall: float) -> void:
 	var wobble := sin(_clock * 7.0) * 0.03
 	_squash(0.86, 0.86)
 	loser.rotation = wobble
+	# Only the head stays above it.
+	loser.position = ground + Vector2(sin(wobble) * 90.0, -96.0 * _part(0.2, done - 0.2))
 	for i in TIERS.size():
 		var grow := _part(i * EACH, EACH)
 		if grow > 0.0:
@@ -338,7 +340,7 @@ func icing(ground: Vector2, fall: float) -> void:
 				_bump("tier %d" % i, ground, 0.15)
 	var drop := _part(done + 0.15, 0.25)
 	if drop > 0.0:
-		_put("cherry", ground + Vector2(sin(wobble) * 190.0, -178.0 - 420.0 * (1.0 - drop * drop)), 0.4, wobble * 3.0)
+		_put("cherry", ground + Vector2(sin(wobble) * 260.0, -268.0 - 420.0 * (1.0 - drop * drop)), 0.4, wobble * 3.0)
 	if drop >= 1.0:
 		_bump("cherry", ground + Vector2(0, -190.0), 0.3)
 
@@ -366,9 +368,11 @@ func checked_twice(ground: Vector2, fall: float) -> void:
 			_stamp_words("NICE", beside + Vector2(0, -4), Color("5fc07a"), -0.06, true)
 	suffering.act_out(Fighter.State.STUNNED if _since < 0.35 or _since > AGAIN else Fighter.State.READY)
 	if _since < AGAIN:
+		loser.suffers = _since < 0.35
 		return
 	_land(ground)
-	_squash(1.5, 0.16 + 0.03 * sin(_clock * 15.0))
+	var curl := _part(AGAIN + 0.7, 0.5)
+	_squash(1.5 - 0.3 * curl, 0.16 + 0.26 * curl + 0.03 * sin(_clock * 15.0))
 	if _since > AGAIN + 0.36:
 		_stamp_words("NAUGHTY", ground + Vector2(0, -20.0), Color("ff5a4a"), -0.1, false)
 
@@ -591,6 +595,7 @@ func wait_for_it(ground: Vector2, fall: float) -> void:
 			_add_effect("puff", ground, Color(0.6, 0.57, 0.6), 1.2, 0.7)
 			_bump("pfft", ground, 0.1)
 		suffering.act_out(Fighter.State.READY)
+		loser.suffers = false
 		# Is that it?
 		if _since > BURNT + 0.35 and _once("huh"):
 			_say("?", ground + Vector2(-10.0, -215.0), Style.PAPER, 0.5)
