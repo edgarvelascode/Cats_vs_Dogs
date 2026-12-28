@@ -1192,7 +1192,7 @@ func _start_rush(rush: Rush) -> void:
 
 func _show_daily() -> void:
 	var screen := DailyScreen.new()
-	screen.daily = Daily.new(PETS, Daily.today(), VISITORS if Season.is_on() else [] as Array[PetData])
+	screen.daily = Daily.for_today(PETS, VISITORS)
 	screen.back_wanted.connect(show_start.bind(false, true))
 	screen.fight_wanted.connect(_start_daily.bind(screen.daily))
 	_show(screen)

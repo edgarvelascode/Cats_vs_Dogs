@@ -64,6 +64,14 @@ func _celebrate(everyone: Array[PetData], visitors: Array[PetData], day: int) ->
 	level = special[5]
 
 
+## The one to play now. The visitors only take part during the holidays.
+static func for_today(pets: Array[PetData], visitors: Array[PetData]) -> Daily:
+	var guests: Array[PetData] = []
+	if Season.is_on():
+		guests = visitors
+	return Daily.new(pets, today(), guests)
+
+
 ## Days since 1970, by the clock on this device.
 static func today() -> int:
 	var now := Season.date().duplicate()

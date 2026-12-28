@@ -1276,6 +1276,12 @@ func _test_daily() -> void:
 		before = daily.twist
 		twists[daily.twist] = true
 	_check("Every twist comes round", twists.size() == Twist.Kind.size() - 1)
+	var usual_day := Season.pretend
+	for month: int in [1, 6, 12]:
+		Season.pretend = { "year": 2026, "month": month, "day": 28 }
+		var now := Daily.for_today(pets, _visitors())
+		_check("There is a daily challenge in month %d, with visitors only in December" % month, now != null and now.pet != null and Season.is_visitor(now.rival.name) == (month == 12))
+	Season.pretend = usual_day
 	DirAccess.remove_absolute(Daily.FILE)
 	Daily.win(100)
 	Daily.win(100)
