@@ -24,7 +24,7 @@ func _wield(id: String, end: Vector2, size: float, turn: float) -> void:
 ## He knows every hole in this yard.
 func dig_site(ground: Vector2) -> void:
 	## When and in which hole the rival looks out, and from where he swings.
-	const POPS: Array[Vector3] = [Vector3(1.24, 1, -88), Vector3(1.68, -1, -330), Vector3(2.12, 0, -205)]
+	const POPS: Array[Vector3] = [Vector3(1.24, 1, -88), Vector3(1.68, -1, -362), Vector3(2.12, 0, -205)]
 	const BLOW := 0.3
 	const APART := 142.0
 	_go(ground - Vector2(way * 205.0, 0), 0.1, 0.4)
@@ -70,7 +70,7 @@ func dig_site(ground: Vector2) -> void:
 		if up > 0.02:
 			loser.modulate.a = 1.0
 			loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
-			_sit_in(hole.x, ground.y + 4.0, up, 0.8)
+			_sit_in(hole.x, ground.y + 4.0, up * 1.36, 0.8)
 			_bury_below(ground.y + 6.0)
 			_rival_does(Fighter.State.READY, PetRig.Face.SCARED if i == 0 or (is_last and blow > 0.3) else PetRig.Face.CALM)
 			if i == 1 and up > 0.7:
@@ -90,7 +90,7 @@ func dig_site(ground: Vector2) -> void:
 		# Had enough. And a bump to prove it.
 		loser.modulate.a = 1.0
 		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
-		_sit_in(ground.x, ground.y + 4.0, tired * 0.9, 0.8)
+		_sit_in(ground.x, ground.y + 4.0, tired * 1.15, 0.8)
 		_bury_below(ground.y + 6.0)
 		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 		_dot(loser.head_place() + Vector2(6.0, -58.0), 15.0 * tired, Color("ff8a8a"))
@@ -140,7 +140,7 @@ func bone_solo(ground: Vector2) -> void:
 			blow = pow(_at(HIT - 0.15, 0.15), 2.0)
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM if _time < HIT or _time > OUCH else PetRig.Face.SHUT)
 		winner.rotation = way * 0.12 * _at(OUCH + 0.1, 0.15) * (1.0 - _at(AGAIN - 0.2, 0.1))
-		winner.grip = winner.position + Vector2(way * 56.0, -88.0 + 26.0 * blow)
+		winner.grip = winner.position + Vector2(way * 56.0, -128.0 + 66.0 * blow)
 		_wield("bone_mallet", MALLET_END, 0.86, lerpf(-0.5, 1.0, blow))
 	if _time < HIT:
 		loser.position = ground.lerp(where, _at(0.6, 0.4)) - Vector2(0, sin(_at(0.6, 0.4) * PI) * 110.0)
@@ -228,8 +228,8 @@ func chew_toy(ground: Vector2) -> void:
 
 ## She's in there somewhere.
 func stop_hitting_yourself(ground: Vector2) -> void:
-	const BLOWS: Array[float] = [1.36, 1.76, 2.42]
-	const OUT := 2.62
+	const BLOWS: Array[float] = [1.36, 1.76, 2.5]
+	const OUT := 2.72
 	if _time < HIT:
 		_go(ground, 0.5, 0.5)
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
@@ -248,7 +248,7 @@ func stop_hitting_yourself(ground: Vector2) -> void:
 		var is_last := number == 2
 		var start := 1.05 if number == 0 else BLOWS[number - 1] + 0.12
 		# The paw goes out by itself, all the way.
-		var away := ground + float_by + Vector2(-way * 128.0, -166.0)
+		var away := ground + float_by + Vector2(-way * 158.0, -150.0)
 		var chin := loser.head_place() + Vector2(-way * 34.0, 14.0)
 		var draws := smoothstep(start, start + 0.16, _time)
 		var blow := pow(_at(due - 0.07, 0.07), 2.0)
@@ -286,11 +286,11 @@ func stop_hitting_yourself(ground: Vector2) -> void:
 ## All of them, for once in agreement.
 func the_other_eight(ground: Vector2) -> void:
 	const LIFT := 1.2
-	var side := _roomy_side(ground, 400.0)
+	var side := _roomy_side(ground, 480.0)
 	var up := ease(_at(LIFT, 0.3), 0.5)
 	var walked := maxf(0.0, _time - LIFT - 0.2)
 	# To the edge of the yard, where they stop for a word.
-	var far := absf(_in_view(ground.x + side * 330.0, 280.0) - ground.x)
+	var far := absf(_in_view(ground.x + side * 330.0, 356.0) - ground.x)
 	var march := side * minf(135.0 * walked, far)
 	var is_walking := absf(march) < far
 	var step := sin(walked * 8.0) * float(is_walking)
@@ -308,7 +308,7 @@ func the_other_eight(ground: Vector2) -> void:
 	for i in 8:
 		var is_bearer := i < 4
 		# Four underneath, and four behind, looking sad about it.
-		var place := Vector2(side * (i - 1.5) * 66.0, -44.0) if is_bearer else Vector2(-side * (196.0 + (i - 4) * 74.0), -56.0 - 40.0 * ((i - 4) % 2))
+		var place := Vector2(side * (i - 1.5) * 82.0, -44.0) if is_bearer else Vector2(-side * (222.0 + (i - 4) * 74.0), -56.0 - 40.0 * ((i - 4) % 2))
 		var bob := Vector2(0, absf(sin(walked * 8.0 + i * 0.7)) * -10.0 * float(is_walking) + 4.0 * sin(_clock * 3.0 + i))
 		var late := clampf(_at(0.5, 0.5) * 1.5 - i * 0.06, 0.0, 1.0)
 		var from := ground + Vector2(-side * 620.0, -260.0 - 50.0 * (i % 3))
@@ -402,6 +402,12 @@ func unclogged(ground: Vector2) -> void:
 		_cue(PULL, "slide_up", 0.9, -4.0)
 	var crown := _head_high + 34.0
 	var cup := ground + Vector2(sin(_clock * 50.0) * 4.0 * float(high > 1.2), -crown * high - 88.0 - _drop(HIT, 0.4))
+	if _time < 0.6:
+		# Up, and out of the picture.
+		winner.position = _home.lerp(Vector2(ground.x - way * 58.0, ground.y - SKY), pow(_at(0.26, 0.34), 1.6))
+		if _time > 0.26:
+			_winner_does(Fighter.State.HOP, PetRig.Face.ROAR)
+			_cue(0.28, "slide_up", 1.4, -10.0)
 	if _time < POP:
 		if _time > 0.6:
 			_put("plunger", cup, SIZE)
@@ -487,6 +493,7 @@ func escargot(ground: Vector2) -> void:
 		suffering.facing = -way if looks else way
 		loser.position.x += way * (18.0 + 6.0 * sin(_clock * 20.0))
 		loser.rotation = way * (0.12 if not looks else 0.04)
+		loser.z_index = 1
 		_sweat()
 		for i in 5:
 			_cue(1.1 + i * 0.28, "glug", 0.6 + 0.05 * i, -9.0 + i)
@@ -562,9 +569,10 @@ func old_faithful(ground: Vector2) -> void:
 		loser.scale *= 0.86
 		loser.position = Vector2(ground.x, rim - 64.0 - 6.0 * absf(sin(_clock * 13.0)) * _now_and_then(2.9, 1.0))
 		_bury_below(rim)
-		if _now_and_then(3.4, 0.5) > 0.5:
-			_add_effect("ring", Vector2(ground.x + randf_range(-40.0, 40.0), rim), WATER, 0.6, 0.3)
-			_cue(3.6, "glug", 1.4, -8.0)
+		for i in 4:
+			if _when(3.3 + 0.32 * i, "bubble %d" % i):
+				_add_effect("ring", Vector2(ground.x - 40.0 + 28.0 * i, rim), Color("eafff2"), 0.5, 0.35)
+				_hear("glug", 1.3 + 0.15 * i, -10.0)
 	if high < 8.0:
 		return
 	var left := PackedVector2Array()
@@ -621,7 +629,7 @@ func garlic_press(ground: Vector2) -> void:
 	# He hangs on the handle with all he has, which isn't much.
 	var knob := hinge + Vector2(-way * (LONG + 114.0), -36.0).rotated(lift)
 	if _time < 0.62:
-		_go(ground - Vector2(way * 190.0, 0), 0.2, 0.4)
+		_leap(Vector2(knob.x - way * 74.0, minf(ground.y, knob.y + 112.0)), 0.22, 0.4, 90.0)
 	elif _time < OPEN:
 		var dip := 0.0
 		for due in SQUEEZES:
@@ -918,9 +926,9 @@ func loose_thread(ground: Vector2) -> void:
 
 ## The instructions were for a lamp.
 func wrong_way_up(ground: Vector2) -> void:
-	const DONE := 1.72
-	const MIRROR := 2.35
-	const SEES := 2.72
+	const DONE := 1.55
+	const MIRROR := 2.2
+	const SEES := 2.6
 	_go(ground - Vector2(way * 120.0, 0), 0.4, 0.45)
 	if _time < DONE:
 		if _time > 0.5:
@@ -979,6 +987,8 @@ func wrong_way_up(ground: Vector2) -> void:
 	var head := loser.get_node_or_null("Parts/Head") as Node2D
 	if head:
 		head.transform = Transform2D(PI + 0.12 * sin(_since * 4.5) * still, head.scale, 0.0, head.position + Vector2(0, -122.0))
-	for side: float in [-1.0, 0.0, 1.0]:
-		var at := loser.position + Vector2(side * 20.0, -70.0)
-		_line(PackedVector2Array([at - Vector2(0, 9), at + Vector2(0, 9)]), Color("ff5a4a"), 3.0)
+	var neck := loser.position + Vector2(0, -72.0)
+	_line(PackedVector2Array([neck - Vector2(40.0, 3.0), neck + Vector2(0, 4.0), neck + Vector2(40.0, -3.0)]), Color("ff5a4a"), 5.0)
+	for i in 5:
+		var at := neck + Vector2((i - 2) * 17.0, 0)
+		_line(PackedVector2Array([at + Vector2(-3.0, -11.0), at + Vector2(3.0, 11.0)]), Color("ff5a4a"), 5.0)

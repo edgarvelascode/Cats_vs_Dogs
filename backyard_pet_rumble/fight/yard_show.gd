@@ -39,7 +39,7 @@ func trash_day(ground: Vector2) -> void:
 	_sit_in(bin.x, rim, out)
 	_rival_does(Fighter.State.GUARD if _time < 1.5 else Fighter.State.READY, PetRig.Face.HURT if _time < 1.3 else PetRig.Face.SCARED if _time < 1.8 else PetRig.Face.CALM)
 	# The lid, and then the lid with somebody on it.
-	var top := Vector2(bin.x, rim - 22.0 - 86.0 * peek)
+	var top := Vector2(bin.x, rim - 22.0 - 108.0 * peek)
 	if _time < 1.35:
 		return
 	var paw := winner.paw_place()
@@ -69,11 +69,13 @@ func _squash_winner(landed: float) -> void:
 func pickup_day(ground: Vector2) -> void:
 	const SIZE := 1.62
 	const LONG := 185.0
+	const LEAVES := 2.95
 	var stop := ground.x + way * 236.0
 	var away := maxf(0.0, _in_view(ground.x + way * 900.0, 40.0) - stop) if way > 0 else minf(0.0, _in_view(ground.x + way * 900.0, 40.0) - stop)
 	var x := lerpf(ground.x - way * 1100.0, stop, ease(_at(0.62, 0.52), 0.75))
 	x -= way * 58.0 * smoothstep(1.5, 1.75, _time)
 	x += (away + way * 58.0) * ease(_at(2.35, 0.7), 1.8)
+	x += way * 1500.0 * pow(_at(LEAVES, 0.8), 2.0)
 	var shaking := sin(_clock * 60.0) * (2.0 + 7.0 * float(_is_between(1.88, 2.25)))
 	var rear := Vector2(x - way * LONG, ground.y - 96.0)
 	# Out of the way first. He heard it coming.
@@ -122,13 +124,29 @@ func pickup_day(ground: Vector2) -> void:
 	loser.rotation = way * (PI / 2.0 + 0.1 * sin(_clock * 15.0))
 	loser.position = inside + Vector2(-way * (38.0 + 9.0 * sin(_clock * 9.0)), shaking * 0.4)
 	if _time > 2.05:
-		_winner_does(Fighter.State.READY if _time < 2.5 else Fighter.State.WON)
+		_winner_does(Fighter.State.READY if _time < 3.5 else Fighter.State.WON, PetRig.Face.CALM if _time < 3.5 else PetRig.Face.OWN)
+	if _time > LEAVES + 0.12:
+		# Even they don't want it.
+		var from := Vector2(stop + away - way * LONG, ground.y - 70.0)
+		var spot := Vector2(_in_view(from.x, 150.0), ground.y)
+		var fell := _at(LEAVES + 0.12, 0.3)
+		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
+		_cue(LEAVES, "horn", 1.2, -10.0)
+		if fell < 1.0:
+			_hold_loser(_arc(from, spot + Vector2(0, -MIDDLE), fell, 90.0), way * TAU * fell)
+			return
+		_bump("thrown out", spot, 0.6, "clang")
+		loser.rotation = 0.0
+		loser.position = spot
+		_squash(1.0 + _wobble(LEAVES + 0.42, 0.2), 1.0 - _wobble(LEAVES + 0.42, 0.2))
+		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT if _time < 3.9 else PetRig.Face.CALM)
+		_put("peel", loser.head_place() + Vector2(0, -56.0), 0.36, 0.1 * sin(_clock * 3.0))
 
 
 ## Who, me?
 func took_the_blame(ground: Vector2) -> void:
 	const SIZE := 1.32
-	var bag := ground + Vector2(-way * 62.0, -40.0)
+	var bag := ground + Vector2(-way * 98.0, -26.0)
 	_go(ground - Vector2(way * 150.0, 0), 0.12, 0.3)
 	if _time < 0.5:
 		bag = winner.paw_place() + Vector2(way * 26.0, -10.0)
@@ -140,7 +158,7 @@ func took_the_blame(ground: Vector2) -> void:
 	if _time > 0.5:
 		_bump("bag", bag, 0.15, "chime")
 		_rival_does(Fighter.State.READY, PetRig.Face.CALM if _time < 0.78 else PetRig.Face.SCARED)
-	_put("loot_bag", bag, 0.44, _wobble(0.5, 0.2))
+	_put("loot_bag", bag, 0.44, _wobble(0.5, 0.2)).z_index = 1
 	var drop := _drop(HIT, 0.34)
 	if _time > 0.66:
 		var cell := _stand("cell", ground + Vector2(0, 14.0 - drop - _settle(HIT, 16.0)), SIZE)
@@ -200,7 +218,7 @@ func bury_the_bone(ground: Vector2) -> void:
 	loser.position = ground + Vector2(sin(_clock * 15.0) * 3.0 * float(_time < 1.7), sunk)
 	_bury_below(ground.y + 8.0)
 	var pat := 0.0
-	for at: float in [1.98, 2.2]:
+	for at: float in [2.0, 2.26]:
 		pat = maxf(pat, 1.0 - absf(_time - at) / 0.1)
 		if _time > at:
 			_bump("pat %.1f" % at, ground - Vector2(0, 20), 0.2, "thump")
@@ -212,12 +230,12 @@ func bury_the_bone(ground: Vector2) -> void:
 	var rest := Vector2(ground.x, minf(ground.y - 50.0 * heap - 14.0, top.y))
 	if _time > 1.3:
 		var laid := _at(1.5, 0.2)
-		_put("biscuit/bone", (winner.paw_place() + Vector2(way * 24.0, -8.0)).lerp(rest, laid), 0.86, _wobble(1.7, 0.2) + 0.07 * sin(_clock * 3.0) * smoothstep(2.62, 2.8, _time))
+		_put("biscuit/bone", (winner.paw_place() + Vector2(way * 24.0, -8.0)).lerp(rest + Vector2(0, 12.0 * pat), laid), 0.86, _wobble(1.7, 0.2) + 0.07 * sin(_clock * 3.0) * smoothstep(2.62, 2.8, _time))
 	if _time > 1.1:
 		acting.act_out(Fighter.State.READY)
 	if _time > 1.35:
 		winner.position.x += way * 40.0 * smoothstep(1.35, 1.5, _time)
-		winner.grip = winner.position + Vector2(way * 70.0, -92.0) if _time < 1.72 else rest + Vector2(-way * 26.0, -30.0 + 34.0 * pat) if _time < 2.4 else Vector2.INF
+		winner.grip = winner.position + Vector2(way * 70.0, -92.0) if _time < 1.72 else rest + Vector2(-way * 26.0, -46.0 + 50.0 * pat) if _time < 2.4 else Vector2.INF
 	if _time > 2.6:
 		_cue(2.62, "slide_up", 1.4, -12.0)
 		_winner_does(Fighter.State.READY, PetRig.Face.HURT)
@@ -272,6 +290,8 @@ func return_to_sender(ground: Vector2) -> void:
 		_rival_does(Fighter.State.READY, PetRig.Face.CALM if _now_and_then(3.0) <= 0.0 else PetRig.Face.SHUT)
 		_forehead("NO")
 	var parcel := _stand("parcel", at + Vector2(0, 4.0), 0.8)
+	parcel.position.y -= 26.0 * sin(_at(3.45, 0.24) * PI)
+	_cue(3.45, "boing", 1.6, -12.0)
 	parcel.rotation = -way * (1.0 - t) * 7.0 + _wobble(landed, 0.14) + _wobble(2.38, 0.08)
 	if _time < 2.6:
 		_winner_does(Fighter.State.READY)
@@ -308,7 +328,7 @@ func fetch(ground: Vector2) -> void:
 	# Head first. The rest of it is still coming to terms with that.
 	var wag := _wobble(BACK, 0.3, 26.0, 3.0) + 0.16 * sin(_clock * 22.0) * _now_and_then(BACK + 0.5, 0.8)
 	loser.rotation = PI + wag
-	loser.position = ground + Vector2(sin(wag) * 100.0, 34.0 - _head_high - SKY * (1.0 - down * down))
+	loser.position = ground + Vector2(sin(wag) * 100.0, 72.0 - _head_high - SKY * (1.0 - down * down))
 	_bury_below(ground.y + 6.0)
 	if down < 1.0:
 		return
@@ -318,7 +338,7 @@ func fetch(ground: Vector2) -> void:
 	var brought := smoothstep(2.35, 2.55, _time)
 	if _is_between(2.3, 2.62):
 		winner.grip = winner.position + Vector2(way * 74.0, -30.0)
-	_put("biscuit/bone", winner.paw_place().lerp(ground + Vector2(-way * 96.0, -12.0), brought), 0.5, -0.2 * way)
+	_put("biscuit/bone", winner.paw_place().lerp(ground + Vector2(-way * 128.0, -12.0), brought), 0.5, -0.2 * way)
 	if _time > 2.6:
 		# Again! Again!
 		_winner_does(Fighter.State.WON)
@@ -331,7 +351,8 @@ func bath_time(ground: Vector2) -> void:
 	const SIZE := 1.3
 	var rim := ground.y - _height("marmalade/tub") * SIZE + 70.0
 	var drop := _drop(HIT, 0.36)
-	_go(ground - Vector2(way * 176.0, 0), 1.2, 0.3)
+	_go(ground - Vector2(way * 206.0, 0), 1.2, 0.3)
+	winner.z_index = int(_is_between(1.2, 2.65))
 	if _time > 0.6:
 		_stand("marmalade/tub", ground + Vector2(0, 10.0 - drop - _settle(HIT, 14.0)), SIZE).rotation = _wobble(HIT, 0.05)
 	if _time < HIT:
@@ -341,7 +362,7 @@ func bath_time(ground: Vector2) -> void:
 		_splash(ground + Vector2(0, -110), Color("8fd4f5"), 22, 110.0)
 	# One paw on the head, and down.
 	var under := smoothstep(1.62, 1.74, _time) * (1.0 - smoothstep(2.14, 2.26, _time))
-	_sit_in(ground.x, rim, 1.15 - 1.3 * under)
+	_sit_in(ground.x, rim, 1.5 - 1.65 * under)
 	_rival_does(Fighter.State.READY if _time > 1.3 else Fighter.State.STUNNED, PetRig.Face.HURT if _time < 1.25 else PetRig.Face.SCARED if _time < 2.0 else PetRig.Face.ROAR if _time < 3.2 else PetRig.Face.CALM)
 	loser.position.x += sin(_clock * 26.0) * 5.0 * float(_time < 1.6)
 	if _is_between(1.35, 2.0):
@@ -549,6 +570,7 @@ func say_cheese(ground: Vector2) -> void:
 	const GLASS := 1.32
 	const SLIDES := 1.95
 	const GONE := 2.95
+	_cheers_at = 3.65
 	_leap(ground - Vector2(way * 132.0, 0), 0.35, 0.3, 90.0)
 	_leap(_home, 1.4, 0.3, 80.0)
 	if _is_between(0.66, 1.36):
@@ -563,8 +585,6 @@ func say_cheese(ground: Vector2) -> void:
 	var out := _at(HIT, GLASS - HIT)
 	if _time > GONE:
 		_crash(Vector2(_in_view(ground.x, 190.0), ground.y), _time - GONE)
-		if _time < GONE + 0.7:
-			_winner_does(Fighter.State.READY)
 		return
 	var slide := maxf(0.0, _time - SLIDES)
 	_rival_does(Fighter.State.STUNNED, PetRig.Face.SCARED if out < 1.0 else PetRig.Face.HURT if _time < SLIDES else PetRig.Face.CALM)
@@ -586,7 +606,9 @@ func say_cheese(ground: Vector2) -> void:
 		for i in 7:
 			var arm := Vector2.from_angle(i * 0.9 + 0.3) * near
 			var bend := arm * (34.0 + 9.0 * (i % 3)) + arm.orthogonal() * (9.0 if i % 2 else -9.0)
-			draw_polyline(PackedVector2Array([corner, corner + bend, corner + arm * (78.0 + 24.0 * (i % 3))]), Color(1, 1, 1, 0.9), 3.5 * near, true))
+			var crack := PackedVector2Array([corner, corner + bend, corner + arm * (78.0 + 24.0 * (i % 3))])
+			draw_polyline(crack, Style.INK, 11.0 * near, true)
+			draw_polyline(crack, Color.WHITE, 6.0 * near, true))
 	var flash := 1.0 - _at(GLASS, 0.22)
 	if flash > 0.0:
 		_drawings.append(func() -> void: draw_rect(Rect2(view * Vector2.ZERO, screen * near), Color(1, 1, 1, 0.85 * flash)))
@@ -594,7 +616,7 @@ func say_cheese(ground: Vector2) -> void:
 
 ## There's always room for one more.
 func pouch_potato(ground: Vector2) -> void:
-	const SMALL := 0.66
+	const SMALL := 0.56
 	_go(ground - Vector2(way * 200.0, 0), 0.2, 0.4)
 	var hop := 0.0
 	for at: float in [1.62, 2.02]:
@@ -606,9 +628,9 @@ func pouch_potato(ground: Vector2) -> void:
 		if hop > 0.0:
 			suffering.act_out(Fighter.State.GUARD)
 	winner.position.y -= 74.0 * hop
-	var belly := winner.position + Vector2(way * 10.0, -52.0)
+	var belly := winner.position + Vector2(way * 12.0, -44.0)
 	if _time > 0.55:
-		var pouch := _put("pouch", belly, 0.52 * ease(_at(0.55, 0.2), 0.4), 0.0)
+		var pouch := _put("pouch", belly, 0.6 * ease(_at(0.55, 0.2), 0.4), 0.0)
 		pouch.scale.y *= 1.0 + 0.16 * hop
 	if _is_between(0.6, HIT):
 		# Come on in.
@@ -621,7 +643,7 @@ func pouch_potato(ground: Vector2) -> void:
 	z_index = 2
 	var t := _at(0.8, 0.42)
 	loser.scale *= lerpf(1.0, SMALL, t)
-	loser.position = _arc(ground, belly + Vector2(0, _head_high * SMALL - 40.0), t, 190.0)
+	loser.position = _arc(ground, belly + Vector2(0, _head_high * SMALL - 56.0), t, 190.0)
 	loser.rotation = way * -TAU * t
 	_rival_does(Fighter.State.STUNNED, PetRig.Face.SCARED)
 	if t < 1.0:
@@ -692,6 +714,7 @@ func jack_in_the_box(ground: Vector2) -> void:
 	const SIZE := 1.14
 	const OPENS := 1.72
 	const SHUTS := 2.62
+	const AGAIN := 3.6
 	var rim := ground.y - _height("jack_box") * SIZE + 20.0
 	var drop := _drop(HIT, 0.36)
 	_go(ground - Vector2(way * 205.0, 0), 1.0, 0.25)
@@ -716,8 +739,16 @@ func jack_in_the_box(ground: Vector2) -> void:
 	var lid := Vector2(ground.x, rim)
 	_bump("open", lid, 0.6, "boing")
 	var out := _time - OPENS
-	if _time < SHUTS:
-		var high := 72.0 + 86.0 * exp(-out * 1.7) * cos(out * 13.0) if out > 0.1 else 1560.0 * out
+	var is_again := _is_between(AGAIN, AGAIN + 0.62)
+	if is_again:
+		# By itself this time.
+		_bump("again", lid, 0.5, "boing")
+		_winner_does(Fighter.State.HOP if _time < AGAIN + 0.3 else Fighter.State.READY, PetRig.Face.SCARED)
+		winner.position -= Vector2(way * 20.0, 60.0 * sin(_at(AGAIN, 0.3) * PI))
+	if _time < SHUTS or is_again:
+		var high := 132.0 + 116.0 * exp(-out * 1.7) * cos(out * 13.0) if out > 0.1 else 2300.0 * out
+		if is_again:
+			high = 190.0 * sin(_at(AGAIN, 0.62) * PI)
 		var lean := sin(out * 6.0) * 0.24
 		var seat := lid + Vector2(sin(lean) * high, -high)
 		loser.scale *= 0.74
@@ -725,22 +756,27 @@ func jack_in_the_box(ground: Vector2) -> void:
 		loser.rotation = lean
 		_rival_does(Fighter.State.STUNNED, PetRig.Face.SCARED)
 		_spring(lid, seat)
-		if _time > SHUTS - 0.12:
+		if _is_between(SHUTS - 0.12, SHUTS):
 			loser.position = seat.lerp(lid + Vector2(0, 100.0), _at(SHUTS - 0.12, 0.12))
 		return
 	# Back inside. Nearly all of it.
 	_bump("shut", lid, 0.4, "thump")
-	_sit_in(ground.x, rim, 0.5 + 0.16 * _now_and_then(3.5))
-	_rival_does(Fighter.State.READY, PetRig.Face.HURT if _time < 3.3 else PetRig.Face.CALM)
+	_sit_in(ground.x, rim, 0.9 + 0.16 * _now_and_then(4.6))
+	_rival_does(Fighter.State.READY, PetRig.Face.HURT if _time < 3.3 or _time > AGAIN else PetRig.Face.CALM)
 
 
 ## From Grandma, with love.
 func ugly_sweater(ground: Vector2) -> void:
 	const OUT := 1.72
-	var drop := _drop(HIT, 0.4)
 	if _time < HIT:
-		if _time > 0.58:
-			_put("sweater", ground + Vector2(0, -150.0 - drop), 1.2, 0.1 * sin(_clock * 9.0))
+		# Out of his coils, and over the rival's head.
+		if _time < 0.62:
+			_winner_does(Fighter.State.READY, PetRig.Face.CALM)
+		else:
+			_strike(MoveData.Motion.THROW, 0.66, 0.2, 0.3)
+		var t := _at(0.62, HIT - 0.62)
+		if _time > 0.3:
+			_put("sweater", _arc(winner.paw_place() + Vector2(way * 14.0, -10.0), ground + Vector2(0, -122.0), t, 210.0), lerpf(0.42 * _at(0.3, 0.12), 1.0, t), way * TAU * ease(t, 0.6) + 0.1 * sin(_clock * 9.0))
 		return
 	_land(ground, "", 0.2)
 	_cue(HIT, "whoosh", 0.8, -4.0)
@@ -750,7 +786,7 @@ func ugly_sweater(ground: Vector2) -> void:
 		_rival_does(Fighter.State.GUARD, PetRig.Face.SHUT)
 		_squash(1.0, 0.86)
 		loser.position.x += push.x * 14.0
-		var wool := _put("sweater", loser.position + Vector2(push.x * 9.0, -112.0 + push.y * 6.0), 1.2, push.x * 0.12)
+		var wool := _put("sweater", loser.position + Vector2(push.x * 9.0, -88.0 + push.y * 6.0), 1.0, push.x * 0.12)
 		wool.scale *= Vector2(1.0 + 0.09 * push.y, 1.0 - 0.1 * push.y)
 		if _once("bulge %d" % int(_time * 6.0)):
 			_hear("scrape", 2.0, -18.0)
@@ -782,7 +818,7 @@ const SWEATER: Array = ["", "ugly_sweater", 0, 0, 0, "", Color("d8413c"), Color(
 func hamster_ball(ground: Vector2) -> void:
 	const SIZE := 1.32
 	var radius := _bottom("peanut/ball") * SIZE
-	var far := _room(230.0, 150.0)
+	var far := _room(900.0, 150.0) # As far as the fence.
 	# Rolls in, swallows the rival, and off they go.
 	var x := lerpf(_home.x + way * 60.0, ground.x, _at(0.55, 0.45))
 	var runs := smoothstep(1.2, 1.75, _time)
@@ -828,7 +864,10 @@ func hamster_ball(ground: Vector2) -> void:
 		_hold_loser(ball, turn * 2.4)
 		_cue(1.8, "slide_down", 1.2, -10.0)
 		return
-	_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT if _time < 3.0 else PetRig.Face.SCARED if late < 0.7 else PetRig.Face.CALM)
+	_rival_does(Fighter.State.DIZZY if late <= 0.0 or late > 0.64 else Fighter.State.DASH, PetRig.Face.HURT if _time < 3.0 else PetRig.Face.SCARED if late < 0.7 else PetRig.Face.CALM)
+	if late > 0.0 and late < 0.64:
+		suffering.speed = way * 3.0
+		loser.walk(700.0 * _delta)
 	loser.position = Vector2(x, ground.y - 10.0)
 	loser.rotation = 0.5 * sin(late * 5.0) * float(late < 0.65)
 	_dazed = Vector2(x, ground.y - 190.0)
@@ -846,8 +885,11 @@ func leg_day(ground: Vector2) -> void:
 	var coast := maxf(0.0, _time - THROWN)
 	if size > 0.01:
 		for side: float in [-1.0, 1.0]:
-			_string(middle, ground + Vector2(side * 96.0 * size / 1.4, 8.0), Color("c4cee2"), 11.0)
-		_put("run_wheel", middle, size, way * (turn * turn * 14.0 + over + 5.0 * (1.0 - exp(-coast * 1.5))))
+			var foot := ground + Vector2(side * 96.0 * size / 1.4, 8.0)
+			_floor_drawings.append(func() -> void:
+				_floor.draw_line(middle, foot, Style.INK, 18.0, true)
+				_floor.draw_line(middle, foot, Color("c4cee2"), 10.0, true))
+		_put("run_wheel", middle, size, way * (turn * turn * 14.0 + over + 5.0 * (1.0 - exp(-coast * 1.5))), true)
 	_winner_does(Fighter.State.READY)
 	if _time > 0.45 and _time < 2.75:
 		# Faster!
@@ -895,7 +937,7 @@ func leg_day(ground: Vector2) -> void:
 	loser.position = _arc(middle, to, t, 90.0)
 	if t >= 1.0:
 		_bump("out", to, 0.6)
-		_dazed = to + Vector2(-way * 130.0, -80.0)
+		_dazed = loser.head_place() + Vector2(0, -62.0)
 
 
 ## Forty of them, and he had them on him all along.
@@ -948,11 +990,26 @@ func snack_attack(ground: Vector2) -> void:
 		_splash(loser.head_place(), Color("bfe8f5"), 6, 24.0)
 	if _time > DONE:
 		loser.rotation = way * 0.14 * (1.0 - _at(DONE + 0.1, 0.3))
+	for i in 6:
+		# He didn't quite get them all.
+		if eaten > (i + 1) / 7.0:
+			_put("peanut/seed", ground + Vector2(sin(i * 2.4) * 112.0, 8.0 + 5.0 * (i % 2)), 0.26, i * 1.7, false, 100 + i)
+	if _is_between(3.42, 3.75):
+		# Excuse me.
+		_cue(3.42, "horn", 0.55, -6.0)
+		if _once("burp"):
+			_loud(winner.mouth_place(), 1.6)
+			for i in 6:
+				_throw_effect("shard", winner.mouth_place(), Color("5a5266"), Vector2(way * randf_range(260.0, 520.0), randf_range(-90.0, 40.0)), 0.6, 0.45)
+		loser.rotation = way * 0.2 * sin(_at(3.42, 0.33) * PI)
+		loser.face = PetRig.Face.HURT
 	if _time > DONE + 0.3:
 		winner.position.x = lerpf(ground.x - way * 112.0, _home.x, smoothstep(DONE + 0.3, 3.3, _time))
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
 		acting.speed = -way * 0.6 * float(_time < 3.3)
-		acting.facing = -way if _time < 3.4 else way
+		acting.facing = -way if _time < 3.3 else way
+		if _is_between(3.42, 3.75):
+			winner.face = PetRig.Face.ROAR
 
 
 # ---- Petunia ----
@@ -984,7 +1041,7 @@ func perfume_sample(ground: Vector2) -> void:
 		var cloud := _put("stink_cloud", from.lerp(loser.head_place() + Vector2(-way * 124.0, 4.0), ease(t, 0.6)) + Vector2(0, 7.0 * sin(_clock * 4.0)), lerpf(0.16, 0.66, ease(t, 0.5)) + 0.1 * fades, 0.08 * sin(_clock * 3.0))
 		cloud.modulate.a = 0.86 * (1.0 - fades)
 		cloud.scale.x *= way
-	var green := _at(KNOWS - 0.24, 0.3)
+	var green := _at(KNOWS, 0.24)
 	if green > 0.0:
 		_paint(Look.GREEN, 260.0 * green - 10.0)
 	if _time < SNIFFS:
@@ -1039,7 +1096,7 @@ func pine_fresh(ground: Vector2) -> void:
 		var nozzle := winner.paw_place() + Vector2(way * 34.0, -48.0)
 		for i in 2:
 			if randf() < _delta * 32.0:
-				_throw_effect("puff", nozzle, [Color("bff0d8"), Color("fff6e3"), Color("8fdcb0")].pick_random(), Vector2(way * randf_range(250.0, 420.0), randf_range(-70.0, 90.0)), randf_range(1.4, 2.4), 0.5)
+				_throw_effect("puff", nozzle, [Color("bff0d8", 0.6), Color("fff6e3", 0.6), Color("8fdcb0", 0.6)].pick_random(), Vector2(way * randf_range(250.0, 420.0), randf_range(60.0, 260.0)), randf_range(1.4, 2.4), 0.5)
 				_add_effect("leaf", ground + Vector2(randf_range(-80.0, 80.0), randf_range(-210.0, -40.0)), Color("6cc04a"), 0.8, 0.5)
 	if _time < HIT:
 		return
@@ -1140,6 +1197,17 @@ func tomato_bath(ground: Vector2) -> void:
 		loser.grip = loser.mouth_place() + Vector2(way * 10.0, 6.0)
 		_cue(2.6, "squeak", 1.7, -14.0)
 	elif _time > 2.86:
+		# One sniff is enough for anybody.
+		_cheers_at = 100.0
+		var leans := smoothstep(2.9, 3.05, _time)
+		var down := _at(3.3, 0.24)
+		_winner_does(Fighter.State.READY if _time < 3.12 else Fighter.State.STUNNED, PetRig.Face.SHUT if _time < 3.12 else PetRig.Face.SCARED if down < 1.0 else PetRig.Face.HURT)
+		winner.position.x += way * 24.0 * leans * (1.0 - _at(3.12, 0.1))
+		winner.rotation = way * 0.14 * leans * (1.0 - _at(3.12, 0.08)) - way * PI / 2.0 * down * down
+		winner.position += Vector2(way * 50.0, -44.0) * down
+		_cue(2.98, "squeak", 1.7, -12.0)
+		if down >= 1.0:
+			_bump("fainted", winner.position - Vector2(way * 90.0, 0), 0.6)
 		loser.face = PetRig.Face.HURT if _time < 3.6 or _now_and_then(4.4, 0.8) > 0.0 else PetRig.Face.CALM
 		_cue(2.88, "sad_trombone", 1.0, -8.0)
 		if randf() < _delta * 5.0:
@@ -1179,7 +1247,7 @@ func banana_split(ground: Vector2) -> void:
 	var scoop := _at(1.74, 0.16)
 	var give := _wobble(1.9, 0.3, 26.0, 8.0)
 	if _time > 1.55:
-		var ice := _put("ice_cream", _arc(winner.paw_place() + Vector2(way * 10.0, -14.0), crown, scoop, 60.0), 0.66)
+		var ice := _put("ice_cream", _arc(winner.paw_place() + Vector2(way * 10.0, -14.0), crown, scoop, 130.0), 0.66)
 		ice.scale *= Vector2(1.0 + give, 1.0 - give)
 	if scoop >= 1.0:
 		_bump("scoop", crown, 0.2, "thump")

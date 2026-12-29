@@ -67,6 +67,8 @@ class Pose:
 var dances := false
 ## Holds the pose it is in, whatever happens.
 var is_frozen := false
+## In a finisher the show draws its shadow, and its paws stay behind the props.
+var on_stage := false
 ## For fights with big heads.
 var head_size := 1.0
 
@@ -182,7 +184,12 @@ func land() -> void:
 
 ## `x` and `y` are in steps and may lie between two frames of the fight.
 func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
+	_until_blink -= delta
+	if _until_blink < -0.11:
+		_until_blink = randf_range(0.12, 0.2) if randf() < 0.2 else randf_range(1.6, 5.0)
 	if is_frozen:
+		if face != Face.OWN:
+			_show_face(head_calm)
 		return
 	_clock += delta
 	if hurt > 0.5:
@@ -194,9 +201,6 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 		_tail_swing += 0.6
 	_height = y
 
-	_until_blink -= delta
-	if _until_blink < -0.11:
-		_until_blink = randf_range(0.12, 0.2) if randf() < 0.2 else randf_range(1.6, 5.0)
 	_until_fidget = _until_fidget - delta if fighter.state == Fighter.State.READY and absf(fighter.speed) < 0.05 else maxf(_until_fidget, 1.0)
 	if _until_fidget < -Manner.HABIT:
 		_until_fidget = randf_range(4.0, 9.0)
@@ -553,6 +557,8 @@ func _show_held(fighter: Fighter) -> void:
 
 ## The shadow stays on the ground and shrinks as the pet rises.
 func _draw() -> void:
+	if on_stage:
+		return
 	var ground := _height * STEP / absf(scale.y)
 	draw_set_transform(Vector2(0.0, ground), 0.0, Vector2(1.0, 0.1))
 	draw_circle(Vector2.ZERO, 92.0 * (1.0 - _height * 0.02), Color(0, 0, 0, 0.24))

@@ -661,7 +661,7 @@ func _place(fighter: Fighter) -> void:
 	for part: Node2D in [_body, _head]:
 		part.z_index = leads
 	# Both hands cover the face while guarding.
-	_limbs[HAND_FAR].z_index = 1 if fighter.state == Fighter.State.GUARD else 0
+	_limbs[HAND_FAR].z_index = 1 if fighter.state == Fighter.State.GUARD and not on_stage else 0
 	_limbs[HAND_NEAR].z_index = _limbs[HAND_FAR].z_index
 
 	_scatter(fighter)

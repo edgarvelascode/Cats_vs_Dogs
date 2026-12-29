@@ -126,6 +126,11 @@ func start(which: FinisherData, winning: PetRig, losing: PetRig, champion: PetDa
 		for drawing in _floor_drawings:
 			drawing.call())
 	_put_behind(_floor)
+	for rig: PetRig in [winner, loser]:
+		rig.on_stage = true
+		tree_exiting.connect(func() -> void:
+			if is_instance_valid(rig):
+				rig.on_stage = false)
 
 
 ## What a boom looks like.
@@ -152,6 +157,7 @@ func play(share: float, delta: float) -> void:
 	call(move.act, _ground)
 	if _time < HIT:
 		_dread()
+	_draw_shadows()
 	_star_age += delta
 	if _star_age < 0.16 and _star_at != Vector2.INF:
 		_draw_star()
@@ -164,6 +170,24 @@ func play(share: float, delta: float) -> void:
 			rig.grip = rig.transform.affine_inverse() * rig.grip
 	queue_redraw()
 	_floor.queue_redraw()
+
+
+## They stay on the ground, whatever happens to the pets. Nobody who is under the
+## ground or inside something has one.
+func _draw_shadows() -> void:
+	for rig: PetRig in [winner, loser]:
+		var size := absf(rig.scale.y) / _tall
+		if rig.modulate.a < 0.5 or size > 1.3 or (rig == loser and _is_buried):
+			continue
+		var middle := rig.position - Vector2(0, MIDDLE_OF_RIG * absf(rig.scale.y)).rotated(rig.rotation)
+		var up := maxf(0.0, _ground.y - middle.y - MIDDLE)
+		var wide := 92.0 * absf(rig.scale.x) * maxf(0.0, 1.0 - up / 420.0)
+		if wide > 1.0:
+			var shade := Color(0, 0, 0, 0.24)
+			_floor_drawings.append(func() -> void:
+				_floor.draw_set_transform(Vector2(middle.x, maxf(_ground.y, rig.position.y if up <= 0.0 else _ground.y)), 0.0, Vector2(1.0, 0.1))
+				_floor.draw_circle(Vector2.ZERO, wide, shade)
+				_floor.draw_set_transform(Vector2.ZERO))
 
 
 ## A hard hit stops the show for a moment, and then it catches up.
@@ -747,6 +771,13 @@ func _say(words: String, at: Vector2, color: Color, life := 0.6) -> void:
 		effects.add("words", at, color, 1.0, life, words)
 
 
+## An eighth note, held at its head.
+func _note(at: Vector2, size: float, color: Color) -> void:
+	var top := at + Vector2(13.0, -58.0) * size
+	_line(PackedVector2Array([at + Vector2(13.0, 0) * size, top, top + Vector2(20.0, 20.0) * size]), color, 8.0 * size)
+	_dot(at, 17.0 * size, color)
+
+
 func _line(points: PackedVector2Array, color: Color, width: float) -> void:
 	_drawings.append(func() -> void:
 		draw_polyline(points, Style.INK, width + 7.0, true)
@@ -789,7 +820,7 @@ func _spring(from: Vector2, to: Vector2) -> void:
 	var coils := PackedVector2Array()
 	for i in 41:
 		var t := i / 40.0
-		coils.append(from.lerp(to, t) + Vector2(sin(t * TAU * 6.0) * 26.0, 8.0))
+		coils.append(from.lerp(to, t) + Vector2(sin(t * TAU * 4.5) * 28.0, 8.0))
 	_line(coils, Color("c4cee2"), 7.0)
 
 

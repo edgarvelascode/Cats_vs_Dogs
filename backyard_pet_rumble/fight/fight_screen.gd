@@ -1380,6 +1380,7 @@ func _on_round_ended(winner: int) -> void:
 		# Under their feet, to leave the end of the show in view.
 		_banner.text = tr("%s wins!") % fight.pets[winner].pet.name
 		_banner.add_theme_font_size_override("font_size", 64)
+		_banner.add_theme_color_override("font_color", Color.WHITE) # Some yards are yellow down there.
 		_banner.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		_banner.offset_bottom = -14
 	elif loser.life > 0.0:
