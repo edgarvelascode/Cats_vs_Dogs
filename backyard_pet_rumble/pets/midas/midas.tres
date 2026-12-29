@@ -11,11 +11,8 @@
 [ext_resource type="AudioStream" path="res://sounds/midas_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/midas_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/midas/feather.png" id="feather_picture"]
-[ext_resource type="Texture2D" path="res://pets/midas/pedestal.png" id="pedestal_picture"]
 [ext_resource type="Texture2D" path="res://pets/midas/sun.png" id="sun_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/coin.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/chick.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -108,20 +105,17 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Second Place Statue"
-kind = 6
-prop = ExtResource("pedestal_picture")
+act = &"second_place"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Loose Change"
-kind = 15
-prop = ExtResource("finisher_0")
+act = &"loose_change"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Fresh Start"
-kind = 12
-prop = ExtResource("finisher_1")
+act = &"fresh_start"
 
 [resource]
 script = ExtResource("pet")

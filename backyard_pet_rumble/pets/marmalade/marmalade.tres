@@ -11,10 +11,7 @@
 [ext_resource type="AudioStream" path="res://sounds/marmalade_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/marmalade_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/marmalade/fishbone.png" id="fishbone_picture"]
-[ext_resource type="Texture2D" path="res://pets/marmalade/tub.png" id="prop"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/paw.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/yarn.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -100,20 +97,17 @@ texture = ExtResource("fishbone_picture")
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Bath Time"
-kind = 1
-prop = ExtResource("prop")
+act = &"bath_time"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Off the Shelf"
-kind = 17
-prop = ExtResource("finisher_0")
+act = &"off_the_shelf"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Ball of Yarn"
-kind = 4
-prop = ExtResource("finisher_1")
+act = &"ball_of_yarn"
 
 [resource]
 script = ExtResource("pet")

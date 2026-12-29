@@ -104,19 +104,16 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Mini You"
-kind = 29
 act = &"mini_you"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Loose Thread"
-kind = 29
 act = &"loose_thread"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Wrong Way Up"
-kind = 29
 act = &"wrong_way_up"
 
 [sub_resource type="Resource" id="borrowed_1"]

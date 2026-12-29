@@ -101,19 +101,16 @@ push = 16.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Catherine Wheel"
-kind = 29
 act = &"catherine_wheel"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Famous at Last"
-kind = 29
 act = &"name_in_lights"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Wait for It"
-kind = 29
 act = &"wait_for_it"
 
 [resource]

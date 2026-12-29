@@ -10,10 +10,8 @@
 [ext_resource type="AudioStream" path="res://sounds/peanut_attack_3.wav" id="attack_3"]
 [ext_resource type="AudioStream" path="res://sounds/peanut_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/peanut_hurt_3.wav" id="hurt_3"]
-[ext_resource type="Texture2D" path="res://pets/peanut/ball.png" id="ball_picture"]
 [ext_resource type="Texture2D" path="res://pets/peanut/seed.png" id="seed_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/run_wheel.png" id="finisher_0"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -106,21 +104,17 @@ push = 14.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Hamster Ball"
-kind = 4
-prop = ExtResource("ball_picture")
+act = &"hamster_ball"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Leg Day"
-kind = 19
-prop = ExtResource("finisher_0")
+act = &"leg_day"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Snack Attack"
-kind = 15
-is_see_through = true
-prop = ExtResource("seed_picture")
+act = &"snack_attack"
 
 [resource]
 script = ExtResource("pet")

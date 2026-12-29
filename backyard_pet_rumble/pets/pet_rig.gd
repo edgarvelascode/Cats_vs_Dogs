@@ -11,12 +11,15 @@ const STEP := 9.0
 ## How far a beaten pet tips onto its back.
 const FALLEN := -1.46
 enum { FOOT_FAR, HAND_FAR, FOOT_NEAR, HAND_NEAR }
+enum Face { OWN, CALM, SHUT, SCARED, ROAR, HURT }
 
 @export var head_calm: Texture2D
 ## The same with its eyes closed.
 @export var head_blink: Texture2D
 @export var head_attack: Texture2D
 @export var head_hurt: Texture2D
+## With its eyes wide open.
+@export var head_scared: Texture2D
 @export var manner := Manner.Kind.PLAIN
 
 
@@ -64,6 +67,8 @@ class Pose:
 var dances := false
 ## Holds the pose it is in, whatever happens.
 var is_frozen := false
+## In a finisher the show draws its shadow, and its paws stay behind the props.
+var on_stage := false
 ## For fights with big heads.
 var head_size := 1.0
 
@@ -89,8 +94,12 @@ var _lift := 0.0
 var tumble := 0.0
 ## How hard the last hit was: 0 for a nip, 1 for the hardest.
 var hurt := 0.5
-## Nothing but a pained face, whatever it is doing.
-var suffers := false
+## A face to keep on, whatever it is doing. OWN goes with the pose.
+var face := Face.OWN
+## Where the near hand goes. INF leaves it to the pose.
+var grip := Vector2.INF
+## 1 slides the feet as far apart as they go.
+var splits := 0.0
 var _snaps := false
 var _last_state := Fighter.State.READY
 var _until_blink := randf_range(0.5, 4.0)
@@ -107,6 +116,47 @@ func _ready() -> void:
 func spot_around_body() -> Vector2:
 	var side := Vector2.from_angle(randf() * TAU) * Vector2(104.0, 106.0)
 	return transform * _parts.transform * (Vector2(0, -118) + side + _pose.shift)
+
+
+## Where the near hand, the middle of the head and the front of the face are, in
+## the same space as this rig's position.
+func paw_place() -> Vector2:
+	return transform * _parts.transform * _hold_at()
+
+
+func head_place() -> Vector2:
+	var head := _parts.get_node("Head") as Sprite2D
+	return transform * _parts.transform * head.transform * head.get_rect().get_center()
+
+
+func mouth_place() -> Vector2:
+	var head := _parts.get_node("Head") as Sprite2D
+	var area := head.get_rect()
+	return transform * _parts.transform * head.transform * (area.position + area.size * Vector2(0.84, 0.74))
+
+
+## Moves the legs for so many pixels of walking.
+func walk(pixels: float) -> void:
+	_phase += pixels / absf(scale.y) / (_stride() * 2.0)
+
+
+func _grip_in_parts() -> Vector2:
+	return _parts.transform.affine_inverse() * grip
+
+
+func _face_to_show(usual: Texture2D) -> Texture2D:
+	match face:
+		Face.CALM:
+			return _calm_face()
+		Face.SHUT:
+			return head_blink if head_blink else head_calm
+		Face.SCARED:
+			return head_scared if head_scared else head_hurt
+		Face.ROAR:
+			return head_attack
+		Face.HURT:
+			return head_hurt
+	return usual
 
 
 ## Takes up the next pose at once. The game freezes on every hit, and this way it
@@ -134,7 +184,12 @@ func land() -> void:
 
 ## `x` and `y` are in steps and may lie between two frames of the fight.
 func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
+	_until_blink -= delta
+	if _until_blink < -0.11:
+		_until_blink = randf_range(0.12, 0.2) if randf() < 0.2 else randf_range(1.6, 5.0)
 	if is_frozen:
+		if face != Face.OWN:
+			_show_face(head_calm)
 		return
 	_clock += delta
 	if hurt > 0.5:
@@ -146,9 +201,6 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 		_tail_swing += 0.6
 	_height = y
 
-	_until_blink -= delta
-	if _until_blink < -0.11:
-		_until_blink = randf_range(0.12, 0.2) if randf() < 0.2 else randf_range(1.6, 5.0)
 	_until_fidget = _until_fidget - delta if fighter.state == Fighter.State.READY and absf(fighter.speed) < 0.05 else maxf(_until_fidget, 1.0)
 	if _until_fidget < -Manner.HABIT:
 		_until_fidget = randf_range(4.0, 9.0)
@@ -505,6 +557,8 @@ func _show_held(fighter: Fighter) -> void:
 
 ## The shadow stays on the ground and shrinks as the pet rises.
 func _draw() -> void:
+	if on_stage:
+		return
 	var ground := _height * STEP / absf(scale.y)
 	draw_set_transform(Vector2(0.0, ground), 0.0, Vector2(1.0, 0.1))
 	draw_circle(Vector2.ZERO, 92.0 * (1.0 - _height * 0.02), Color(0, 0, 0, 0.24))

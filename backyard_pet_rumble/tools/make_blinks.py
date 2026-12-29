@@ -1,4 +1,5 @@
-"""Draws head_blink.png for every pet: head.png with the eyelids down.
+"""Draws head_blink.png and head_scared.png for every pet: head.png with the
+eyelids down, and with its eyes wide open.
 Run from backyard_pet_rumble: python3 tools/make_blinks.py"""
 from collections import Counter, deque
 from multiprocessing import Pool
@@ -25,8 +26,9 @@ EYES = {
 }
 
 
-def close(head: Image.Image, spot: tuple[int, int], is_socket: bool, furs: set) -> None:
-	"""Shuts the eye around `spot`."""
+def erase(head: Image.Image, spot: tuple[int, int], is_socket: bool, furs: set) -> tuple:
+	"""Takes the eye around `spot` away and lets fur grow there. Returns the edges
+	of the eye and the color of the fur."""
 	pixels = head.load()
 	unlike = lambda at, color: max(abs(a - b) for a, b in zip(pixels[at], color))
 	near = sorted(((x, y) for x in range(-30, 31) for y in range(-10, 31)), key=lambda at: abs(at[0]) + abs(at[1]))
@@ -70,6 +72,12 @@ def close(head: Image.Image, spot: tuple[int, int], is_socket: bool, furs: set) 
 	smooth = head.filter(ImageFilter.ModeFilter(9)).load()
 	for at in gone:
 		pixels[at] = smooth[at]
+	return left, top, right, bottom, skin
+
+
+def close(head: Image.Image, spot: tuple[int, int], is_socket: bool, furs: set) -> None:
+	"""Shuts the eye around `spot`."""
+	left, top, right, bottom, skin = erase(head, spot, is_socket, furs)
 	middle, half = (left + right) / 2, (right - left) / 2 + 3
 	deep = min(24, half * 0.42)
 	low = top + (bottom - top) * 0.6
@@ -85,15 +93,36 @@ def close(head: Image.Image, spot: tuple[int, int], is_socket: bool, furs: set) 
 	head.paste(Image.new("RGBA", head.size, ink + (255,)), mask=big.resize(head.size, Image.LANCZOS))
 
 
+def widen(head: Image.Image, spot: tuple[int, int], is_socket: bool, furs: set) -> None:
+	"""Opens the eye around `spot` as far as it goes, with a tiny pupil."""
+	left, top, right, bottom, skin = erase(head, spot, is_socket, furs)
+	x, y = (left + right) / 2, (top + bottom) / 2
+	wide = min(62, max(44, (right - left) * 0.56))
+	tall = wide * 1.16
+	big = Image.new("RGBA", (head.width * 3, head.height * 3))
+	pen = ImageDraw.Draw(big)
+
+	def oval(at: tuple, w: float, h: float, color: tuple) -> None:
+		pen.ellipse([(at[0] - w) * 3, (at[1] - h) * 3, (at[0] + w) * 3, (at[1] + h) * 3], fill=color + (255,))
+	oval((x, y), wide + 9, tall + 9, OUTLINE)
+	oval((x, y), wide, tall, (255, 255, 255))
+	oval((x + 5, y + 4), wide * 0.3, wide * 0.34, PUPIL)
+	oval((x - 1, y - 3), wide * 0.1, wide * 0.1, (255, 255, 255))
+	head.alpha_composite(big.resize(head.size, Image.LANCZOS))
+
+
 def draw(pet: str) -> None:
 	head = Image.open(f"pets/{pet}/head.png").convert("RGBA")
 	pixels = head.load()
 	flat = [color[:3] for color, count in Counter(pixels[x, y] for x in range(head.width) for y in range(head.height)).most_common() if count > 500 and color[3] == 255 and color[:3] not in (OUTLINE, PUPIL)]
 	is_dark = pet in DARK
 	furs = {color for color in flat if is_dark or sum(color) > 260}
+	scared = head.copy()
 	for spot in EYES[pet]:
 		close(head, spot, pet == "rattles", furs)
+		widen(scared, spot, pet == "rattles", furs)
 	head.save(f"pets/{pet}/head_blink.png", optimize=True)
+	scared.save(f"pets/{pet}/head_scared.png", optimize=True)
 
 
 if __name__ == "__main__":

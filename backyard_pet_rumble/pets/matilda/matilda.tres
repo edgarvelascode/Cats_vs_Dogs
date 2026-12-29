@@ -12,8 +12,6 @@
 [ext_resource type="AudioStream" path="res://sounds/matilda_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/matilda/boomerang.png" id="boomerang_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/glove.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/pouch.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -101,19 +99,17 @@ leap = 14.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Airmail"
-kind = 2
+act = &"airmail"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Say Cheese"
-kind = 16
-prop = ExtResource("finisher_0")
+act = &"say_cheese"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Pouch Potato"
-kind = 26
-prop = ExtResource("finisher_1")
+act = &"pouch_potato"
 
 [resource]
 script = ExtResource("pet")

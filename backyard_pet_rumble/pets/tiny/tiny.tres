@@ -10,12 +10,9 @@
 [ext_resource type="AudioStream" path="res://sounds/tiny_attack_3.wav" id="attack_3"]
 [ext_resource type="AudioStream" path="res://sounds/tiny_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/tiny_hurt_3.wav" id="hurt_3"]
-[ext_resource type="Texture2D" path="res://pets/tiny/amber.png" id="amber_picture"]
 [ext_resource type="Texture2D" path="res://pets/tiny/chunk.png" id="chunk_picture"]
 [ext_resource type="Texture2D" path="res://pets/tiny/drumstick.png" id="drumstick_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/foot.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/eggshell.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -107,20 +104,17 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Fossilized"
-kind = 3
-prop = ExtResource("amber_picture")
+act = &"fossilized"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Foot Note"
-kind = 18
-prop = ExtResource("finisher_0")
+act = &"foot_note"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Back in the Egg"
-kind = 1
-prop = ExtResource("finisher_1")
+act = &"back_in_the_egg"
 
 [resource]
 script = ExtResource("pet")

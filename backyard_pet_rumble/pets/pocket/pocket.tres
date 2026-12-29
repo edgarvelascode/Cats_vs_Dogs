@@ -12,8 +12,6 @@
 [ext_resource type="AudioStream" path="res://sounds/pocket_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/pocket/banana.png" id="banana_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/peel.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/barrel.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -106,20 +104,17 @@ push = 14.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Banana Split"
-kind = 2
-prop = ExtResource("banana_picture")
+act = &"banana_split"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "The Oldest Trick"
-kind = 10
-prop = ExtResource("finisher_0")
+act = &"oldest_trick"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Barrel of Monkeys"
-kind = 4
-prop = ExtResource("finisher_1")
+act = &"barrel_of_monkeys"
 
 [resource]
 script = ExtResource("pet")

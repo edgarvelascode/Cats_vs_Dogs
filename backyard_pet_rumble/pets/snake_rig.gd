@@ -24,8 +24,12 @@ func _fidget(t: float, pose: Pose) -> void:
 	pose.limbs[TAIL] += Vector2(7.0 * sin(t * 60.0), -34) * up
 
 
-func _show_face(face: Texture2D) -> void:
-	_head.texture = head_hurt if suffers and head_hurt else face
+func _show_face(usual: Texture2D) -> void:
+	_head.texture = _face_to_show(usual)
+
+
+func paw_place() -> Vector2:
+	return transform * _parts.transform * _tail.hand_place()
 
 
 func _hold_at() -> Vector2:
@@ -104,7 +108,7 @@ func _place(fighter: Fighter) -> void:
 	var pace := minf(1.0, pose.gait)
 	# Slithering stretches the coils out and gathers them in again.
 	var ripple := sin(_phase * TAU) * 0.09 * pace
-	var squash := pose.squash + _bounce - ripple
+	var squash := pose.squash + _bounce - ripple - 0.4 * splits
 	var body := Transform2D(0.0, Vector2(2.0 - squash, squash), 0.0, Vector2(pose.shift.x, minf(0.0, pose.shift.y)))
 	_coils.transform = body * Transform2D(0.0, Vector2(0.5, 0.5), 0.0, Vector2.ZERO)
 
@@ -121,6 +125,8 @@ func _place(fighter: Fighter) -> void:
 
 	var swing := Vector2(sin(_clock * 3.0) * 6.0 - pose.tail * 30.0, cos(_clock * 3.0) * 3.0)
 	var tip := body * _tail.rest + swing + (Vector2(-16, 58) if beaten else pose.limbs[TAIL])
+	if grip != Vector2.INF:
+		tip = _grip_in_parts()
 	var from := body * _tail.joint
 	# The blade points away from the base of the tail.
 	_tail.reach_for(from, tip, (tip - from).angle() + PI)

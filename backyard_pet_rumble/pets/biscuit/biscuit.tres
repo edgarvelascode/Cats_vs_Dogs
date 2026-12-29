@@ -11,9 +11,7 @@
 [ext_resource type="AudioStream" path="res://sounds/biscuit_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/biscuit_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="bone_picture"]
-[ext_resource type="Texture2D" path="res://pets/biscuit/bone.png" id="prop"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/mail_truck.png" id="finisher_0"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -102,20 +100,17 @@ texture = ExtResource("bone_picture")
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Bury the Bone"
-after = 2
-kind = 0
-prop = ExtResource("prop")
+act = &"bury_the_bone"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Return to Sender"
-kind = 7
-prop = ExtResource("finisher_0")
+act = &"return_to_sender"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Fetch"
-kind = 23
+act = &"fetch"
 
 [resource]
 script = ExtResource("pet")
