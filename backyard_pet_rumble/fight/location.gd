@@ -13,8 +13,8 @@ enum {
 }
 ## How much a place pales behind the pets. More where the color is that of the
 ## pet who lives there.
-const HAZE := 0.35
-const THICK_HAZE := { MARMALADE: 0.6, VELVET: 0.7, IGGY: 0.5, MONTY: 0.5, CINDER: 0.6, TINY: 0.6, MIDAS: 0.6, BANDIT: 0.55, NIBBLES: 0.6 }
+const HAZE := 0.5
+const THICK_HAZE := { MARMALADE: 0.7, VELVET: 0.8, IGGY: 0.62, MONTY: 0.62, CINDER: 0.7, TINY: 0.7, MIDAS: 0.7, BANDIT: 0.66, NIBBLES: 0.7 }
 ## Stands for the home of the pet on the right.
 const RIVALS_HOME := -1
 

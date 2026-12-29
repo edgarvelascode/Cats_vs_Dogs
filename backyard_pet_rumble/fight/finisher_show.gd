@@ -377,6 +377,8 @@ func _strike(motion: MoveData.Motion, at: float, windup := 0.35, hold := 0.35) -
 
 
 func _swing(who: Fighter, motion: MoveData.Motion, at: float, windup := 0.35, hold := 0.35) -> void:
+	if who.move == who.pet.heavy:
+		who.move = null # A finisher uses the plain swing.
 	if _time < at - windup:
 		who.act_out(Fighter.State.READY)
 	elif _time < at:

@@ -264,6 +264,7 @@ func _ready() -> void:
 		add_child(rig)
 		rig.head_size = Twist.head_size(twist)
 		Wardrobe.dress(rig, fighter.pet.name, looks[_rigs.size()])
+		rig.add_rim()
 		_rigs.append(rig)
 		_entrances.append(Entrance.new(fighter))
 		var thread := Line2D.new()
@@ -281,6 +282,7 @@ func _ready() -> void:
 		add_child(rig)
 		rig.head_size = Twist.head_size(twist)
 		Wardrobe.dress(rig, pet.name, partner_looks[side])
+		rig.add_rim()
 		rig.visible = false
 		_spare_rigs.append(rig)
 	# Tells twins apart, here too.
@@ -1327,6 +1329,8 @@ func _on_finisher_started(winner: int) -> void:
 	_show = FinisherShow.for_move(move)
 	_show.effects = _effects
 	add_child(_show)
+	for rig in _rigs:
+		rig.remove_rim()
 	_show.start(move, _rigs[winner], _rigs[1 - winner], pet, fight.pets[1 - winner].pet, fight.pets[winner].facing)
 	_show.boom.connect(_on_finisher_boom.bind(pet))
 	Sound.duck(2.0)
