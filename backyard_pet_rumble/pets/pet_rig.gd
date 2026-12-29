@@ -388,24 +388,23 @@ func _hurt_pose(pose: Pose) -> void:
 	pose.tail = 0.4
 	var other := Pose.new()
 	if hurt < 0.5:
-		other.shift = Vector2(-7, 0)
-		other.lean = -0.06
-		other.head = Vector2(-16, 1)
-		other.head_turn = -0.34
-		other.limbs[HAND_NEAR] = Vector2(8, 8)
-		other.limbs[HAND_FAR] = Vector2(4, 6)
+		# Only the head snaps. The body stands its ground, guard still up.
+		other.squash = 0.96
+		other.head = Vector2(-30, 0)
+		other.head_turn = -0.56
 		other.tail = 0.15
 	else:
-		other.shift = Vector2(-30, -8)
-		other.lean = -0.72
-		other.squash = 1.06
-		other.head = Vector2(-20, 10)
-		other.head_turn = 0.3
-		other.limbs[HAND_NEAR] = Vector2(74, -62)
-		other.limbs[HAND_FAR] = Vector2(66, -84)
-		other.limbs[FOOT_FAR] = Vector2(46, -40)
-		other.limbs[FOOT_NEAR] = Vector2(6, -6)
-		other.tail = 0.8
+		# Folded in half and off its feet.
+		other.shift = Vector2(-52, -38)
+		other.lean = -1.02
+		other.squash = 1.14
+		other.head = Vector2(-30, 18)
+		other.head_turn = 0.52
+		other.limbs[HAND_NEAR] = Vector2(96, -96)
+		other.limbs[HAND_FAR] = Vector2(84, -120)
+		other.limbs[FOOT_FAR] = Vector2(66, -62)
+		other.limbs[FOOT_NEAR] = Vector2(42, -36)
+		other.tail = 1.0
 	pose.approach(other, absf(hurt - 0.5) * 2.0)
 
 
