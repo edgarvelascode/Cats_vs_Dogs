@@ -909,7 +909,7 @@ func _reach_in(index: int) -> float:
 			Fighter.State.DIZZY, Fighter.State.KNOCKED_OUT]:
 		return 0.0 # A miss stays where it is.
 	var left := float(me.frames) / maxf(1.0, me.move.recovery)
-	return clampf((gap - 6.0) * PetRig.STEP, 0.0, 70.0) * smoothstep(0.6, 0.85, left) * me.facing
+	return clampf(gap * PetRig.STEP * 0.6, 0.0, 45.0) * smoothstep(0.6, 0.85, left) * me.facing
 
 
 static func to_screen(x: float, y: float) -> Vector2:

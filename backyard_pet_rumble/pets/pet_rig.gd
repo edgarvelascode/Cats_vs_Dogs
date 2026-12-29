@@ -395,7 +395,7 @@ func _hurt_pose(pose: Pose) -> void:
 		other.tail = 0.15
 	else:
 		# Folded in half and off its feet.
-		other.shift = Vector2(-52, -38)
+		other.shift = Vector2(-28, -38)
 		other.lean = -1.02
 		other.squash = 1.14
 		other.head = Vector2(-30, 18)

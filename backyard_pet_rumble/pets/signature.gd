@@ -714,7 +714,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 		"Cinder heavy":
 			# Spins off the ground, tail first.
 			_body(pose, hold, Vector2(50, -30), 0.2, 1.04, Vector2.ZERO, -0.26)
-			pose.flip = 0.5 * hold
+			pose.flip = hold
 			pose.tail = -1.0 * hold
 			_limbs(pose, Vector2(20, -80) * hold, Vector2(10, -40) * hold, Vector2(-10, -30) * hold, Vector2(10, -38) * hold)
 		"Cinder first":
@@ -895,12 +895,10 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 		"Fizz heavy":
 			# Throws its spines into the rival.
 			_body(pose, hold, Vector2(80, -6), 0.5, 0.92, Vector2(0, 10), -0.2)
-			pose.flip = hold
 			_limbs(pose, Vector2(30, -10) * hold, Vector2(24, -8) * hold, Vector2(-8, -14) * hold)
 		"Boulder heavy":
 			# The whole shell rams home.
 			_body(pose, hold, Vector2(74, -10), 0.5, 0.9, Vector2(-4, 18), 0.0)
-			pose.flip = hold
 			_limbs(pose, Vector2(-8, 10) * hold, Vector2(-8, 14) * hold)
 		"Boulder first":
 			# Stays in there.
