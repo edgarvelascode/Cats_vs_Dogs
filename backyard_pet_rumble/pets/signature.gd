@@ -61,7 +61,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			pose.squash = 1.0 + 0.12 * p
 			pose.head_turn = -0.3 * p
 			pose.open = p
-			_limbs(pose, Vector2(-156, -140) * p, Vector2(-128, -164) * p, Vector2(-22, 0) * p, Vector2(22, 0) * p)
+			_limbs(pose, Vector2(-150, -60) * p, Vector2(-120, -90) * p, Vector2(-22, 0) * p, Vector2(22, 0) * p)
 		"Biscuit second":
 			# A play bow: nose down, tail wagging in the air.
 			pose.shift = Vector2(-18, 20) * p
@@ -603,7 +603,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(-100, -54) * hold, Vector2(-84, -72) * hold, Vector2(-10, 0) * hold, Vector2(-44, -30) * hold)
 		"Iggy second":
 			# Spins and lashes.
-			pose.shift = Vector2(84, -6) * hold
+			pose.shift = Vector2(130, -6) * hold
 			pose.flip = hold
 			pose.lean = 0.34 * hold
 			pose.head_turn = -0.3 * hold
@@ -683,8 +683,8 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(96, -106) * hold, Vector2(84, 6) * hold, Vector2.ZERO, Vector2(24, 0) * hold)
 		"Axel second":
 			# Sweeps the mud up, low and long.
-			_body(pose, hold, Vector2(30, 14), -0.54, 0.92, Vector2.ZERO, 0.3)
-			_limbs(pose, Vector2(-84, 34) * hold, Vector2(-72, 22) * hold, Vector2(116, -6) * hold, Vector2(-10, 0) * hold)
+			_body(pose, hold, Vector2(90, 14), -0.54, 0.92, Vector2.ZERO, 0.3)
+			_limbs(pose, Vector2(-84, 34) * hold, Vector2(-72, 22) * hold, Vector2(150, -6) * hold, Vector2(-10, 0) * hold)
 		"Bandit heavy":
 			# Slams the lid down.
 			_body(pose, hold, Vector2(44, 14), 0.7, 0.84, Vector2(10, 8), -0.14)
@@ -843,7 +843,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 		"Petunia first":
 			# Lets it all out.
 			_body(pose, hold, Vector2(22, -8), 0.6, 1.0, Vector2(0, 4), -0.4)
-			pose.flip = 0.8 * hold
+			pose.flip = hold
 			pose.tail = 1.35 * hold
 			_limbs(pose, Vector2(46, 40) * hold, Vector2(26, 42) * hold, Vector2(-66, -66) * hold)
 		"Petunia second":
