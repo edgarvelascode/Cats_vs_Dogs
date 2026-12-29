@@ -128,7 +128,7 @@ func pickup_day(ground: Vector2) -> void:
 ## Who, me?
 func took_the_blame(ground: Vector2) -> void:
 	const SIZE := 1.32
-	var bag := ground + Vector2(-way * 48.0, -52.0)
+	var bag := ground + Vector2(-way * 62.0, -40.0)
 	_go(ground - Vector2(way * 150.0, 0), 0.12, 0.3)
 	if _time < 0.5:
 		bag = winner.paw_place() + Vector2(way * 26.0, -10.0)
@@ -139,8 +139,8 @@ func took_the_blame(ground: Vector2) -> void:
 		winner.grip = winner.position + Vector2(way * 84.0, -104.0 + 5.0 * sin(_clock * 26.0))
 	if _time > 0.5:
 		_bump("bag", bag, 0.15, "chime")
-		_rival_does(Fighter.State.GUARD, PetRig.Face.CALM if _time < 0.78 else PetRig.Face.SCARED)
-	_put("loot_bag", bag, 0.5, _wobble(0.5, 0.2))
+		_rival_does(Fighter.State.READY, PetRig.Face.CALM if _time < 0.78 else PetRig.Face.SCARED)
+	_put("loot_bag", bag, 0.44, _wobble(0.5, 0.2))
 	var drop := _drop(HIT, 0.34)
 	if _time > 0.66:
 		var cell := _stand("cell", ground + Vector2(0, 14.0 - drop - _settle(HIT, 16.0)), SIZE)
@@ -150,7 +150,7 @@ func took_the_blame(ground: Vector2) -> void:
 	if _time < HIT:
 		return
 	_land(ground, "clang", 0.8)
-	_rival_does(Fighter.State.GUARD, PetRig.Face.HURT if _time < 1.25 else PetRig.Face.SCARED if _time < 1.7 else PetRig.Face.CALM)
+	_rival_does(Fighter.State.READY, PetRig.Face.HURT if _time < 1.25 else PetRig.Face.SCARED if _time < 1.7 else PetRig.Face.CALM)
 	if _shakes_bars():
 		loser.face = PetRig.Face.ROAR
 		loser.position.x += sin(_clock * 40.0) * 6.0
@@ -924,11 +924,10 @@ func snack_attack(ground: Vector2) -> void:
 	if grown > 0.0 and eaten < 1.0:
 		# Eats his way through it, from his side to the other.
 		var pile := _stand("seed_heap", heap, maxf(size, 0.05))
-		pile.region_enabled = true
-		var wide := pile.texture.get_width()
-		var from := wide * eaten if way > 0 else 0.0
-		pile.region_rect = Rect2(from, 0, wide * (1.0 - eaten), pile.texture.get_height())
-		pile.offset.x = way * wide * eaten / 2.0
+		if pile.material == null:
+			pile.material = ShaderMaterial.new()
+			pile.material.shader = PAINT
+		pile.material.set_shader_parameter("bite", Vector3(heap.x - way * 150.0, heap.y - 60.0, 330.0 * eaten))
 	if _time < HIT:
 		return
 	_land(ground, "crunch", 0.4)

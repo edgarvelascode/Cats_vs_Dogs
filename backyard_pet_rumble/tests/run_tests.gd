@@ -1084,7 +1084,7 @@ func _test_every_pet_has_words() -> void:
 	pets.append_array(_legends() + _visitors() + _undead())
 	var acts := {}
 	var dances := {}
-	var shows := "".join(FinisherShow.SHOWS.map(FileAccess.get_file_as_string))
+	var shows := "".join(["yard", "wild", "visitor", "undead"].map(func(name: String) -> String: return FileAccess.get_file_as_string("res://fight/%s_show.gd" % name)))
 	for pet in pets:
 		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending
 			and pet.story_start.size() >= 2 and pet.story_middle.size() >= 2)

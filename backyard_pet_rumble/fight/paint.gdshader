@@ -8,6 +8,7 @@ const int PAPER = 4;
 const int TOMATO = 5;
 const int PINE = 6;
 const int BARE = 7;
+const int GINGER = 8;
 
 uniform int look = 0;
 uniform float line = 100000.0;
@@ -45,6 +46,9 @@ void fragment() {
 	} else if (look == BARE) {
 		painted = mix(vec3(0.3, 0.12, 0.14), vec3(1.0, 0.72, 0.68), smoothstep(0.05, 0.4, light));
 		painted = mix(painted, vec3(1.0, 0.92, 0.88), smoothstep(0.6, 1.0, light));
+	} else if (look == GINGER) {
+		painted = mix(vec3(0.3, 0.14, 0.08), vec3(0.84, 0.5, 0.24), smoothstep(0.05, 0.4, light));
+		painted = mix(painted, vec3(1.0, 0.76, 0.46), smoothstep(0.55, 1.0, light));
 	} else if (look == PAPER) {
 		float stripe = step(0.5, fract((place.x + place.y) / 44.0));
 		painted = mix(vec3(1.0, 0.5, 0.62), vec3(1.0, 0.93, 0.8), stripe);

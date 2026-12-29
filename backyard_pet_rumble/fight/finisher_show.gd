@@ -23,7 +23,7 @@ const HIT := 1.0
 const STOP := 0.085
 const FONT: Font = preload("res://art/lilita_one.woff2")
 const PAINT: Shader = preload("res://fight/paint.gdshader")
-enum Look { NONE, GOLD, SUNBURN, GREEN, PAPER, TOMATO, PINE, BARE }
+enum Look { NONE, GOLD, SUNBURN, GREEN, PAPER, TOMATO, PINE, BARE, GINGER }
 ## Halfway up a pet, on screen and in the pet's own drawing units.
 const MIDDLE := 95.0
 const MIDDLE_OF_RIG := 145.0
@@ -63,8 +63,10 @@ var _fall := 0.0
 var _cheers_at := 2.35
 ## Main hits happen once.
 var _seen := {}
-## File name, and a number where there are several -> sprite.
+## File name, and a number where there are several -> sprite, or a pet.
 var _things := {}
+## The stand-ins of those that `_double` made.
+var _doubles := {}
 var _tall := 1.0
 ## Where the winner stood.
 var _home := Vector2.ZERO
@@ -378,6 +380,27 @@ func _leap(to: Vector2, from: float, length: float, height := 150.0) -> void:
 	winner.position = _arc(winner.position, to, t, height)
 	if t < 1.0:
 		acting.act_out(Fighter.State.HOP, MoveData.Motion.BITE, 2.0 - 4.0 * t)
+
+
+## Another one of a pet, standing on `at`. `state` is the pose it is in.
+func _double(id: String, who: Fighter, at: Vector2, size: float, state := Fighter.State.READY, turn := 0.0) -> PetRig:
+	if id not in _things:
+		var made: PetRig = who.pet.rig.instantiate()
+		add_child(made)
+		made.show_behind_parent = true
+		_things[id] = made
+		_doubles[id] = Fighter.new(who.pet)
+	var rig: PetRig = _things[id]
+	var actor: Fighter = _doubles[id]
+	actor.facing = -way
+	if actor.state != state:
+		actor.act_out(state)
+	rig.visible = true
+	rig.position = at
+	rig.rotation = turn
+	rig.scale = Vector2(-way, 1.0) * _tall * size
+	rig.show_fighter(actor, 0.0, 0.0, _delta)
+	return rig
 
 
 ## Puts something from the wardrobe on, for good. The names are those of the
