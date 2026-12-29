@@ -634,9 +634,9 @@ func pouch_potato(ground: Vector2) -> void:
 	if _time > 1.4:
 		_winner_does(Fighter.State.READY if hop <= 0.0 else Fighter.State.HOP, PetRig.Face.CALM)
 	winner.position.y -= 60.0 * hop
-	var belly := winner.position + Vector2(way * 12.0, -28.0)
+	var belly := winner.position + Vector2(way * 8.0, -36.0)
 	if _time > 0.55:
-		var pouch := _put("pouch", belly, 0.45 * ease(_at(0.55, 0.2), 0.4), 0.0)
+		var pouch := _put("pouch", belly, 0.5 * ease(_at(0.55, 0.2), 0.4), 0.0)
 		pouch.scale.y *= 1.0 + 0.16 * hop
 	if _is_between(0.6, HIT):
 		# Come on in.
@@ -656,6 +656,7 @@ func pouch_potato(ground: Vector2) -> void:
 		return
 	_land(belly, "boing", 0.2)
 	loser.rotation = 0.05 * sin(_clock * 3.0)
+	_show_tail(loser, false)
 	loser.position.y += -14.0 * sin(hop * PI) + 14.0 * maxf(0.0, _wobble(1.22, 1.0, 20.0, 6.0))
 	_bury_below(belly.y + 6.0)
 	_rival_does(Fighter.State.READY, PetRig.Face.SCARED if _time < 1.55 or hop > 0.0 else PetRig.Face.ROAR if _time < 2.4 else PetRig.Face.CALM)
@@ -806,9 +807,15 @@ func ugly_sweater(ground: Vector2) -> void:
 			loser.z_index = 1
 			wool.position.y += 24.0 * finds
 			# It can only come out where the collar is.
-			var collar := wool.position + Vector2(0, -58.0 * wool.scale.y / absf(wool.scale.x)).rotated(wool.rotation)
+			var collar := wool.position + Vector2(0, -50.0 * wool.scale.y / absf(wool.scale.x)).rotated(wool.rotation)
 			loser.position = Vector2(collar.x, collar.y + lerpf(_head_high * 0.86 + 34.0, 74.0, finds))
 			_bury_below(collar.y)
+			# It is a tight one.
+			loser.scale.x *= 0.62
+			var front := _put("sweater_front", wool.position, 1.0, wool.rotation)
+			front.scale = wool.scale
+			front.skew = wool.skew
+			front.z_index = 2
 			loser.face = PetRig.Face.SHUT if finds < 0.9 else PetRig.Face.HURT
 			_cue(1.18, "pop", 1.5, -12.0)
 			_cue(1.36, "pop", 1.3, -10.0)

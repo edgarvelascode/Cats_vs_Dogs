@@ -630,8 +630,10 @@ func old_faithful(ground: Vector2) -> void:
 				var bob := 7.0 * sin(_clock * 17.0 + i * 2.1)
 				draw_circle(top + Vector2((i - 3) * 19.0, 6.0 * absf(i - 3.0) + 18.0 + bob), 17.0 + 4.0 * sin(i * 2.4) + grown[0], grown[1], true, -1.0, true)
 				draw_circle(ground + Vector2((i - 3) * 17.0, -100.0 + 0.4 * bob), 12.0 + 3.0 * sin(i * 1.9) + grown[0], grown[1], true, -1.0, true))
-	if randf() < _delta * 40.0:
-		_splash(top, WATER, 2, 60.0)
+	if randf() < _delta * 18.0:
+		# Only to the sides, or nobody would see that face.
+		var side := 1.0 if randf() < 0.5 else -1.0
+		_throw_effect("drop", top + Vector2(side * 56.0, 20.0), WATER, Vector2(side * randf_range(90.0, 220.0), randf_range(-160.0, -40.0)), randf_range(0.6, 1.0), 0.45)
 
 
 # ---- Count Nibbles ----

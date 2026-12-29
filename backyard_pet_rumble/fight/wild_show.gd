@@ -508,9 +508,9 @@ func campfire_snack(ground: Vector2) -> void:
 			_throw_effect("flame", winner.mouth_place(), [Color("ff6a2e"), Color("ffb13c")].pick_random(), Vector2(way * randf_range(60.0, 150.0), randf_range(-220.0, -120.0)), randf_range(0.7, 1.1), 0.4)
 	elif _time >= 3.95:
 		_winner_does(Fighter.State.WON)
+		loser.position.x += way * 14.0 * _at(BITE, 0.15)
 	if _time > 3.0 and _time < 4.6:
 		# Looks at the hole. That was close.
-		loser.position.x += way * 14.0 * _at(3.0, 0.15)
 		_draw_eyes(_eyes(), 11.0, Vector2(-way * 0.45, 0.05))
 		if _time > 4.1:
 			_cue(4.1, "glug", 1.6, -8.0)

@@ -462,7 +462,6 @@ func rolled_out(ground: Vector2) -> void:
 		if _time < _cheers_at:
 			_winner_does(Fighter.State.READY, PetRig.Face.CALM)
 			winner.grip = loser.head_place() + Vector2(-way * 60.0, -30.0)
-		loser.modulate.a = lerpf(1.0, 0.88, held)
 		# He shakes it out like a sheet.
 		loser.is_frozen = true
 		loser.skew = 0.16 * sin(_clock * 11.0) * held
