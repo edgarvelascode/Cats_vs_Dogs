@@ -58,7 +58,9 @@ func contagious(ground: Vector2) -> void:
 	_cue(OFF + 0.5, "slide_down", 1.3, -4.0)
 	if t < 1.0:
 		_rival_does(Fighter.State.STUNNED, PetRig.Face.SCARED)
-		var loops := Vector2(sin(t * PI * 3.0) * 200.0 * -way, -300.0 * sin(t * PI) - 50.0 * sin(t * PI * 5.0) * sin(t * PI))
+		# Straight up first, so as not to fly through Sniffles.
+		var aside := 200.0 * smoothstep(0.12, 0.3, t) * (1.0 - 0.8 * smoothstep(0.5, 0.7, t))
+		var loops := Vector2(sin(t * PI * 3.0) * aside * -way, -300.0 * sin(pow(t, 0.55) * PI) - 50.0 * sin(t * PI * 5.0) * sin(t * PI))
 		_hold_loser(ground + Vector2(0, -MIDDLE) + loops, t * TAU * 3.0 * way, 1.2 - 0.4 * t)
 		_add_effect("puff", loser.position, SNOT, 1.3, 0.5)
 		return
@@ -424,7 +426,7 @@ func curling(ground: Vector2) -> void:
 func rolled_out(ground: Vector2) -> void:
 	const DONE := 2.2
 	const LOOKS := 2.62
-	_cheers_at = 3.5
+	_cheers_at = 3.9
 	var thick := lerpf(0.34, 0.09, _at(HIT, DONE - HIT))
 	var side := way * -sin(_since * 9.0) * 105.0 * _at(HIT, 0.2) * (1.0 - _at(DONE, 0.1))
 	var pin := ground + Vector2(side, -26.0 - 190.0 * thick)
@@ -454,16 +456,21 @@ func rolled_out(ground: Vector2) -> void:
 	# the light.
 	var curl := ease(_at(DONE + 0.1, 0.3), 0.5)
 	var held := smoothstep(LOOKS, LOOKS + 0.3, _time)
-	_squash(lerpf(1.35, 2.3, _at(HIT, DONE - HIT)) - 0.4 * curl - 0.55 * held, thick + 0.1 * curl + 0.75 * held + 0.02 * sin(_clock * 18.0) * curl)
+	_squash(lerpf(1.35, 2.3, _at(HIT, DONE - HIT)) - 0.4 * curl - 0.8 * held, thick + 0.1 * curl + 0.82 * held + 0.02 * sin(_clock * 18.0) * curl)
 	if held > 0.0:
 		_cue(LOOKS, "slide_up", 1.4, -10.0)
 		if _time < _cheers_at:
 			_winner_does(Fighter.State.READY, PetRig.Face.CALM)
 			winner.grip = loser.head_place() + Vector2(-way * 60.0, -30.0)
-		loser.modulate.a = lerpf(1.0, 0.88, held)
 		# He shakes it out like a sheet.
 		loser.is_frozen = true
-		loser.skew = 0.24 * sin(_clock * 11.0) * held
+		loser.skew = 0.16 * sin(_clock * 11.0) * held
+		# And turns it round. Yes, that's all there is.
+		var quarters := 0.0
+		for at: float in [3.0, 3.55, 4.6, 5.15]:
+			quarters += smoothstep(at, at + 0.22, _time)
+		var edge := cos(quarters * PI / 2.0 + 0.05 * sin(_clock * 9.0))
+		loser.scale.x *= edge if absf(edge) > 0.07 else 0.07
 		loser.scale.y *= 1.0 + 0.07 * sin(_clock * 22.0)
 
 
@@ -479,6 +486,7 @@ func cookie_cutter(ground: Vector2) -> void:
 		_strike(MoveData.Motion.SMASH, HIT, 0.4)
 	elif _is_between(1.3, 2.8):
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
+	_go(ground - Vector2(way * 320.0, 0), 1.75, 0.3)
 	if _time < HIT:
 		return
 	_land(ground)
@@ -506,7 +514,7 @@ func cookie_cutter(ground: Vector2) -> void:
 		var due := MORE + i * 0.16
 		var fall := _at(due - 0.16, 0.16)
 		if fall > 0.0:
-			var spot := ground + (Vector2(way * (-92.0 - i * 80.0), 14.0 + 4.0 * i) if i < 2 else Vector2(way * 40.0, -84.0))
+			var spot := ground + Vector2(way * (-84.0 - i * 56.0), 14.0 + 5.0 * i)
 			var small := _double("cookie %d" % i, suffering, spot - Vector2(0, 380.0 * (1.0 - fall * fall)), 0.46, Fighter.State.WON, way * [-0.14, 0.08, 0.2][i] + _wobble(due, 0.2) - way * 1.4 * pow(_at(3.4, 0.25), 2.0) * float(i == 2))
 			small.is_frozen = _time > due
 			small.face = PetRig.Face.SCARED if i != 1 else PetRig.Face.HURT
@@ -516,7 +524,7 @@ func cookie_cutter(ground: Vector2) -> void:
 			for j in 2:
 				_dot(small.position + Vector2(0, -20.0 - j * 13.0).rotated(small.rotation), 3.6, [Color("ff7a9a"), Color("6cc0ff")][j])
 			if i == 2:
-				small.position += Vector2(-way * 26.0, 34.0) * pow(_at(3.4, 0.25), 2.0)
+				small.position += Vector2(-way * 6.0, -14.0) * pow(_at(3.4, 0.25), 2.0)
 				_cue(3.65, "crack", 1.6, -8.0)
 			if fall >= 1.0:
 				_cue(due, "block", 1.3 + 0.2 * i, -4.0)
@@ -781,8 +789,9 @@ func lit_up(ground: Vector2) -> void:
 
 ## All the fun of the fair.
 func catherine_wheel(ground: Vector2) -> void:
-	const RUNS := 1.95
-	const LAST := 3.4
+	const RUNS := 1.8
+	const LAST := 3.15
+	const LETS_GO := 3.7
 	var hub := ground + Vector2(0, -172.0 - _drop(0.62, 0.3))
 	if _time < 0.34:
 		return
@@ -802,7 +811,7 @@ func catherine_wheel(ground: Vector2) -> void:
 		winner.grip = hub + Vector2(-way * 118.0, 40.0)
 		_cue(0.74, "sizzle", 1.4, -6.0)
 		_add_effect("ray", winner.paw_place() + Vector2(way * 10.0, -6.0), Style.SUN, randf_range(0.6, 1.2), 0.2)
-	elif _is_between(1.3, LAST + 0.3):
+	elif _is_between(1.3, LETS_GO + 0.35):
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
 	var tied := _at(0.66, 0.16)
 	_hold_loser((ground + Vector2(0, -MIDDLE)).lerp(hub, tied), turn, lerpf(1.0, 0.86, tied))
@@ -820,11 +829,21 @@ func catherine_wheel(ground: Vector2) -> void:
 		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 	elif _time > 1.6:
 		loser.face = PetRig.Face.HURT
-	_cheers_at = LAST + 0.3
+	_cheers_at = LETS_GO + 0.35
 	if speed > 0.08 and _since > 0.1 and effects:
 		for i in 3:
 			var arm := Vector2.from_angle(turn + i * TAU / 3.0)
 			_throw_effect("ray", hub + arm * 138.0, Color.from_hsv(randf(), 0.55, 1.0), arm.orthogonal() * way * 420.0 * speed, randf_range(0.7, 1.4), 0.55)
+	if _time > LETS_GO:
+		# And that was the last of the rope.
+		var fall := _at(LETS_GO, 0.2)
+		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
+		_hold_loser(hub.lerp(ground + Vector2(0, -MIDDLE + 6.0), fall * fall), way * PI + _wobble(LETS_GO + 0.2, 0.2), 0.9)
+		_cue(LETS_GO, "pop", 1.2, -6.0)
+		if fall >= 1.0:
+			_bump("on its head", ground, 0.7)
+			_dazed = ground + Vector2(0, -190.0)
+			loser.scale.y *= 1.0 - absf(_wobble(LETS_GO + 0.2, 0.3))
 	if _is_between(LAST, LAST + 0.25):
 		_cue(LAST, "whistle", 1.5, -8.0)
 		_throw_effect("ray", hub + Vector2(way * 138.0, 0), Style.SUN, Vector2(0, 300.0), 1.2, 0.5)

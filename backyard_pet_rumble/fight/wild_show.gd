@@ -179,6 +179,7 @@ func rubber_ducky(ground: Vector2) -> void:
 func rock_bottom(ground: Vector2) -> void:
 	const SIZE := 1.24
 	const STOPS := 2.1
+	const ROCK := Color("a89a94")
 	var radius := _height("boulder/rock") * SIZE / 2.0
 	# Over it, back over it, and there it stays.
 	var x := lerpf(-300.0, 0.0, ease(_at(0.5, 0.5), 1.6)) + 130.0 * sin(_at(HIT, 0.62) * PI) - 110.0 * sin(_at(1.62, STOPS - 1.62) * PI)
@@ -192,6 +193,20 @@ func rock_bottom(ground: Vector2) -> void:
 	if _time > 0.3:
 		var rock := _put("boulder/rock", ground + Vector2(way * x, -radius + 8.0 - 24.0 * on_top * float(_time > 0.9)), SIZE, way * x / radius * float(_time < STOPS) + _wobble(STOPS, 0.07), _time < 0.6)
 		rock.modulate.a = _at(0.3, 0.08)
+		# It sleeps through all of it.
+		var at := rock.position
+		var turn := rock.rotation
+		var pixel := rock.scale
+		if _time > 0.38:
+			_drawings.append(func() -> void:
+				draw_set_transform(at, turn, pixel)
+				# Over the small eyes that it has in a fight.
+				draw_circle(Vector2(-47.0, 37.0), 20.0, ROCK)
+				draw_circle(Vector2(33.0, 16.0), 28.0, ROCK)
+				for eye: Vector2 in [Vector2(-42.0, 14.0), Vector2(36.0, 10.0)]:
+					draw_arc(eye, 22.0, 0.25, PI - 0.25, 14, Style.INK, 8.0, true)
+				draw_arc(Vector2(-3.0, 48.0), 9.0, 0.0, TAU, 18, Style.INK, 6.0, true)
+				draw_set_transform(Vector2.ZERO))
 		_cue(0.5, "scrape", 0.5, -4.0)
 	if _time < HIT:
 		return
@@ -317,10 +332,11 @@ func shell_shocked(ground: Vector2) -> void:
 		draw_set_transform(Vector2.ZERO))
 	loser.z_index = 1
 	loser.scale *= 0.74 * lerpf(0.5, 1.0, pokes)
-	loser.position = Vector2(at.x - way * lerpf(30.0, 76.0, pokes), ground.y - 66.0 + _head_high * 0.74 + 5.0 * sin(_time * 6.0))
+	loser.position = Vector2(at.x - way * lerpf(30.0, 60.0, pokes), ground.y - 76.0 + _head_high * 0.74 + 5.0 * sin(_time * 6.0))
 	loser.scale.x *= cos(turn) if absf(cos(turn)) > 0.3 else 0.3
 	loser.rotation = 0.1 * sin(_time * 6.0)
-	_bury_below(ground.y - 16.0)
+	_show_tail(loser, false)
+	_bury_below(ground.y - 4.0)
 	_dazed = loser.head_place() + Vector2(0, -72.0)
 
 
@@ -435,7 +451,7 @@ func campfire_snack(ground: Vector2) -> void:
 	const TOAST := 1.52
 	const BITE := 2.24
 	var low := _height("smore_bottom") * SIZE
-	var thick := 104.0 + _wobble(HIT, 26.0, 24.0, 6.0) + 5.0 * _now_and_then(3.2) - 34.0 * _at(1.62, 0.08) - 22.0 * _at(1.2, 0.1)
+	var thick := 104.0 + _wobble(HIT, 26.0, 24.0, 6.0) + 5.0 * _now_and_then(3.2) - 20.0 * _at(1.62, 0.08) - 22.0 * _at(1.2, 0.1)
 	var rise := ease(_at(0.42, 0.3), 0.5)
 	var drop := _drop(HIT, 0.36)
 	var parts: Array[Sprite2D] = []
@@ -444,14 +460,14 @@ func campfire_snack(ground: Vector2) -> void:
 		parts[0].modulate.a = rise
 	loser.position.y -= (low - 26.0) * rise
 	if _time > 0.6:
-		parts.append(_stand("smore_top", ground + Vector2(0, 10.0 - low - thick + 58.0 - drop - maxf(0.0, 190.0 - thick) * float(_time < HIT)), SIZE))
+		parts.append(_stand("smore_top", ground + Vector2(0, 10.0 - low - thick + 44.0 - drop - maxf(0.0, 190.0 - thick) * float(_time < HIT)), SIZE))
 	if _time < HIT:
 		return
 	_land(ground, "thump", 0.9)
 	_rival_does(Fighter.State.STUNNED if _time < 1.3 else Fighter.State.GUARD, PetRig.Face.HURT if _time < 1.3 or _is_between(TOAST + 0.1, 2.0) else PetRig.Face.SCARED)
 	# Between the chocolate and the marshmallow.
 	loser.position = ground + Vector2(0, 40.0 - low)
-	_squash(1.34, (thick + 14.0) / 160.0)
+	_squash(1.34, (thick + 30.0) / 160.0)
 	if _is_between(TOAST, 2.05):
 		_winner_does(Fighter.State.READY, PetRig.Face.ROAR)
 		_cue(TOAST, "sizzle")
@@ -482,8 +498,23 @@ func campfire_snack(ground: Vector2) -> void:
 		winner.head_size = _head_size * (1.0 + 0.05 * absf(sin(_time * 12.0)) * float(_time < 3.4))
 		_cue(2.55, "crunch", 1.2, -10.0)
 		_cue(2.85, "crunch", 1.3, -12.0)
-	if _time > 3.4:
+	if _time > 3.4 and _time < 3.95:
+		# Excuse me.
+		_cheers_at = 3.95
+		_winner_does(Fighter.State.READY, PetRig.Face.SHUT if _time < 3.62 else PetRig.Face.ROAR)
+		winner.rotation = -way * 0.14 * sin(_at(3.4, 0.3) * PI)
+		_cue(3.62, "horn", 0.6, -10.0)
+		if _is_between(3.62, 3.78):
+			_throw_effect("flame", winner.mouth_place(), [Color("ff6a2e"), Color("ffb13c")].pick_random(), Vector2(way * randf_range(60.0, 150.0), randf_range(-220.0, -120.0)), randf_range(0.7, 1.1), 0.4)
+	elif _time >= 3.95:
 		_winner_does(Fighter.State.WON)
+		loser.position.x += way * 14.0 * _at(BITE, 0.15)
+	if _time > 3.0 and _time < 4.6:
+		# Looks at the hole. That was close.
+		_draw_eyes(_eyes(), 11.0, Vector2(-way * 0.45, 0.05))
+		if _time > 4.1:
+			_cue(4.1, "glug", 1.6, -8.0)
+			loser.scale.y *= 1.0 - 0.14 * sin(_at(4.1, 0.25) * PI)
 
 
 var _bitten := ShaderMaterial.new()
@@ -649,16 +680,23 @@ func turn_it_up(ground: Vector2) -> void:
 		loser.rotation = way * (0.2 + 1.05 * lift + 0.05 * loud * sin(_clock * 34.0))
 		loser.position = ground + Vector2(way * (14.0 + 30.0 * lift), -46.0 * lift + sin(_clock * 41.0) * 2.0 * loud)
 		return
-	var wall := _in_view(ground.x + way * 600.0, 84.0)
+	var wall := _in_view(ground.x + way * 600.0, 118.0)
 	var gone := _at(FLIES, 0.24)
 	if gone < 1.0:
-		_hold_loser(Vector2(lerpf(ground.x + way * 44.0, wall, gone), ground.y - 100.0 - 90.0 * gone), way * (1.25 + gone * (TAU + PI / 2.0 - 1.25)))
+		_hold_loser(Vector2(lerpf(ground.x + way * 44.0, wall, gone), ground.y - 100.0 - 90.0 * gone), way * (1.25 + gone * (TAU + 0.3 - 1.25)))
 		return
 	# There is a fence there, and the music won't let it down.
 	var stuck := Vector2(wall, ground.y - 190.0 + 16.0 * beat)
 	_bump("fence", stuck, 0.9, "block")
 	_slide_down_the_fence(stuck, ground.y, _time - FLIES - 0.24, 1.2)
-	_squash(1.0 + 0.1 * beat, 1.0 - 0.16 * beat)
+	# All fours apart, and its face to everybody.
+	loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
+	var slid := smoothstep(1.2, 2.1, _time - FLIES - 0.24)
+	_rival_does(Fighter.State.WON if slid < 1.0 else Fighter.State.DIZZY, PetRig.Face.HURT)
+	loser.is_frozen = slid < 1.0 and _time > FLIES + 0.4
+	_hold_loser(Vector2(stuck.x, lerpf(stuck.y, ground.y - MIDDLE, slid)), way * 0.3 * (1.0 - slid))
+	_squash(1.12 + 0.1 * beat, 0.86 - 0.12 * beat + 0.12 * slid)
+	_dazed = loser.head_place() + Vector2(0, -70.0)
 
 
 # ---- Iggy ----
@@ -703,6 +741,8 @@ func coco_loco(ground: Vector2) -> void:
 	_land(ground, "", 0.5)
 	var up := smoothstep(1.75, 1.95, _time)
 	_rival_does(Fighter.State.GUARD if _time < 1.75 else Fighter.State.READY, PetRig.Face.HURT if _time < 1.75 or _is_between(LAST, LAST + 0.5) else PetRig.Face.CALM)
+	if suffering.pet.color.get_luminance() < 0.45:
+		loser.modulate = Color(1.5, 1.5, 1.6) # Not another coconut.
 	loser.position.y -= maxf(0.0, step * 1.9 + 34.0 - _head_high) * up
 	_squash(1.0, 1.0 - 0.1 * float(_time < 1.75) * absf(sin(_time * 30.0)))
 	# One more. It takes its time.
@@ -792,10 +832,9 @@ func iced_coconut(ground: Vector2) -> void:
 		var end := Vector2(ground.x - way * 74.0, rim - 2.0)
 		var mouth := winner.mouth_place()
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM if _time < SIPS else PetRig.Face.SHUT)
-		winner.position.x += way * 44.0 * smoothstep(1.92, SIPS, _time)
 		var over := Vector2(end.x - way * 14.0, minf(end.y - 74.0, mouth.y - 40.0))
 		var straw := PackedVector2Array([end])
-		var lips := mouth + Vector2(way * 12.0, 0)
+		var lips := mouth + Vector2(way * 32.0, 0)
 		for i in 9:
 			var t := i / 8.0
 			straw.append(end.lerp(over, 0.72).lerp(over, t).lerp(over.lerp(lips, t), t))
@@ -1206,7 +1245,7 @@ func cloud_nine(ground: Vector2) -> void:
 		for i in 12:
 			_add_effect("ray", cloud + Vector2(randf_range(-110.0, 110.0), randf_range(-90.0, 30.0)), Color.from_hsv(i / 12.0, 0.5, 1.0), 1.0, 0.6)
 	_plunge(ground, _time - POKE, up - 18.0)
-	_go(ground - Vector2(way * 214.0, 0), 2.4, 0.25)
+	_go(ground - Vector2(way * 278.0, 0), 2.4, 0.3)
 	# And then it rains. Only there.
 	var gray := smoothstep(2.9, 3.3, _time)
 	if gray > 0.0:
@@ -1450,6 +1489,11 @@ func yo_yo(ground: Vector2) -> void:
 	const SNAP := 2.78
 	var stand := ground - Vector2(way * 255.0, 0)
 	_go(stand, 0.05, 0.3)
+	# The stage is hers, and so is the light.
+	var lit := _at(0.4, 0.15)
+	_oval(stand + Vector2(way * 60.0, 4.0), 210.0 * lit, Color(0.96, 0.9, 1.0, 0.3), Color(1, 1, 1, 0), 0.16)
+	_floor_drawings.append(func() -> void:
+		_floor.draw_colored_polygon(PackedVector2Array([stand + Vector2(way * 20.0, -760.0), stand + Vector2(way * 100.0, -760.0), stand + Vector2(way * 270.0, 8.0), stand + Vector2(-way * 150.0, 8.0)]), Color(0.96, 0.9, 1.0, 0.24 * lit)))
 	var hand := winner.position + Vector2(way * 134.0, -142.0)
 	var middle := ground + Vector2(0, -MIDDLE)
 	if _time > SNAP:
@@ -1480,7 +1524,7 @@ func yo_yo(ground: Vector2) -> void:
 	elif _time < SLEEP:
 		var turn := smoothstep(0.0, 1.0, _at(WORLD, SLEEP - WORLD)) * TAU
 		at = hand + Vector2(way * sin(turn + 0.001) * 175.0, cos(turn) * -34.0 - (1.0 - cos(turn)) * 74.0 + 68.0 * float(turn < 0.01))
-		at = hand + Vector2(way * 20.0, 34.0).rotated(-way * turn) * lerpf(1.0, 4.4, sin(turn / 2.0))
+		at = hand + Vector2(way * 20.0, 34.0).rotated(-way * turn) * lerpf(1.0, 5.2, sin(turn / 2.0))
 		winner.z_index = 1 # It goes round behind.
 		_cue(WORLD + 0.1, "whoosh", 0.8, -4.0)
 	elif _time < SNAP:

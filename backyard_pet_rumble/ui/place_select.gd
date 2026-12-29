@@ -88,6 +88,7 @@ func _ready() -> void:
 	for i in places.size():
 		var place: int = places[i]
 		var card := Style.card(CARD, 20)
+		Style.untrim(card)
 		card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_fill(card, place)
 		card.pressed.connect(_choose.bind(place))

@@ -176,7 +176,11 @@ func play(share: float, delta: float) -> void:
 ## They stay on the ground, whatever happens to the pets. Nobody who is under the
 ## ground or inside something has one.
 func _draw_shadows() -> void:
-	for rig: PetRig in [winner, loser]:
+	var rigs: Array[PetRig] = [winner, loser]
+	for id: String in _doubles:
+		if _things[id].visible:
+			rigs.append(_things[id])
+	for rig in rigs:
 		var size := absf(rig.scale.y) / _tall
 		if rig.modulate.a < 0.5 or size > 1.3 or (rig == loser and _is_buried):
 			continue
@@ -415,6 +419,7 @@ func _double(id: String, who: Fighter, at: Vector2, size: float, state := Fighte
 		var made: PetRig = who.pet.rig.instantiate()
 		add_child(made)
 		made.show_behind_parent = true
+		made.on_stage = true
 		_things[id] = made
 		_doubles[id] = Fighter.new(who.pet)
 	var rig: PetRig = _things[id]

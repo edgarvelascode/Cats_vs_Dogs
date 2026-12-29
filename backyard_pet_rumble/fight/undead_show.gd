@@ -64,13 +64,15 @@ func dig_site(ground: Vector2) -> void:
 		if _once("dirt %d" % i):
 			_hear("pop", 1.1 + 0.15 * i, -8.0)
 			for j in 6:
-				_throw_effect("rock", hole + Vector2(randf_range(-40.0, 40.0), -10.0), MUD, Vector2(randf_range(-160.0, 160.0), randf_range(-260.0, -80.0)), randf_range(0.6, 1.0), 0.45)
+				var side := 1.0 if j % 2 == 0 else -1.0
+				_throw_effect("rock", hole + Vector2(side * randf_range(66.0, 84.0), -6.0), MUD, Vector2(side * randf_range(60.0, 220.0), randf_range(-260.0, -80.0)), randf_range(0.6, 1.0), 0.45)
 		# Too late, too late, and got it.
 		var up := ease(_at(due, 0.1), 0.4) * (1.0 - _at(due + BLOW - (0.02 if is_last else 0.1), 0.05))
 		if up > 0.02:
 			loser.modulate.a = 1.0
 			loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
 			_sit_in(hole.x, ground.y + 4.0, up * 1.25, 1.0)
+			_show_tail(loser, false)
 			_bury_below(ground.y + 2.0)
 			_rival_does(Fighter.State.READY, PetRig.Face.SCARED if i == 0 or (is_last and blow > 0.3) else PetRig.Face.CALM)
 			if i == 1 and up > 0.7:
@@ -91,6 +93,7 @@ func dig_site(ground: Vector2) -> void:
 		loser.modulate.a = 1.0
 		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
 		_sit_in(ground.x, ground.y + 4.0, tired * 1.25, 1.0)
+		_show_tail(loser, false)
 		_bury_below(ground.y + 2.0)
 		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 		_dot(loser.head_place() + Vector2(6.0, -58.0), 15.0 * tired, Color("ff8a8a"))
@@ -106,10 +109,11 @@ func bone_solo(ground: Vector2) -> void:
 	const OUCH := HIT + BEAT * 8
 	const AGAIN := 3.2
 	const LAST := 5
+	const ITSELF := 4.1
 	_cheers_at = 3.55
 	var played := mini(int(_since / BEAT), TUNE.size() - 1)
-	var bar := TUNE[played] if _time < OUCH else LAST
-	var knock := fmod(_since, BEAT) / BEAT if _time < OUCH else _at(OUCH, 0.3) if _time < AGAIN else _at(AGAIN, 0.3)
+	var bar := TUNE[played] if _time < OUCH else LAST if _time < ITSELF else LAST - 1
+	var knock := fmod(_since, BEAT) / BEAT if _time < OUCH else _at(OUCH, 0.3) if _time < AGAIN else _at(AGAIN, 0.3) if _time < ITSELF else _at(ITSELF, 0.3)
 	var out := ease(_at(0.45, 0.3), 0.4)
 	var place := func(which: float) -> Vector2: return ground + Vector2((which - 2.5) * 56.0 * way, 0)
 	for i in BARS:
@@ -165,6 +169,15 @@ func bone_solo(ground: Vector2) -> void:
 	var hop := sin(_at(AGAIN, 0.36) * PI) * 120.0
 	loser.position = where + Vector2(0, -8.0 - hop)
 	_squash(1.2 - 0.1 * float(_time > AGAIN), 0.5 if hop < 1.0 else 0.8)
+	if _time > ITSELF - 0.35:
+		# Now it has the tune in its head.
+		var key: Vector2 = place.call(float(LAST - 1))
+		loser.face = PetRig.Face.CALM if _time < ITSELF + 1.0 else PetRig.Face.SHUT
+		loser.scale.y *= 1.0 + 0.36 * _at(ITSELF - 0.35, 0.15)
+		loser.grip = key + Vector2(0, -92.0 * _at(ITSELF - 0.35, 0.2) * (1.0 - pow(_at(ITSELF - 0.08, 0.08), 2.0)) - 12.0)
+		if _when(ITSELF, "by itself"):
+			_hear("bell", NOTES[LAST - 1] * 1.3, -4.0)
+			_say("♪", key + Vector2(0, -170.0), Style.SUN, 0.8)
 
 
 ## His head gets carried away.
@@ -568,12 +581,12 @@ func old_faithful(ground: Vector2) -> void:
 	_cue(UP, "hiss", 0.7, -2.0)
 	var top := ground + Vector2(sin(_clock * 6.0) * 10.0, -100.0 - high)
 	if _time < IN:
-		var hangs := Vector2(top.x, ground.y - 100.0 - 150.0 * ease(_at(UP, 0.18), 0.4) - 46.0)
+		var hangs := Vector2(top.x, ground.y - 100.0 - 150.0 * ease(_at(UP, 0.18), 0.4) - 78.0)
 		var down := _at(FALLS, IN - FALLS)
 		# There is a moment when it knows.
 		_rival_does(Fighter.State.STUNNED, PetRig.Face.HURT if _time < DIES else PetRig.Face.SCARED)
 		var turns := minf(_time, DIES) - UP
-		_hold_loser(hangs + Vector2(0, 90.0 * down * down), way * turns / (DIES - UP) * TAU * 1.5, 0.8)
+		_hold_loser(hangs + Vector2(0, 122.0 * down * down), way * turns / (DIES - UP) * TAU * 1.5, 0.8)
 		_cue(FALLS, "slide_down", 1.5, -8.0)
 	else:
 		# Head first. Only the feet are still about.
@@ -593,23 +606,33 @@ func old_faithful(ground: Vector2) -> void:
 		return
 	var left := PackedVector2Array()
 	var right := PackedVector2Array()
-	for i in 13:
-		var t := i / 12.0
-		var middle := (ground + Vector2(0, -98.0)).lerp(top, t)
-		var half := lerpf(40.0, 54.0, t * t) + 6.0 * sin(t * 14.0 - _clock * 26.0)
+	for i in 25:
+		var t := i / 24.0
+		var middle := (ground + Vector2(0, -98.0)).lerp(top + Vector2(0, 24.0), t)
+		var half := lerpf(34.0, 50.0, t * t) + 5.0 * sin(t * 12.0 - _clock * 26.0) + 2.5 * sin(t * 29.0 - _clock * 41.0)
 		left.append(middle - Vector2(half, 0))
 		right.append(middle + Vector2(half, 0))
 	right.reverse()
 	var column := left + right
 	_drawings.append(func() -> void:
-		var edge := column.duplicate()
-		edge.append(edge[0])
 		draw_colored_polygon(column, WATER)
-		draw_polyline(edge, Style.INK, 6.0, true)
-		for side: float in [-16.0, 14.0]:
-			draw_line(ground + Vector2(side, -108.0), top + Vector2(side * 1.4, 14.0), Color(1, 1, 1, 0.6), 6.0, true))
-	if randf() < _delta * 40.0:
-		_splash(top, WATER, 2, 60.0)
+		draw_polyline(left, Style.INK, 6.0, true)
+		draw_polyline(right, Style.INK, 6.0, true)
+		# Shoots up in streaks, and breaks into foam.
+		for i in 6:
+			var side := [-20.0, 8.0, 22.0, -6.0, 15.0, -26.0][i] as float
+			var up := fmod(_clock * 2.6 + i * 0.37, 1.0)
+			var from := (ground + Vector2(side, -112.0)).lerp(top + Vector2(side * 1.3, 20.0), up * 0.8)
+			draw_line(from, from + Vector2(0, -26.0 - 22.0 * up).limit_length(maxf(6.0, from.y - top.y - 8.0)), Color(1, 1, 1, 0.65), 7.0, true)
+		for grown: Array in [[6.0, Style.INK], [0.0, Color("eafff9")]]:
+			for i in 7:
+				var bob := 7.0 * sin(_clock * 17.0 + i * 2.1)
+				draw_circle(top + Vector2((i - 3) * 19.0, 6.0 * absf(i - 3.0) + 18.0 + bob), 17.0 + 4.0 * sin(i * 2.4) + grown[0], grown[1], true, -1.0, true)
+				draw_circle(ground + Vector2((i - 3) * 17.0, -100.0 + 0.4 * bob), 12.0 + 3.0 * sin(i * 1.9) + grown[0], grown[1], true, -1.0, true))
+	if randf() < _delta * 18.0:
+		# Only to the sides, or nobody would see that face.
+		var side := 1.0 if randf() < 0.5 else -1.0
+		_throw_effect("drop", top + Vector2(side * 56.0, 20.0), WATER, Vector2(side * randf_range(90.0, 220.0), randf_range(-160.0, -40.0)), randf_range(0.6, 1.0), 0.45)
 
 
 # ---- Count Nibbles ----
@@ -948,6 +971,7 @@ func wrong_way_up(ground: Vector2) -> void:
 	const DONE := 1.55
 	const MIRROR := 2.2
 	const SEES := 2.6
+	const FLIPS := 3.5
 	_go(ground - Vector2(way * 120.0, 0), 0.4, 0.45)
 	if _time < DONE:
 		if _time > 0.5:
@@ -993,7 +1017,7 @@ func wrong_way_up(ground: Vector2) -> void:
 	# Everything is back on. The head is on upside down.
 	var still := 1.0 - _at(MIRROR - 0.2, 0.2)
 	var step := sin(_since * 9.0) * still
-	_rival_does(Fighter.State.READY, PetRig.Face.CALM if _time < SEES else PetRig.Face.SCARED if _time < 3.6 or _now_and_then(4.2, 0.6) > 0.0 else PetRig.Face.CALM)
+	_rival_does(Fighter.State.READY, PetRig.Face.CALM if _time < SEES else PetRig.Face.SCARED if _time < FLIPS + 0.3 else PetRig.Face.SHUT if _is_between(FLIPS + 0.45, FLIPS + 1.2) else PetRig.Face.CALM)
 	loser.rotation = 0.07 * step
 	loser.position = ground + Vector2(step * 14.0, -6.0 * absf(step))
 	if _time > SEES:
@@ -1001,9 +1025,20 @@ func wrong_way_up(ground: Vector2) -> void:
 		loser.position.y -= 34.0 * sin(_at(SEES, 0.24) * PI)
 	if _time > MIRROR - 0.2:
 		loser.grip = loser.position + Vector2(-way * 92.0, -96.0)
-		var glass := _put("mirror", loser.position + Vector2(-way * 98.0, -138.0), 0.62 * ease(_at(MIRROR - 0.2, 0.15), 0.4), -way * 0.12)
+		var glass := _put("mirror", loser.position + Vector2(-way * 112.0, -142.0), 0.86 * ease(_at(MIRROR - 0.2, 0.15), 0.4), -way * 0.12 + way * PI * smoothstep(FLIPS, FLIPS + 0.3, _time))
+		# Turns the mirror over. There. Much better.
+		_cue(FLIPS, "whoosh", 1.5, -10.0)
+		_cue(FLIPS + 0.35, "chime", 1.4, -8.0)
 		glass.modulate = Color.WHITE
 	var head := loser.get_node_or_null("Parts/Head") as Node2D
+	if head is Sprite2D and _time > MIRROR:
+		var glass: Sprite2D = _things["mirror 0"]
+		var seen := (head as Sprite2D).texture
+		var wide := 74.0 / maxf(seen.get_width(), seen.get_height())
+		_drawings.append(func() -> void:
+			draw_set_transform_matrix(glass.transform * Transform2D(PI, Vector2(way * wide, wide), 0.0, Vector2(3.0, -33.0)))
+			draw_texture(seen, -seen.get_size() / 2.0, Color(0.86, 0.94, 1.0))
+			draw_set_transform(Vector2.ZERO))
 	if head:
 		head.transform = Transform2D(PI + 0.12 * sin(_since * 4.5) * still, head.scale, 0.0, head.position + Vector2(0, -122.0))
 	var neck := loser.position + Vector2(0, -72.0)

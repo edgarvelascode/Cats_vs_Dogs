@@ -201,10 +201,10 @@ func _draw() -> void:
 					var at := Vector2(way * far * 62.0 * (0.45 + sqrt(t)), -far * 6.0 - (1.4 - far) * 26.0 * t)
 					draw_circle(effect.at + at * effect.size, 15.0 * (0.4 + far * 0.7) * effect.size * (1.0 - t * 0.6), Color(effect.color, fade * 0.75))
 			"words":
-				var width := FONT.get_string_size(effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+				var width := FONT.get_string_size(effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
 				var place := effect.at + Vector2(-width / 2.0, -46.0 * t)
-				draw_string_outline(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 12, Color(Style.INK, fade))
-				draw_string(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(effect.color, fade))
+				draw_string_outline(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, 14, Color(Style.INK, fade))
+				draw_string(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(effect.color, fade))
 
 
 ## A jagged line that changes shape a few times before it goes out.
