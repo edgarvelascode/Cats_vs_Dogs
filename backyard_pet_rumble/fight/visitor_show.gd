@@ -58,7 +58,9 @@ func contagious(ground: Vector2) -> void:
 	_cue(OFF + 0.5, "slide_down", 1.3, -4.0)
 	if t < 1.0:
 		_rival_does(Fighter.State.STUNNED, PetRig.Face.SCARED)
-		var loops := Vector2(sin(t * PI * 3.0) * 200.0 * -way, -300.0 * sin(t * PI) - 50.0 * sin(t * PI * 5.0) * sin(t * PI))
+		# Straight up first, so as not to fly through Sniffles.
+		var aside := 200.0 * smoothstep(0.12, 0.3, t) * (1.0 - 0.8 * smoothstep(0.5, 0.7, t))
+		var loops := Vector2(sin(t * PI * 3.0) * aside * -way, -300.0 * sin(pow(t, 0.55) * PI) - 50.0 * sin(t * PI * 5.0) * sin(t * PI))
 		_hold_loser(ground + Vector2(0, -MIDDLE) + loops, t * TAU * 3.0 * way, 1.2 - 0.4 * t)
 		_add_effect("puff", loser.position, SNOT, 1.3, 0.5)
 		return
@@ -465,8 +467,10 @@ func rolled_out(ground: Vector2) -> void:
 		loser.is_frozen = true
 		loser.skew = 0.16 * sin(_clock * 11.0) * held
 		# And turns it round. Yes, that's all there is.
-		var round_it := smoothstep(3.0, 3.75, _time) * TAU + smoothstep(4.4, 5.1, _time) * TAU
-		var edge := cos(round_it)
+		var quarters := 0.0
+		for at: float in [3.0, 3.55, 4.6, 5.15]:
+			quarters += smoothstep(at, at + 0.22, _time)
+		var edge := cos(quarters * PI / 2.0 + 0.05 * sin(_clock * 9.0))
 		loser.scale.x *= edge if absf(edge) > 0.07 else 0.07
 		loser.scale.y *= 1.0 + 0.07 * sin(_clock * 22.0)
 
@@ -511,7 +515,7 @@ func cookie_cutter(ground: Vector2) -> void:
 		var due := MORE + i * 0.16
 		var fall := _at(due - 0.16, 0.16)
 		if fall > 0.0:
-			var spot := ground + Vector2(way * (-88.0 - i * 66.0), 14.0 + 5.0 * i)
+			var spot := ground + Vector2(way * (-84.0 - i * 56.0), 14.0 + 5.0 * i)
 			var small := _double("cookie %d" % i, suffering, spot - Vector2(0, 380.0 * (1.0 - fall * fall)), 0.46, Fighter.State.WON, way * [-0.14, 0.08, 0.2][i] + _wobble(due, 0.2) - way * 1.4 * pow(_at(3.4, 0.25), 2.0) * float(i == 2))
 			small.is_frozen = _time > due
 			small.face = PetRig.Face.SCARED if i != 1 else PetRig.Face.HURT

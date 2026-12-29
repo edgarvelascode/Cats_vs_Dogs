@@ -64,13 +64,15 @@ func dig_site(ground: Vector2) -> void:
 		if _once("dirt %d" % i):
 			_hear("pop", 1.1 + 0.15 * i, -8.0)
 			for j in 6:
-				_throw_effect("rock", hole + Vector2(randf_range(-40.0, 40.0), -10.0), MUD, Vector2(randf_range(-160.0, 160.0), randf_range(-260.0, -80.0)), randf_range(0.6, 1.0), 0.45)
+				var side := 1.0 if j % 2 == 0 else -1.0
+				_throw_effect("rock", hole + Vector2(side * randf_range(66.0, 84.0), -6.0), MUD, Vector2(side * randf_range(60.0, 220.0), randf_range(-260.0, -80.0)), randf_range(0.6, 1.0), 0.45)
 		# Too late, too late, and got it.
 		var up := ease(_at(due, 0.1), 0.4) * (1.0 - _at(due + BLOW - (0.02 if is_last else 0.1), 0.05))
 		if up > 0.02:
 			loser.modulate.a = 1.0
 			loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
 			_sit_in(hole.x, ground.y + 4.0, up * 1.25, 1.0)
+			_show_tail(loser, false)
 			_bury_below(ground.y + 2.0)
 			_rival_does(Fighter.State.READY, PetRig.Face.SCARED if i == 0 or (is_last and blow > 0.3) else PetRig.Face.CALM)
 			if i == 1 and up > 0.7:
@@ -91,6 +93,7 @@ func dig_site(ground: Vector2) -> void:
 		loser.modulate.a = 1.0
 		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
 		_sit_in(ground.x, ground.y + 4.0, tired * 1.25, 1.0)
+		_show_tail(loser, false)
 		_bury_below(ground.y + 2.0)
 		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 		_dot(loser.head_place() + Vector2(6.0, -58.0), 15.0 * tired, Color("ff8a8a"))
@@ -578,12 +581,12 @@ func old_faithful(ground: Vector2) -> void:
 	_cue(UP, "hiss", 0.7, -2.0)
 	var top := ground + Vector2(sin(_clock * 6.0) * 10.0, -100.0 - high)
 	if _time < IN:
-		var hangs := Vector2(top.x, ground.y - 100.0 - 150.0 * ease(_at(UP, 0.18), 0.4) - 46.0)
+		var hangs := Vector2(top.x, ground.y - 100.0 - 150.0 * ease(_at(UP, 0.18), 0.4) - 78.0)
 		var down := _at(FALLS, IN - FALLS)
 		# There is a moment when it knows.
 		_rival_does(Fighter.State.STUNNED, PetRig.Face.HURT if _time < DIES else PetRig.Face.SCARED)
 		var turns := minf(_time, DIES) - UP
-		_hold_loser(hangs + Vector2(0, 90.0 * down * down), way * turns / (DIES - UP) * TAU * 1.5, 0.8)
+		_hold_loser(hangs + Vector2(0, 122.0 * down * down), way * turns / (DIES - UP) * TAU * 1.5, 0.8)
 		_cue(FALLS, "slide_down", 1.5, -8.0)
 	else:
 		# Head first. Only the feet are still about.
@@ -625,8 +628,8 @@ func old_faithful(ground: Vector2) -> void:
 		for grown: Array in [[6.0, Style.INK], [0.0, Color("eafff9")]]:
 			for i in 7:
 				var bob := 7.0 * sin(_clock * 17.0 + i * 2.1)
-				draw_circle(top + Vector2((i - 3) * 19.0, 6.0 * absf(i - 3.0) - 4.0 + bob), 17.0 + 4.0 * sin(i * 2.4) + grown[0], grown[1])
-				draw_circle(ground + Vector2((i - 3) * 17.0, -100.0 + 0.4 * bob), 12.0 + 3.0 * sin(i * 1.9) + grown[0], grown[1]))
+				draw_circle(top + Vector2((i - 3) * 19.0, 6.0 * absf(i - 3.0) + 18.0 + bob), 17.0 + 4.0 * sin(i * 2.4) + grown[0], grown[1], true, -1.0, true)
+				draw_circle(ground + Vector2((i - 3) * 17.0, -100.0 + 0.4 * bob), 12.0 + 3.0 * sin(i * 1.9) + grown[0], grown[1], true, -1.0, true))
 	if randf() < _delta * 40.0:
 		_splash(top, WATER, 2, 60.0)
 

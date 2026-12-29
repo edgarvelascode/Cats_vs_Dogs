@@ -332,10 +332,11 @@ func shell_shocked(ground: Vector2) -> void:
 		draw_set_transform(Vector2.ZERO))
 	loser.z_index = 1
 	loser.scale *= 0.74 * lerpf(0.5, 1.0, pokes)
-	loser.position = Vector2(at.x - way * lerpf(30.0, 60.0, pokes), ground.y - 66.0 + _head_high * 0.74 + 5.0 * sin(_time * 6.0))
+	loser.position = Vector2(at.x - way * lerpf(30.0, 60.0, pokes), ground.y - 76.0 + _head_high * 0.74 + 5.0 * sin(_time * 6.0))
 	loser.scale.x *= cos(turn) if absf(cos(turn)) > 0.3 else 0.3
 	loser.rotation = 0.1 * sin(_time * 6.0)
-	_bury_below(ground.y - 16.0)
+	_show_tail(loser, false)
+	_bury_below(ground.y - 4.0)
 	_dazed = loser.head_place() + Vector2(0, -72.0)
 
 
@@ -459,7 +460,7 @@ func campfire_snack(ground: Vector2) -> void:
 		parts[0].modulate.a = rise
 	loser.position.y -= (low - 26.0) * rise
 	if _time > 0.6:
-		parts.append(_stand("smore_top", ground + Vector2(0, 10.0 - low - thick + 58.0 - drop - maxf(0.0, 190.0 - thick) * float(_time < HIT)), SIZE))
+		parts.append(_stand("smore_top", ground + Vector2(0, 10.0 - low - thick + 44.0 - drop - maxf(0.0, 190.0 - thick) * float(_time < HIT)), SIZE))
 	if _time < HIT:
 		return
 	_land(ground, "thump", 0.9)
@@ -497,8 +498,23 @@ func campfire_snack(ground: Vector2) -> void:
 		winner.head_size = _head_size * (1.0 + 0.05 * absf(sin(_time * 12.0)) * float(_time < 3.4))
 		_cue(2.55, "crunch", 1.2, -10.0)
 		_cue(2.85, "crunch", 1.3, -12.0)
-	if _time > 3.4:
+	if _time > 3.4 and _time < 3.95:
+		# Excuse me.
+		_cheers_at = 3.95
+		_winner_does(Fighter.State.READY, PetRig.Face.SHUT if _time < 3.62 else PetRig.Face.ROAR)
+		winner.rotation = -way * 0.14 * sin(_at(3.4, 0.3) * PI)
+		_cue(3.62, "horn", 0.6, -10.0)
+		if _is_between(3.62, 3.78):
+			_throw_effect("flame", winner.mouth_place(), [Color("ff6a2e"), Color("ffb13c")].pick_random(), Vector2(way * randf_range(60.0, 150.0), randf_range(-220.0, -120.0)), randf_range(0.7, 1.1), 0.4)
+	elif _time >= 3.95:
 		_winner_does(Fighter.State.WON)
+	if _time > 3.0 and _time < 4.6:
+		# Looks at the hole. That was close.
+		loser.position.x += way * 14.0 * _at(3.0, 0.15)
+		_draw_eyes(_eyes(), 11.0, Vector2(-way * 0.45, 0.05))
+		if _time > 4.1:
+			_cue(4.1, "glug", 1.6, -8.0)
+			loser.scale.y *= 1.0 - 0.14 * sin(_at(4.1, 0.25) * PI)
 
 
 var _bitten := ShaderMaterial.new()
@@ -816,10 +832,9 @@ func iced_coconut(ground: Vector2) -> void:
 		var end := Vector2(ground.x - way * 74.0, rim - 2.0)
 		var mouth := winner.mouth_place()
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM if _time < SIPS else PetRig.Face.SHUT)
-		winner.position.x += way * 44.0 * smoothstep(1.92, SIPS, _time)
 		var over := Vector2(end.x - way * 14.0, minf(end.y - 74.0, mouth.y - 40.0))
 		var straw := PackedVector2Array([end])
-		var lips := mouth + Vector2(way * 12.0, 0)
+		var lips := mouth + Vector2(way * 32.0, 0)
 		for i in 9:
 			var t := i / 8.0
 			straw.append(end.lerp(over, 0.72).lerp(over, t).lerp(over.lerp(lips, t), t))
