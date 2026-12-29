@@ -30,7 +30,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Shin Swing"
-motion = 3
+motion = 17
 kind = 0
 damage = 10.8
 windup = 19
@@ -104,19 +104,16 @@ push = 16.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Dig Site"
-kind = 29
 act = &"dig_site"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Bone Solo"
-kind = 29
 act = &"bone_solo"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Chew Toy"
-kind = 29
 act = &"chew_toy"
 
 [resource]
@@ -125,7 +122,7 @@ name = "Rattles"
 species = "Skeleton Dachshund"
 about = "Falls Apart: a hard hit knocks him to pieces for a moment, and nothing can hit the pieces."
 specialty = 22
-life = 90.0
+life = 97.0
 speed = 28.0
 damage_taken = 1.0
 guard_leak = 0.2

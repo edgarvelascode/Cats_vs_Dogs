@@ -43,9 +43,10 @@ func _ready() -> void:
 	page.add_theme_constant_override("separation", 10)
 	center.add_child(page)
 	page.add_child(Style.label("Pick a map", 52, Style.SUN, 20))
-	_title = Style.label("", 40, Style.PAPER, 16)
-	_title.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title = Style.label("", 32)
+	_title.add_theme_stylebox_override("normal", Style.box(Style.PAPER, 18, 5))
+	_title.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	_title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(_title)
 
 	var panel := PanelContainer.new()
@@ -87,6 +88,7 @@ func _ready() -> void:
 	for i in places.size():
 		var place: int = places[i]
 		var card := Style.card(CARD, 20)
+		Style.untrim(card)
 		card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_fill(card, place)
 		card.pressed.connect(_choose.bind(place))
@@ -102,16 +104,13 @@ func _ready() -> void:
 	for turn in _turns:
 		turn.visible = _pages > 1
 
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 30)
-	page.add_child(row)
-	var back := Style.button("Back", Style.PAPER, 26)
-	back.pressed.connect(go_back)
-	row.add_child(back)
+	# Leaves room for the button below.
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 62
+	page.add_child(gap)
 	var go := Style.button("Fight here!", Style.HEAVY, 36)
 	go.pressed.connect(_go)
-	row.add_child(go)
+	Style.corners(self, go_back, [go])
 	_choose(chosen)
 	go.grab_focus()
 	_turn_to(places.find(chosen) / (COLUMNS * ROWS), true)
@@ -194,6 +193,7 @@ func _fill(on: Button, place: int) -> void:
 	var picture: TextureRect = on.get_node("Picture")
 	var question: Label = on.get_node("Question")
 	(on.get_node("Title") as Label).text = _name_of(place)
+	Style.fit(on.get_node("Title"), CARD.x - 12.0, 21)
 	if place == Location.RIVALS_HOME and rival:
 		picture.texture = rival.portrait
 		return

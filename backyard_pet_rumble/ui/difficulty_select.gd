@@ -29,10 +29,13 @@ func _ready() -> void:
 	var hint := Style.label("", 28, Style.PAPER, 12)
 	for i in LEVELS.size():
 		var card := Style.card(Vector2(320, 330), 38)
-		(card.get_node("Picture") as TextureRect).texture = (LEVELS[i][0] as PetData).portrait
+		var model := PetModel.on_card(card, LEVELS[i][0])
 		(card.get_node("Title") as Label).text = PetSelect.LEVEL_NAMES[i]
 		Style.mark(card, false, LEVELS[i][2])
-		card.focus_entered.connect(func() -> void: hint.text = LEVELS[i][1])
+		card.focus_entered.connect(func() -> void:
+			hint.text = LEVELS[i][1]
+			if is_inside_tree() and card.is_visible_in_tree():
+				model.strike())
 		card.mouse_entered.connect(card.grab_focus)
 		card.pressed.connect(func() -> void:
 			PetSelect.chosen_level = i
@@ -42,10 +45,7 @@ func _ready() -> void:
 		if i == PetSelect.chosen_level:
 			card.grab_focus.call_deferred()
 	column.add_child(hint)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(go_back)
-	column.add_child(back)
+	Style.corners(self, go_back)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -31,8 +31,7 @@ const MODES: Array[Array] = [
 	["duel", "2 players", "Two people, one screen", Color("8ab8ff")],
 	["online", "Online", "Fight somebody on another phone or PC", Color("7fe0dc")],
 	["friends", "Friends cup", "A knockout cup for up to eight", Color("8fdc9a")],
-	["extras", "Extras", "Training, the daily challenge, scenes and wardrobes", Color("c4b4f4")],
-	["settings", "Settings", "Music, sounds and credits", Color("c8d0e4")],
+	["extras", "Extras", "Training, scenes, wardrobes and achievements", Color("c4b4f4")],
 ]
 const RUSH_PICTURE: Texture2D = preload("res://art/modes/rush.png")
 const SCENES_PICTURE: Texture2D = preload("res://art/modes/scenes.png")
@@ -41,9 +40,12 @@ const BADGES_PICTURE: Texture2D = preload("res://art/modes/badges.png")
 const WARDROBE_PICTURE: Texture2D = preload("res://art/modes/wardrobe.png")
 const DAILY_PICTURE: Texture2D = preload("res://art/modes/daily.png")
 const HOLIDAY_DAILY_PICTURE: Texture2D = preload("res://art/modes/holiday_daily.png")
-## Tiles get narrower when there are more of them.
-const TILE := Vector2(188, 186)
-const NARROW_TILE := Vector2(162, 186)
+const SETTINGS_PICTURE: Texture2D = preload("res://art/modes/settings.png")
+const TILE := Vector2(176, 186)
+## The first one on the page, for whoever doesn't know what to tap.
+const MAIN_TILE := Vector2(256, 206)
+const SPACE := 14.0
+const DOT := Color("ff4a4a")
 ## Where the two pets stand, on a page of 1280 x 720.
 const FEET := 474.0
 const APART := 172.0
@@ -297,21 +299,27 @@ func _show_modes() -> void:
 	_is_in_extras = false
 	_clear_tiles()
 	var actions: Array[Callable] = [
-		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, _show_extras, _show_settings,
+		_show_cups, single_chosen.emit, duel_chosen.emit, online_chosen.emit, friends_chosen.emit, _show_extras,
 	]
 	var shown := range(MODES.size())
-	var tile := NARROW_TILE
 	if not OnlineLink.is_possible():
 		shown = shown.filter(func(i: int) -> bool: return MODES[i][0] != "online")
-		tile = TILE
+	var x := 640.0 - (MAIN_TILE.x + (shown.size() - 1) * (TILE.x + SPACE)) / 2.0
 	for i in shown.size():
 		var mode: Array = MODES[shown[i]]
-		var x := 640.0 + (i - (shown.size() - 1) / 2.0) * (tile.x + 16.0) - tile.x / 2.0
-		_add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], Rect2(x, 490, tile.x, tile.y), i, actions[shown[i]])
+		var area := Rect2(Vector2(x, 676.0 - (MAIN_TILE.y if i == 0 else TILE.y)), MAIN_TILE if i == 0 else TILE)
+		var tile := _add_tile(load("res://art/modes/%s.png" % mode[0]), mode[1], mode[2], mode[3], area, i, actions[shown[i]])
+		if mode[0] == "extras" and Badges.earned() > Badges.seen():
+			_add_dot(tile)
+		x += area.size.x + SPACE
+	var climb := _climb_to_go_on()
+	if climb:
+		_add_note(_tiles.get_child(0), tr("Go on: fight %d") % (climb.step + 1))
+	_add_top_right()
 	var badge := Style.button(Rivals.my_name() if Rivals.my_name() else "Pick a username", Style.PAPER, 26)
 	if Rivals.my_name():
 		badge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	badge.position = Vector2(28, 26)
+	badge.position = Vector2(40, 20)
 	badge.pressed.connect(name_wanted.emit)
 	var frame := Wardrobe.frames().x
 	if frame and Rivals.my_name():
@@ -334,33 +342,87 @@ func _show_modes() -> void:
 	badge.visible = OnlineLink.is_possible() # Nobody else sees it otherwise.
 	_tiles.add_child(badge)
 	var board := Style.button("Leaderboard", Style.SUN, 24)
-	board.position = Vector2(28, 98)
+	board.position = Vector2(40, 94)
 	board.visible = badge.visible
 	board.pressed.connect(leaderboard_wanted.emit)
 	_tiles.add_child(board)
 
 
+## Today's challenge, which is there for everybody to see, and the settings.
+func _add_top_right() -> void:
+	var is_done := Daily.is_done()
+	var daily := Style.button("Daily", Color("8fdc9a") if is_done else Color("ffe07a"), 28)
+	daily.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	daily.position = Vector2(990, 20)
+	daily.size = Vector2(158, 72)
+	daily.pressed.connect(daily_chosen.emit)
+	_put_picture(daily, HOLIDAY_DAILY_PICTURE if Season.is_on() else DAILY_PICTURE, Rect2(10, 8, 58, 56))
+	_tiles.add_child(daily)
+	if not is_done:
+		_add_dot(daily)
+	var streak := Daily.streak()
+	if streak:
+		var days := Style.label(DailyScreen.days(streak), 22, Style.PAPER, 10)
+		days.position = Vector2(920, 96)
+		days.size = Vector2(320, 30)
+		days.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_tiles.add_child(days)
+	var gear := Style.button("", Color("c8d0e4"))
+	gear.name = "Settings"
+	gear.tooltip_text = "Settings"
+	gear.position = Vector2(1164, 20)
+	gear.size = Vector2(76, 72)
+	gear.pressed.connect(_show_settings)
+	_put_picture(gear, SETTINGS_PICTURE, Rect2(9, 8, 58, 56))
+	_tiles.add_child(gear)
+
+
+func _put_picture(on: Button, texture: Texture2D, area: Rect2) -> void:
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.position = area.position
+	picture.size = area.size
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.add_child(picture)
+
+
+## Something new waits behind this button.
+func _add_dot(on: Button) -> void:
+	var dot := Control.new()
+	dot.name = "Dot"
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.draw.connect(func() -> void:
+		var at := Vector2(on.size.x - 8.0, 8.0)
+		dot.draw_circle(at, 14.0, Style.INK, true, -1.0, true)
+		dot.draw_circle(at, 10.0, DOT, true, -1.0, true))
+	on.add_child(dot)
+
+
+## A tournament that was left in the middle, or null.
+func _climb_to_go_on() -> Dictionary:
+	for cup: Ladder.Cup in [Ladder.Cup.HOLIDAY, Ladder.Cup.GRAND, Ladder.Cup.BACKYARD] if Season.is_on() else [Ladder.Cup.GRAND, Ladder.Cup.BACKYARD]:
+		var climb := Ladder.open_climb(cup, pets)
+		if climb:
+			return climb
+	return {}
+
+
 func _show_extras() -> void:
 	_is_in_extras = true
 	_clear_tiles()
-	var streak := Daily.streak()
-	var note := "Two pets and one odd rule, new every day"
-	if streak:
-		note = "%s %s" % [DailyScreen.days(streak), tr("Done for today!" if Daily.is_done() else "Win today to keep it going!")]
-	if Season.is_on() and not Daily.is_done():
-		note = "A holiday challenge, new every day until January 6"
 	var places: Array[Rect2] = []
-	for i in 5:
-		places.append(Rect2(640.0 + (i - 2.0) * (NARROW_TILE.x + 16.0) - NARROW_TILE.x / 2.0, 490, NARROW_TILE.x, NARROW_TILE.y))
+	for i in 4:
+		places.append(Rect2(640.0 + (i - 1.5) * (240.0 + SPACE) - 120.0, 490, 240, TILE.y))
 	_add_tile(TRAINING_PICTURE, "Training", "Learn the moves with nothing to lose", Color("e0a8f0"), places[0], 0, training_chosen.emit)
-	_add_tile(HOLIDAY_DAILY_PICTURE if Season.is_on() else DAILY_PICTURE, "Daily", note, Color("8fdc9a") if Daily.is_done() else Color("ffe07a"), places[1], 1, daily_chosen.emit)
-	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"), places[2], 2, scenes_chosen.emit)
-	_add_tile(WARDROBE_PICTURE, "Wardrobe", "See how every pet is dressed, and change it", Color("8ab8ff"), places[3], 3, wardrobe_chosen.emit)
-	_add_tile(BADGES_PICTURE, "Achievements", "Goals to reach, with hats as prizes", Color("ffd86a"), places[4], 4, badges_chosen.emit)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.position = Vector2(1112, 554)
-	back.pressed.connect(_show_modes)
-	_tiles.add_child(back)
+	_add_tile(SCENES_PICTURE, "Scenes", "Stories and finishers you have seen, to watch again", Color("c4b4f4"), places[1], 1, scenes_chosen.emit)
+	_add_tile(WARDROBE_PICTURE, "Wardrobe", "See how every pet is dressed, and change it", Color("8ab8ff"), places[2], 2, wardrobe_chosen.emit)
+	var badges := _add_tile(BADGES_PICTURE, "Achievements", "Goals to reach, with hats as prizes", Color("ffd86a"), places[3], 3, badges_chosen.emit)
+	if Badges.earned() > Badges.seen():
+		_add_dot(badges)
+	_tiles.add_child(Style.back_button(_show_modes))
 
 
 func _show_cups() -> void:
@@ -373,37 +435,50 @@ func _show_cups() -> void:
 	]
 	# The holiday cup comes first while it is there, and everything moves closer.
 	var cups: Array[int] = [0, 1]
-	var wide := 314.0
 	if Season.is_on():
 		cups = [2, 0, 1]
-		wide = 246.0
+	var wide := 290.0
+	var from := 640.0 - ((cups.size() + 1) * (wide + SPACE) - SPACE) / 2.0
 	for i in cups:
 		var climb := Ladder.open_climb(i, pets)
 		if climb:
 			notes[i] = tr("Go on with %s: fight %d of %d") % [climb.pet.name, climb.step + 1, climb.fights]
-		var x := 56.0 + cups.find(i) * (wide + 16.0)
-		_add_tile(CUP_PICTURES[i], Ladder.NAMES[i] if i == Ladder.Cup.HOLIDAY else tr("%s: %d fights") % [tr(Ladder.NAMES[i]), Ladder.FIGHTS[i]], notes[i],
+		var x := from + cups.find(i) * (wide + SPACE)
+		var tile := _add_tile(CUP_PICTURES[i], Ladder.NAMES[i], notes[i],
 			[Color("ffb84a"), Color("ffe07a"), Color("ff9a9a")][i], Rect2(x, 490, wide, TILE.y), cups.find(i), tournament_chosen.emit.bind(i))
 		var story := Style.button("Story", Style.PAPER, 22)
-		story.position = Vector2(x, 430)
+		story.position = Vector2(8, 8)
 		story.pressed.connect(cup_story_chosen.emit.bind(i))
-		_tiles.add_child(story)
+		tile.add_child(story)
+		_add_note(tile, tr("%d fights") % Ladder.FIGHTS[i])
 	var is_open := Rush.is_open()
 	var rush_note := "Five tough ones in a row, on one life bar." if is_open else "Win the Backyard Cup with any pet to open Boss Rush."
 	var run := Rush.open_run(pets) if is_open else null
 	if run:
 		rush_note = tr("Go on with %s: fight %d of %d") % [run.pet.name, run.step + 1, Rush.FIGHTS]
-	_add_tile(RUSH_PICTURE, tr("Boss Rush: %d fights") % Rush.FIGHTS,
+	var rush := _add_tile(RUSH_PICTURE, "Boss Rush",
 		rush_note,
-		Color("ff9a8a"), Rect2(56.0 + cups.size() * (wide + 16.0), 490, wide, TILE.y), cups.size(), func() -> void:
+		Color("ff9a8a"), Rect2(from + cups.size() * (wide + SPACE), 490, wide, TILE.y), cups.size(), func() -> void:
 			if is_open:
 				rush_chosen.emit())
+	_add_note(rush, tr("%d fights") % Rush.FIGHTS)
 	if not is_open:
-		(_tiles.get_child(-1).get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.6)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.position = Vector2(1070 if cups.size() == 2 else 1120, 554)
-	back.pressed.connect(_show_modes)
-	_tiles.add_child(back)
+		(rush.get_node("Picture") as TextureRect).modulate = Color(0.25, 0.2, 0.3, 0.6)
+	_tiles.add_child(Style.back_button(_show_modes))
+
+
+## A few words in the corner of a tile.
+func _add_note(tile: Button, text: String) -> void:
+	var words := Style.label(text, 24, Style.PAPER, 10)
+	var picture: TextureRect = tile.get_node("Picture")
+	picture.pivot_offset = picture.size / 2.0
+	picture.scale = Vector2.ONE * 0.84
+	picture.position.y += 18.0
+	words.position = Vector2(16, 10)
+	words.size = Vector2(tile.size.x - 32.0, 34)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tile.add_child(words)
 
 
 func _clear_tiles() -> void:
@@ -416,14 +491,13 @@ func _clear_tiles() -> void:
 
 
 ## A big button that hops into place and grows a little when it is the one.
-func _add_tile(picture: Texture2D, title: String, note: String, color: Color, area: Rect2, index: int, action: Callable) -> void:
-	var tile := Style.card(area.size, 25 if area.size.x > NARROW_TILE.x else 23)
+func _add_tile(picture: Texture2D, title: String, note: String, color: Color, area: Rect2, index: int, action: Callable) -> Button:
+	var most := 34 if area.size == MAIN_TILE else 25
+	var tile := Style.card(area.size, most)
 	Style.mark(tile, false, color)
 	(tile.get_node("Picture") as TextureRect).texture = picture
 	(tile.get_node("Title") as Label).text = title
-	var width := (tile.get_theme_default_font()).get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
-	if width > area.size.x - 18.0:
-		(tile.get_node("Title") as Label).add_theme_font_size_override("font_size", int(23.0 * (area.size.x - 18.0) / width))
+	Style.fit(tile.get_node("Title"), area.size.x - 28.0, most)
 	tile.position = area.position
 	tile.size = area.size
 	tile.pivot_offset = area.size / 2.0
@@ -444,6 +518,7 @@ func _add_tile(picture: Texture2D, title: String, note: String, color: Color, ar
 	hop.tween_property(tile, "position:y", area.position.y, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(index * 0.05)
 	if index == 0:
 		tile.grab_focus()
+	return tile
 
 
 func _show_settings() -> void:

@@ -7,7 +7,7 @@ signal back_wanted
 signal cup_chosen(cup: Ladder.Cup)
 signal part_chosen(pet: PetData, part: Scenes.Part, number: int)
 
-const TILE := Vector2(98, 104)
+const TILE := Vector2(98, 108)
 const LOCKED := Color("d8d0dc")
 
 ## The page is still open at the same pet after a scene.
@@ -18,6 +18,9 @@ var pets: Array[PetData] = []
 
 var _tiles: Array[Button] = []
 var _side: VBoxContainer
+var _card: PanelContainer
+## The pet itself, in the corner of the card.
+var _model: PetModel
 var _hint: Label
 
 
@@ -39,10 +42,7 @@ func _ready() -> void:
 	tally.size = Vector2(310, 40)
 	tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	page.add_child(tally)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.position = Vector2(40, 20)
-	back.pressed.connect(go_back)
-	page.add_child(back)
+	page.add_child(Style.back_button(go_back))
 
 	var column := VBoxContainer.new()
 	column.position = Vector2(40, 104)
@@ -63,9 +63,10 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 9)
 	column.add_child(grid)
 	for pet in pets:
-		var tile := Style.card(TILE if not is_full else Vector2(80, 98), 17 if not is_full else 15)
+		var tile := Style.card(TILE if not is_full else Vector2(80, 98), 20)
 		(tile.get_node("Picture") as TextureRect).texture = pet.portrait
-		(tile.get_node("Title") as Label).text = pet.name
+		(tile.get_node("Title") as Label).text = pet.short_name()
+		Style.fit_name(tile.get_node("Title"), tile.custom_minimum_size.x - 12.0)
 		tile.pressed.connect(_open.bind(pet))
 		grid.add_child(tile)
 		_tiles.append(tile)
@@ -75,6 +76,7 @@ func _ready() -> void:
 	card.position = Vector2(600, 104)
 	card.size = Vector2(640, 540)
 	page.add_child(card)
+	_card = card
 	_side = VBoxContainer.new()
 	_side.add_theme_constant_override("separation", 10)
 	card.add_child(_side)
@@ -103,7 +105,7 @@ func go_back() -> void:
 
 func _open(pet: PetData) -> void:
 	_open_at = pet.name
-	_hint.text = "More scenes open up as you play."
+	_hint.text = "Tap a gray one to see how to open it."
 	for i in pets.size():
 		Style.mark(_tiles[i], pets[i] == pet, pets[i].color.lightened(0.45))
 	for child in _side.get_children():
@@ -116,6 +118,12 @@ func _open(pet: PetData) -> void:
 	var finishers := _add_grid("Finishers", 2)
 	for i in pet.finishers.size():
 		_add_scene(finishers, pet, Scenes.Part.FINISHER, i, pet.finishers[i].title)
+	if _model:
+		_model.queue_free()
+	_model = PetModel.new(pet, Wardrobe.look_of(pet.name), -1)
+	_model.position = Vector2(1080, 628)
+	_model.scale = Vector2.ONE * 0.62
+	_card.add_sibling(_model)
 
 
 func _add_grid(heading: String, columns: int) -> GridContainer:

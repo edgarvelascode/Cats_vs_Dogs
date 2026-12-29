@@ -12,13 +12,18 @@
 [ext_resource type="Texture2D" path="res://pets/nine/hand.png" id="hand"]
 [ext_resource type="Texture2D" path="res://pets/nine/hand_open.png" id="hand_open"]
 [ext_resource type="Texture2D" path="res://pets/nine/foot.png" id="foot"]
+[ext_resource type="Texture2D" path="res://pets/nine/head_blink.png" id="head_blink"]
+[ext_resource type="Texture2D" path="res://pets/nine/head_scared.png" id="head_scared"]
 
 [node name="NineRig" type="Node2D"]
 texture_filter = 4
 script = ExtResource("rig")
 head_calm = ExtResource("head")
+head_blink = ExtResource("head_blink")
+head_scared = ExtResource("head_scared")
 head_attack = ExtResource("head_attack")
 head_hurt = ExtResource("head_hurt")
+manner = 6
 floats = true
 
 [node name="Parts" type="Node2D" parent="."]

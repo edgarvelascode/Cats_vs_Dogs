@@ -17,7 +17,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Somebody's Fist"
-motion = 2
+motion = 26
 kind = 0
 damage = 4.1
 windup = 6
@@ -30,7 +30,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Bear Arm"
-motion = 3
+motion = 14
 kind = 0
 damage = 10.5
 windup = 20
@@ -104,19 +104,16 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Mini You"
-kind = 29
 act = &"mini_you"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Loose Thread"
-kind = 29
 act = &"loose_thread"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Wrong Way Up"
-kind = 29
 act = &"wrong_way_up"
 
 [sub_resource type="Resource" id="borrowed_1"]
@@ -167,7 +164,7 @@ name = "Patches"
 species = "Stitched-up Rabbit"
 about = "Borrowed Parts: every round she sews on something else, and gets a different Heavy with it."
 specialty = 26
-life = 92.0
+life = 96.0
 speed = 28.0
 damage_taken = 1.0
 guard_leak = 0.2

@@ -5,7 +5,7 @@ extends Node2D
 
 signal menu_wanted
 signal rematch_wanted
-## Online: a rematch, but first another pet.
+## A rematch, but first another pet.
 signal other_pet_wanted
 ## Online, once: at the end, or when somebody leaves before that.
 signal settled(has_won: bool)
@@ -20,12 +20,22 @@ const GROUND := 610.0
 ## How far below the middle of the screen the pets stand. The on-screen buttons
 ## need them higher up.
 const FEET := 225.0
-const FEET_WITH_BUTTONS := 140.0
+const FEET_WITH_BUTTONS := 122.0
+## Further down when it is all over, to leave room for the card with the winner.
+const FEET_AT_END := 290.0
 ## The camera pulls back as the pets move apart. Even up close they stay small
 ## against the yard.
 const NEAR_ZOOM := 0.92
+## How much closer it comes for a Big Move, and how dark the yard gets.
+const BIG_ZOOM := 1.16
+const BIG_DARK := Color(0.4, 0.34, 0.56)
 const FAR_ZOOM := 0.72
-const PET_SIZE := 0.66
+const PET_SIZE := 0.8
+## The finishers and their props are made for pets of this size. The camera moves
+## closer during one, so nobody seems to shrink.
+const FINISHER_SIZE := 0.66
+## Heights over a pet's feet are written down for that size, too.
+const GROWN := PET_SIZE / FINISHER_SIZE
 ## Seconds to wait for the other device before saying so, and before giving up.
 const STALL_NOTE := 0.5
 const STALL_LIMIT := 30.0
@@ -36,6 +46,9 @@ const SHOW_LATE := 28
 const SHOW_VERY_LATE := 240
 ## Seconds until a fight in a cup goes back to the bracket by itself.
 const LAST_LOOK := 7.0
+## Seconds between the last blow and the words that ask for a finisher. The rules
+## take no buttons that early either.
+const LAST_BLOW_SHOWN := 0.45
 const MIDDLE := (Fighter.YARD + Fighter.BODY) / 2.0
 
 var left: PetData
@@ -65,7 +78,7 @@ var watcher_looks: Array[Vector2i] = []
 var watcher_names: Array[String] = []
 ## Two people on this device, the left one first, or the two online. Only for
 ## `computer_level` -1 and with `lockstep`.
-var players: Array[String] = ["Player 1", "Player 2"]
+var players: Array[String] = [tr("Player 1"), tr("Player 2")]
 var is_practice := false
 ## Only the first few lessons, for somebody new.
 var is_first_time := false
@@ -87,6 +100,10 @@ var life_left := 1.0
 var end_titles: Array[String] = []
 ## New things to wear, for the panel at the end.
 var prizes: Array[String] = []
+## What the next wins will bring, for the same panel.
+var goal := ""
+## Offers other pets at the end.
+var can_change_pets := false
 var opening := ""
 ## Shown small near the top, for as long as it isn't empty.
 var note := "":
@@ -134,6 +151,8 @@ var _practice: Practice
 var _is_waiting := false
 var _camera: Camera2D
 var _effects: Effects
+## The same, but behind the pets.
+var _behind: Effects
 var _emotes: Emotes
 var _note: Label
 var _sign: ConnectionSign
@@ -147,6 +166,27 @@ var _panel: Control
 ## Which button does which finisher, while the rival is dizzy.
 var _choice: Control
 var _shake := 0.0
+## Where the camera keeps the pets now, between the three heights above.
+var _feet := 0.0
+var _last_blow: LastBlow
+## Pixels between pets that stand nose to nose.
+var _elbows := 0.0
+## How much of the fall is left for a partner that drops in, on each side.
+var _drop_in: Array[float] = [0.0, 0.0]
+## The hardest hit of the winner so far, for each side.
+var _best_hits: Array[MoveData] = [null, null]
+## The latest knockout: the move, and what the clock said.
+var _knockout := []
+## Up to 1 while a pet winds up for its Big Move, and which side that is.
+var _big := 0.0
+var _big_left := 0.0
+var _big_side := 0
+## White over the whole screen, for a Big Move that lands.
+var _glare: ColorRect
+var _backdrop: Sprite2D
+var _title: BigTitle
+## 0 before a finisher and 1 during one. See FINISHER_SIZE.
+var _closeness := 0.0
 ## Counts down to the next flicker of each pet's element.
 var _flicker := 0.0
 ## Seconds spent waiting for the other device.
@@ -198,7 +238,8 @@ func _ready() -> void:
 	if computer_level >= 0.0:
 		_computer = ComputerPlayer.new(fight, 1, computer_level)
 
-	add_child(Location.picture(place))
+	_backdrop = Location.picture(place)
+	add_child(_backdrop)
 	if watchers:
 		_crowd = Watchers.new()
 		_crowd.pets = watchers
@@ -214,12 +255,16 @@ func _ready() -> void:
 	_camera.limit_top = Style.YARD_TOP
 	_camera.limit_bottom = Style.YARD_BOTTOM
 	add_child(_camera)
+	_behind = Effects.new()
+	add_child(_behind)
+	_behind.z_index = 0
 	for fighter in fight.pets:
 		var rig: PetRig = fighter.pet.rig.instantiate()
 		rig.scale = Vector2.ONE * PET_SIZE * Twist.pet_size(twist)
 		add_child(rig)
 		rig.head_size = Twist.head_size(twist)
 		Wardrobe.dress(rig, fighter.pet.name, looks[_rigs.size()])
+		rig.add_rim()
 		_rigs.append(rig)
 		_entrances.append(Entrance.new(fighter))
 		var thread := Line2D.new()
@@ -237,6 +282,7 @@ func _ready() -> void:
 		add_child(rig)
 		rig.head_size = Twist.head_size(twist)
 		Wardrobe.dress(rig, pet.name, partner_looks[side])
+		rig.add_rim()
 		rig.visible = false
 		_spare_rigs.append(rig)
 	# Tells twins apart, here too.
@@ -256,6 +302,14 @@ func _ready() -> void:
 
 	_overlay = CanvasLayer.new()
 	add_child(_overlay)
+	_glare = ColorRect.new()
+	_glare.color = Color(1, 1, 1, 0)
+	_glare.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_glare.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(_glare)
+	var wipe := RoundWipe.new()
+	wipe.fight = fight
+	_overlay.add_child(wipe)
 	_hud = Hud.new()
 	_hud.fight = fight
 	if tag_line:
@@ -328,19 +382,23 @@ func _ready() -> void:
 		_practice.finished.connect(func() -> void:
 			_is_over = true
 			_practice.visible = false
-			_show_panel("You're ready!", "My first fight", first_fight_wanted.emit, Style.label("There are more lessons and combos in Training.", 26)))
+			_show_panel("You're ready!", "My first fight", first_fight_wanted.emit, Style.label("There are more lessons and combos in Training.", 26))
+			# Above the pets.
+			_panel.offset_top = 60
+			_panel.offset_bottom = 60 + _panel.get_child(0).get_combined_minimum_size().y - size_of_screen().y)
 		_practice.fight = fight
 		_practice.uses_touch = _uses_touch()
 		_overlay.add_child(_practice)
 		for way: int in [-1, 1]:
-			var turn := Style.button("Back" if way < 0 else "Skip", Style.PAPER, 20)
+			var turn := Style.button("Back" if way < 0 else "Skip", Style.PAPER, 26)
 			turn.focus_mode = Control.FOCUS_NONE
 			turn.pressed.connect(_practice.turn_page.bind(way))
 			turn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 			turn.grow_horizontal = Control.GROW_DIRECTION_END if way > 0 else Control.GROW_DIRECTION_BEGIN
-			turn.offset_left = 44.0 * way
-			turn.offset_right = 44.0 * way
-			turn.offset_top = 112
+			turn.custom_minimum_size = Vector2(116, 60)
+			turn.offset_left = 50.0 * way
+			turn.offset_right = 50.0 * way
+			turn.offset_top = 110
 			_overlay.add_child(turn)
 	Sound.play_music(music if music else Location.MUSIC[place])
 	if is_late:
@@ -375,6 +433,9 @@ func _uses_touch() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and not (lockstep or sender or watched) and not event.is_action("ui_cancel") \
+			and (event is InputEventScreenTouch or event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+		fight.hurry()
 	if event is InputEventScreenTouch and event.pressed:
 		# Buttons only follow the first finger, and a player's thumb may be down.
 		var at: Vector2 = _pause_button.get_global_transform_with_canvas().affine_inverse() * event.position
@@ -679,20 +740,99 @@ func _process(delta: float) -> void:
 			fighter = _enter(i)
 			at += _entrances[i].offset
 		_rigs[i].dances = fight.pets[i].state == Fighter.State.WON
-		_rigs[i].position = to_screen(at.x, at.y)
+		_rigs[i].tumble = 0.0
+		if _last_blow and fight.phase >= Fight.Phase.ROUND_OVER:
+			if i != fight.last_winner:
+				at += _last_blow.offset()
+				at.x = clampf(at.x, Fighter.BODY / 2.0, Fighter.YARD + Fighter.BODY / 2.0)
+				_rigs[i].tumble = _last_blow.turn()
+			else:
+				at.x += _last_blow.step_back()
+				if _last_blow.is_striking():
+					fighter = _last_blow.striker
+		if _drop_in[i] > 0.0:
+			_drop_in[i] = maxf(0.0, _drop_in[i] - delta * 4.5)
+			at.y += 20.0 * _drop_in[i] * _drop_in[i]
+			if _drop_in[i] <= 0.0:
+				_rigs[i].bounce(2.6)
+		_rigs[i].position = to_screen(at.x, at.y) + Vector2(_elbow_room(i, delta) + _reach_in(i), 0)
+		# Whoever is landing a blow is drawn in front, so their face is seen.
+		if _reach_in(i) != 0.0 and _rigs[i].get_index() < _rigs[1 - i].get_index():
+			move_child(_rigs[i], _rigs[1 - i].get_index())
 		if fight.freeze > 0 and fighter.state == Fighter.State.STUNNED:
 			_rigs[i].position.x += randf_range(-5.0, 5.0)
-		# Hold the pose while a hit freezes the action.
-		_rigs[i].show_fighter(fighter, at.x, at.y, delta if fight.freeze == 0 else delta * 0.2)
+		# Hold the pose while a hit freezes the action. After the round, that
+		# number stays where it was.
+		var is_held := fight.freeze > 0 and fight.phase == Fight.Phase.FIGHTING
+		_rigs[i].show_fighter(fighter, at.x, at.y, delta * (0.2 if is_held else 1.0) * (_last_blow.pace() if _last_blow else 1.0))
+	if _last_blow and fight.phase == Fight.Phase.ROUND_OVER:
+		var was_flying := not _last_blow.has_landed()
+		_last_blow.pass_time(delta)
+		if was_flying and _last_blow.has_landed():
+			_land_the_loser()
 	if _show:
+		_closeness = move_toward(_closeness, 1.0, delta * 3.0)
+		_rigs[fight.last_winner].scale = Vector2(signf(_rigs[fight.last_winner].scale.x), 1.0) * lerpf(PET_SIZE, FINISHER_SIZE, smoothstep(0.0, 1.0, _closeness)) * Twist.pet_size(twist)
 		_show.play(fight.finisher_share() if fight.phase == Fight.Phase.FINISHER else 1.0, delta)
+		_clear_the_stage(delta)
+	_show_big_move(delta)
 	_show_tosses(delta, blend)
 	_show_traps()
 	_show_elements(delta)
 	_follow(delta)
+	_fade_buttons()
 	_shake = maxf(0.0, _shake - delta * 60.0)
 	var shaken := _shake if Sound.shake else 0.0
 	_camera.offset = Vector2(randf_range(-shaken, shaken), randf_range(-shaken, shaken))
+
+
+## A finisher needs neither life bars nor buttons.
+func _clear_the_stage(delta: float) -> void:
+	var left := move_toward(_hud.modulate.a, 0.0, delta * 5.0)
+	_hud.modulate.a = left
+	_pause_button.modulate.a = left
+	_note.modulate.a = left
+	if _panel == null:
+		_touches.modulate.a = minf(_touches.modulate.a, left)
+
+
+## The yard goes dark and the camera comes closer, until the Big Move has landed.
+func _show_big_move(delta: float) -> void:
+	_big_left = maxf(0.0, _big_left - delta)
+	_big = move_toward(_big, 1.0 if _big_left > 0.0 else 0.0, delta * (9.0 if _big_left > 0.0 else 6.0))
+	if _big_left > 0.0 and _big_left < 0.12:
+		_leave_title() # Gone when the blow lands.
+	_backdrop.modulate = Color.WHITE.lerp(BIG_DARK, _big)
+	if _crowd:
+		_crowd.modulate = _backdrop.modulate
+	_glare.color.a = move_toward(_glare.color.a, 0.0, delta * 1.6)
+
+
+func _announce_big_move(who: Fighter, move: MoveData) -> void:
+	_big_side = fight.pets.find(who)
+	_big_left = move.windup / 60.0
+	_leave_title()
+	var title := BigTitle.new()
+	_title = title
+	title.title = tr("%s!") % tr(move.title)
+	title.color = Effects.color_of(who.pet.element).darkened(0.12)
+	title.way = who.facing
+	_overlay.add_child(title)
+	_overlay.move_child(title, _hud.get_index())
+	Sound.duck(0.7)
+	_play("whoosh.wav", 0.55, -3.0)
+
+
+func _leave_title() -> void:
+	if is_instance_valid(_title):
+		_title.leave()
+
+
+func _land_the_loser() -> void:
+	var at := _rigs[1 - fight.last_winner].position
+	_effects.add("dust", at, Color("f0d9a0"), 1.7, 0.5)
+	_shake = maxf(_shake, 12.0)
+	_play("thump.wav", 0.75, -2.0)
 
 
 ## The stand-in for a pet on its way into the yard.
@@ -700,7 +840,7 @@ func _enter(index: int) -> Fighter:
 	var entrance := _entrances[index]
 	entrance.play(fight.intro_share())
 	var feet := to_screen(fight.pets[index].x, entrance.offset.y)
-	_threads[index].points = PackedVector2Array([feet - Vector2(0, 150), Vector2(feet.x, -400)]) if entrance.hangs() else PackedVector2Array()
+	_threads[index].points = PackedVector2Array([feet - Vector2(0, 150 * GROWN), Vector2(feet.x, -400)]) if entrance.hangs() else PackedVector2Array()
 	return entrance.actor
 
 
@@ -714,16 +854,65 @@ func _remember_places() -> void:
 		_last_places[i] = Vector2(fight.pets[i].x, fight.pets[i].y)
 
 
+## Tells the buttons where the pets are, so that none of them hides one.
+func _fade_buttons() -> void:
+	if _show:
+		return
+	var places: Array[Rect2] = []
+	for rig in _rigs:
+		var tall := 270.0 * absf(rig.scale.y)
+		places.append(get_canvas_transform() * Rect2(rig.position - Vector2(tall * 0.3, tall), Vector2(tall * 0.6, tall)))
+	var is_covering := places.any(func(pet: Rect2) -> bool: return pet.intersects(_pause_button.get_global_rect()))
+	_pause_button.modulate.a = move_toward(_pause_button.modulate.a, 0.35 if is_covering else 1.0, 0.1)
+	if not _uses_touch():
+		return
+	# The pets stand higher here, so the words have to as well.
+	_banner.offset_bottom = -404 if _choice else -340
+	for touch: TouchControls in _touches.get_children():
+		touch.pets_at = places
+
+
 ## The camera follows the pets across the yard and keeps both in view.
 func _follow(delta: float) -> void:
 	var middle := (_rigs[0].position.x + _rigs[1].position.x) / 2.0
 	var apart := absf(_rigs[0].position.x - _rigs[1].position.x)
+	if _show:
+		# Whoever gets thrown far away doesn't take the camera along.
+		middle = _show.middle()
+		apart = 340.0
 	var zoom := clampf(get_viewport_rect().size.x / (apart + 900.0), FAR_ZOOM, NEAR_ZOOM)
-	var feet := FEET_WITH_BUTTONS if _uses_touch() else FEET
+	var rest := FEET_AT_END if fight.phase == Fight.Phase.MATCH_OVER else FEET_WITH_BUTTONS if _uses_touch() and not _show else FEET
+	_feet = lerpf(_feet, rest, 1.0 - exp(-5.0 * delta)) if _feet > 0.0 else rest
+	var feet := _feet
+	if _big > 0.0:
+		zoom *= lerpf(1.0, BIG_ZOOM, _big)
+		middle = lerpf(middle, _rigs[_big_side].position.x, 0.25 * _big)
 	var goal := Vector2(middle, GROUND - feet / zoom)
-	var share := 1.0 - exp(-4.0 * delta)
+	var share := 1.0 - exp(-(9.0 if _big > 0.0 else 4.0) * delta)
 	_camera.position = _camera.position.lerp(goal, share)
 	_camera.zoom = _camera.zoom.lerp(Vector2.ONE * zoom, share)
+	if _show:
+		# Exactly as much closer as the pets get smaller.
+		var near := PET_SIZE / lerpf(PET_SIZE, FINISHER_SIZE, smoothstep(0.0, 1.0, _closeness))
+		_camera.zoom = Vector2.ONE * zoom * near
+		_camera.position.y = GROUND - feet / _camera.zoom.y
+
+
+## How far to draw an attacker towards its rival as a blow lands, so that the
+## blow is seen to reach. Only the drawing moves.
+func _reach_in(index: int) -> float:
+	var me := fight.pets[index]
+	if me.state != Fighter.State.RECOVER or me.move == null or me.move.damage <= 0.0:
+		return 0.0
+	if me.move.kind not in [MoveData.Kind.STRIKE, MoveData.Kind.LUNGE] or me.move.motion == MoveData.Motion.ROAR:
+		return 0.0
+	var foe := fight.pets[1 - index]
+	var gap := me.gap_to(foe)
+	if gap > me.move.reach + 2.0 or foe.state not in [Fighter.State.STUNNED, Fighter.State.GUARD,
+			Fighter.State.DIZZY, Fighter.State.KNOCKED_OUT]:
+		return 0.0 # A miss stays where it is.
+	var left := float(me.frames) / maxf(1.0, me.move.recovery)
+	return clampf(gap * PetRig.STEP * 0.6, 0.1, 45.0) * smoothstep(0.6, 0.85, left) * me.facing
 
 
 static func to_screen(x: float, y: float) -> Vector2:
@@ -830,6 +1019,17 @@ func _on_surprise_started(surprise: Surprise) -> void:
 	_play("whoosh.wav", 0.6 if surprise.kind == Surprise.Kind.GUST else 0.85, -6.0)
 
 
+## Pets that stand nose to nose are drawn a little further apart, or one head
+## would hide the other. Returns the pixels for one of them.
+func _elbow_room(side: int, delta: float) -> float:
+	if side == 0:
+		var calm := [Fighter.State.READY, Fighter.State.GUARD, Fighter.State.DASH]
+		var is_calm := fight.phase == Fight.Phase.FIGHTING and fight.pets.all(func(pet: Fighter) -> bool: return pet.state in calm)
+		var close := 1.0 - clampf(fight.pets[0].gap_to(fight.pets[1]) / 5.0, 0.0, 1.0)
+		_elbows = move_toward(_elbows, 15.0 * close if is_calm else 0.0, delta * 110.0)
+	return _elbows * signf(fight.pets[side].x - fight.pets[1 - side].x)
+
+
 ## The partner's picture takes the other one's place.
 func _on_swapped(side: int) -> void:
 	var leaving := _rigs[side]
@@ -837,6 +1037,7 @@ func _on_swapped(side: int) -> void:
 	_rigs[side] = coming
 	_spare_rigs[side] = leaving
 	coming.position = leaving.position
+	_drop_in[side] = 1.0
 	coming.visible = true
 	leaving.visible = false
 	for i in _touches.get_child_count():
@@ -863,10 +1064,21 @@ func _rumble(who: Fighter, strength: float) -> void:
 	Sound.rumble(strength if is_mine else strength * 0.45)
 
 
+## Shows both pets in the middle of the blow, while the game stands still.
+func _strike(who: Fighter, move: MoveData) -> void:
+	var side := fight.pets.find(who)
+	_rigs[side].snap()
+	var foe := fight.pets[1 - side]
+	var is_hard := move in [foe.heavy, foe.pet.big_move]
+	_rigs[side].hurt = 1.0 if is_hard else clampf(remap(move.damage, 5.0, 19.0, 0.0, 1.0), 0.0, 1.0)
+	if move.kind not in [MoveData.Kind.TOSS, MoveData.Kind.TRAP]:
+		_rigs[1 - side].snap()
+
+
 func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 	var rig := _rigs[fight.pets.find(who)]
 	var feet := to_screen(who.x, who.y)
-	var chest := feet + Vector2(who.facing * 30.0, -95.0)
+	var chest := feet + Vector2(who.facing * 30.0, -95.0) * GROWN
 	var sand := Color("f0d9a0")
 	match what:
 		"hop":
@@ -877,58 +1089,88 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_effects.add_element(who.pet.element, feet, 0.9, 4)
 			_play("whoosh.wav", 1.6, -12.0)
 		"land":
-			_effects.add("dust", feet, sand, 0.9, 0.35)
-			rig.bounce(2.6)
+			# Heavy pets come down like it.
+			var bulk := Manner.bulk(rig.manner)
+			_effects.add("dust", feet, sand, lerpf(0.8, 1.6, bulk), lerpf(0.32, 0.45, bulk))
+			rig.land()
+			if bulk > 0.6:
+				_play("thump.wav", 1.1, -14.0)
+				_shake = maxf(_shake, 6.0)
 		"dash":
 			_effects.add("dust", feet, sand, 1.2, 0.4)
 			_play("whoosh.wav", 1.25, -12.0)
 		"air_attack":
 			_play("whoosh.wav", 1.2, -9.0)
+		"windup":
+			if move == who.pet.big_move:
+				_announce_big_move(who, move)
 		"attack":
 			_play("whoosh.wav", randf_range(0.9, 1.15), -8.0)
-			if move == who.pet.big_move:
-				_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 0.9, tr("%s!") % tr(move.title))
-			elif move not in [who.pet.quick, who.pet.heavy, who.pet.toss]:
-				_effects.add("words", feet + Vector2(0, -215), Color.WHITE, 1.0, 0.7, move.title)
+			if move not in [who.pet.quick, who.pet.heavy, who.pet.toss, who.pet.big_move]:
+				_effects.add("words", feet + Vector2(0, -215) * GROWN, Color.WHITE, 1.0, 0.7, move.title)
 			if move != who.pet.quick:
 				Sound.cry(who.pet, false, _strength_of(who.pet, move))
 			if move.motion in [MoveData.Motion.SWIPE, MoveData.Motion.SWAT]:
-				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0), Color("ffd9a0"),
+				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0) * GROWN, Color("ffd9a0"),
 					(1.25 if move.motion == MoveData.Motion.SWIPE else 0.8) * who.facing, 0.18)
+			elif move.motion in [MoveData.Motion.HORN, MoveData.Motion.SHELL, MoveData.Motion.BELLY, MoveData.Motion.ROLL]:
+				_effects.add("ring", feet + Vector2(who.facing * 100.0, -90.0) * GROWN, Color("ffd9a0"), 0.45, 0.22)
+			elif move.motion == MoveData.Motion.POUNCE:
+				_effects.add("slash", feet + Vector2(who.facing * 118.0, -96.0) * GROWN, Color("ffd9a0"), 1.2 * who.facing, 0.2)
+			elif move.motion in [MoveData.Motion.WING, MoveData.Motion.WHIRL]:
+				_effects.add("slash", feet + Vector2(who.facing * 118.0, -84.0) * GROWN, Color("ffd9a0"), 1.5 * who.facing, 0.2)
 			if move.kind == MoveData.Kind.LUNGE:
 				_effects.add("dust", feet, sand, 1.3, 0.45)
 			elif move.motion == MoveData.Motion.ROAR:
-				_effects.add("ring", feet + Vector2(who.facing * 70.0, -120.0), Color("ffb13c"), 1.0, 0.4)
+				_effects.add("ring", feet + Vector2(who.facing * 70.0, -120.0) * GROWN, Color("ffb13c"), 1.0, 0.4)
 				for i in ceili(move.reach / 7.0):
-					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (95.0 + i * 42.0), -105.0), 1.0 + i * 0.2, 4)
+					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (95.0 + i * 42.0), -105.0 * GROWN), 1.0 + i * 0.2, 4)
 			elif move.motion in [MoveData.Motion.TAIL, MoveData.Motion.KICK, MoveData.Motion.POUNCE]:
 				for i in ceili(move.reach / 7.0):
-					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (80.0 + i * 42.0), -70.0), 1.0, 3)
+					_effects.add_element(who.pet.element, feet + Vector2(who.facing * (80.0 + i * 42.0), -70.0 * GROWN), 1.0, 3)
 			elif move.kind == MoveData.Kind.TUCK:
-				_effects.add("ring", feet + Vector2(0, -60), Color("8ee06a"), 0.6, 0.35)
+				_effects.add("ring", feet + Vector2(0, -60) * GROWN, Color("8ee06a"), 0.6, 0.35)
 		"bumped":
-			_effects.add("star", feet + Vector2(0, -120), Style.SUN, 1.2, 0.28)
+			_effects.add("star", feet + Vector2(0, -120) * GROWN, Style.SUN, 1.2, 0.28)
 			_effects.add("dust", feet, sand, 1.3, 0.45)
 			_play("smack.wav", 0.85, -2.0)
 			_shake = maxf(_shake, 10.0)
 			rig.flash()
+			rig.snap()
+			rig.hurt = 0.8
 			Sound.cry(who.pet, true, 0.4)
 			_rumble(who, 0.6)
 			if _crowd:
 				_crowd.cheer(0.5)
 		"treat":
-			_effects.add("words", feet + Vector2(0, -210), Color("8ee06a"), 1.0, 0.9, "Yum!")
+			_effects.add("words", feet + Vector2(0, -210) * GROWN, Color("8ee06a"), 1.0, 0.9, "Yum!")
 			_effects.add("ring", chest, Color("8ee06a"), 0.6, 0.35)
 			_play("bell.wav", 1.5, -10.0)
 		"hit", "guard_broken", "tail_dropped", "knockout":
+			_strike(who, move)
+			if what == "knockout":
+				_knockout = [move, fight.frames_left]
+			var hitter := 1 - fight.pets.find(who)
+			if _best_hits[hitter] == null or move.damage > _best_hits[hitter].damage:
+				_best_hits[hitter] = move
 			_rumble(who, 1.0 if what == "knockout" else clampf(move.damage / 18.0, 0.25, 0.9))
 			var weight := clampf(move.damage / 12.0, 0.6, 1.8)
-			_effects.add("star", chest, Style.SUN if weight < 1.2 else Color("ff7a3c"), weight, 0.28)
+			var is_big := move == fight.pets[hitter].pet.big_move
+			var spot := chest + Vector2(who.facing * 8.0, 35) * GROWN if move.motion == MoveData.Motion.BELLY else chest
+			# A Big Move goes off behind the pets, so that the blow can be seen.
+			(_behind if is_big else _effects).add("star", spot, Style.SUN if weight < 1.2 or is_big else Color("ff7a3c"), 2.4 if is_big else weight, 0.28)
 			if move.damage >= 9.0:
 				var rival := fight.pets[1 - fight.pets.find(who)]
 				_effects.add_element(rival.pet.element, chest, weight, 7)
-			_play("smack.wav" if weight > 0.8 else "thump.wav", randf_range(0.92, 1.1), 0.0)
+			HitSounds.play(move, what == "knockout")
 			_shake = maxf(_shake, 9.0 * weight)
+			if is_big:
+				_big_left = minf(_big_left, 0.12)
+				_glare.color.a = 0.16
+				_shake = maxf(_shake, 30.0)
+				_effects.add("ring", chest, Color.WHITE, 1.3, 0.35)
+				_effects.add("ring", chest, Style.SUN, 2.3, 0.6)
+				_effects.add("dust", feet, sand, 2.2, 0.6)
 			if _crowd and move.damage >= 9.0:
 				_crowd.cheer(weight * 0.6)
 			rig.flash()
@@ -938,23 +1180,25 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			elif move.damage >= 9.0 or randf() < 0.5:
 				Sound.cry(who.pet, true, clampf((move.damage - 2.0) / 22.0, 0.0, 0.88))
 			if move.lock > 0.0:
-				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Specials locked!")
+				_effects.add("words", feet + Vector2(0, -210) * GROWN, Color.WHITE, 1.0, 0.8, "Specials locked!")
 			if what == "tail_dropped":
-				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Dropped the tail!")
+				_effects.add("words", feet + Vector2(0, -210) * GROWN, Color.WHITE, 1.0, 0.8, "Dropped the tail!")
 			if what == "guard_broken":
-				_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Guard broken!")
+				_effects.add("words", feet + Vector2(0, -210) * GROWN, Color.WHITE, 1.0, 0.8, "Guard broken!")
 		"scattered":
+			_strike(who, move)
 			_effects.add_element(who.pet.element, chest, 1.6, 18)
 			_effects.add("star", chest, Color.WHITE, 1.4, 0.3)
-			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Fell apart!")
+			_effects.add("words", feet + Vector2(0, -210) * GROWN, Color.WHITE, 1.0, 0.8, "Fell apart!")
 			_shake = maxf(_shake, 12.0)
 			_play("smack.wav", 1.3)
 			Sound.cry(who.pet, true, 0.8)
 			_rumble(who, 0.7)
 		"undead":
+			_strike(who, move)
 			_effects.add("ring", chest, Color("a9d86a"), 1.8, 0.6)
 			_effects.add_element(who.pet.element, chest, 1.8, 20)
-			_effects.add("words", feet + Vector2(0, -230), Color("c8f08a"), 1.0, 1.2, "Already dead!")
+			_effects.add("words", feet + Vector2(0, -230) * GROWN, Color("c8f08a"), 1.0, 1.2, "Already dead!")
 			_shake = 18.0
 			rig.flash()
 			_play("smack.wav", 0.7)
@@ -963,7 +1207,7 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 				_crowd.cheer(0.8)
 		"gave_out":
 			_effects.add("star", chest, Color("a9d86a"), 1.2, 0.3)
-			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 1.0, "Oh. Right.")
+			_effects.add("words", feet + Vector2(0, -210) * GROWN, Color.WHITE, 1.0, 1.0, "Oh. Right.")
 			_play("thump.wav", 0.8)
 			Sound.cry(who.pet, true, 1.0)
 		"reborn":
@@ -971,7 +1215,7 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_effects.add("ring", chest, Color.WHITE, 1.3, 0.45)
 			_effects.add("star", chest, Color("ffb02e"), 2.6, 0.45)
 			_effects.add_element(who.pet.element, chest, 2.0, 26)
-			_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 1.4, "Reborn!")
+			_effects.add("words", feet + Vector2(0, -230) * GROWN, Style.SUN, 1.0, 1.4, "Reborn!")
 			_shake = 24.0
 			rig.flash()
 			_play("smack.wav", 0.6)
@@ -983,18 +1227,19 @@ func _on_happened(what: String, who: Fighter, move: MoveData) -> void:
 			_effects.add("ring", chest, Color("ffd84a"), 1.6, 0.5)
 			_effects.add("star", chest, Color("ff8ad0"), 2.2, 0.4)
 			_effects.add_element(PetData.Element.SPARKS, chest, 1.8, 20)
-			_effects.add("words", feet + Vector2(0, -230), Style.SUN, 1.0, 1.0, "BOOM!")
+			_effects.add("words", feet + Vector2(0, -230) * GROWN, Style.SUN, 1.0, 1.0, "BOOM!")
 			_shake = 18.0
 			_play("smack.wav", 0.65)
 		"breathless":
-			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.8, "Phew!")
-			_effects.add("puff", feet + Vector2(who.facing * 60.0, -100.0), Color.WHITE, 0.9, 0.5)
+			_effects.add("words", feet + Vector2(0, -210) * GROWN, Color.WHITE, 1.0, 0.8, "Phew!")
+			_effects.add("puff", feet + Vector2(who.facing * 60.0, -100.0) * GROWN, Color.WHITE, 0.9, 0.5)
 		"mirrored":
 			_effects.add("ring", chest, Color.WHITE, 0.5, 0.25)
 			_effects.add_element(who.pet.element, chest, 0.8, 5)
 			_play("block.wav", 1.5, -2.0)
-			_effects.add("words", feet + Vector2(0, -210), Color.WHITE, 1.0, 0.7, "Return to sender!")
+			_effects.add("words", feet + Vector2(0, -210) * GROWN, Color.WHITE, 1.0, 0.7, "Return to sender!")
 		"blocked":
+			_strike(who, move)
 			_effects.add("ring", chest, Color.WHITE, 0.35, 0.2)
 			_play("block.wav", randf_range(0.95, 1.1), -4.0)
 			_rumble(who, 0.12)
@@ -1028,10 +1273,18 @@ func _play_stream(stream: AudioStream, pitch: float, volume := 0.0) -> void:
 ## "Finish it!" The loser sways, with stars round its head.
 func _on_dizzy(loser: int) -> void:
 	_tell_round(1 - loser)
+	_leave_title()
+	_dizzy_stars(loser)
+	# The blow that decided it all comes first.
+	await get_tree().create_timer(LAST_BLOW_SHOWN, false).timeout
+	if not is_inside_tree() or fight.phase != Fight.Phase.DIZZY:
+		return
 	_banner.text = "Finish the fight!"
+	_banner.add_theme_font_size_override("font_size", 58)
+	_banner.offset_bottom = -404
+	_pause_button.visible = false
 	_play("bell.wav", 0.7, -8.0)
 	_show_choice(1 - loser)
-	_dizzy_stars(loser)
 
 
 ## Tells whoever won on this device which button does what. A finisher that was
@@ -1044,7 +1297,7 @@ func _show_choice(winner: int) -> void:
 	_choice.alignment = BoxContainer.ALIGNMENT_CENTER
 	_choice.add_theme_constant_override("separation", 14)
 	_choice.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_choice.offset_top = 316 # Below the banner.
+	_choice.offset_top = 194 # Below the banner, and over the heads.
 	_choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in pet.finishers.size():
 		var button := Fight.FINISHER_BUTTONS[i]
@@ -1061,6 +1314,10 @@ func _show_choice(winner: int) -> void:
 
 
 func _hide_choice() -> void:
+	if fight.phase != Fight.Phase.DIZZY:
+		_banner.add_theme_font_size_override("font_size", 96)
+		_banner.offset_bottom = -340 if _uses_touch() else -200
+		_pause_button.visible = true
 	if _choice:
 		_choice.queue_free()
 		_choice = null
@@ -1071,7 +1328,7 @@ func _dizzy_stars(loser: int) -> void:
 		var turn := Time.get_ticks_msec() / 180.0
 		for i in 3:
 			var at := Vector2.from_angle(turn + i * TAU / 3.0) * Vector2(58, 15)
-			_effects.add("star", _rigs[loser].position + Vector2(0, -205) + at, Style.SUN, 0.24, 0.12)
+			_effects.add("star", _rigs[loser].position + Vector2(0, -205 * GROWN) + at, Style.SUN, 0.24, 0.12)
 		await get_tree().create_timer(0.05, false).timeout
 
 
@@ -1081,20 +1338,29 @@ func _on_finisher_started(winner: int) -> void:
 	_hide_choice()
 	if not lockstep and not watched or winner == _my_side():
 		Ladder.remember_once("finisher", Scenes.finisher_id(pet, fight.finisher))
-	_banner.text = tr("%s!") % tr(move.title)
+	_banner.text = ""
+	_leave_title()
+	var title := BigTitle.new()
+	_title = title
+	title.title = tr("%s!") % tr(move.title)
+	title.color = Effects.color_of(pet.element).darkened(0.12)
+	title.way = fight.pets[winner].facing
+	_overlay.add_child(title)
 	_show = FinisherShow.for_move(move)
 	_show.effects = _effects
 	add_child(_show)
+	for rig in _rigs:
+		rig.remove_rim()
 	_show.start(move, _rigs[winner], _rigs[1 - winner], pet, fight.pets[1 - winner].pet, fight.pets[winner].facing)
 	_show.boom.connect(_on_finisher_boom.bind(pet))
 	Sound.duck(2.0)
 	Sound.cry(pet, false, 1.0)
 
 
-func _on_finisher_boom(at: Vector2, strength: float, pet: PetData) -> void:
+func _on_finisher_boom(at: Vector2, strength: float, is_main: bool, pet: PetData) -> void:
 	_shake = maxf(_shake, 20.0 * strength)
-	FinisherShow.burst(_effects, pet, at, strength)
-	if strength < 1.0:
+	FinisherShow.burst(_effects, pet, at, strength, is_main)
+	if not is_main:
 		return
 	Sound.rumble(1.0)
 	Sound.cry(fight.pets[1 - fight.last_winner].pet, true, 0.88)
@@ -1103,6 +1369,12 @@ func _on_finisher_boom(at: Vector2, strength: float, pet: PetData) -> void:
 
 
 func _on_round_started(number: int) -> void:
+	_last_blow = null
+	_knockout = []
+	if number > 1:
+		# Unseen, behind the wipe.
+		_remember_places()
+		_camera.position.x = to_screen(MIDDLE, 0.0).x
 	fight.pets[0].life = fight.pets[0].pet.life * life_left
 	if fight.is_tag():
 		fight.bench[0].life = fight.bench[0].pet.life * life_left
@@ -1122,18 +1394,29 @@ func _on_round_started(number: int) -> void:
 
 func _on_round_ended(winner: int) -> void:
 	_hide_choice()
+	_leave_title()
 	if winner < 0:
 		_banner.text = "Draw!"
 		return
 	_tell_round(winner)
 	var loser := fight.pets[1 - winner]
 	if _show:
+		# Under their feet, to leave the end of the show in view.
 		_banner.text = tr("%s wins!") % fight.pets[winner].pet.name
+		_banner.add_theme_font_size_override("font_size", 64)
+		_banner.add_theme_color_override("font_color", Color.WHITE) # Some yards are yellow down there.
+		_banner.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_banner.offset_bottom = -14
 	elif loser.life > 0.0:
 		_banner.text = tr("Time! %s wins") % fight.pets[winner].pet.name
 	else:
 		_banner.text = "Knockout!"
 		_shake = 22.0
+		if _knockout and _knockout[1] == fight.frames_left:
+			var way := 1 if loser.x >= fight.pets[winner].x else -1
+			_last_blow = LastBlow.new(fight.pets[winner], _knockout[0], way)
+			var wall := Fighter.YARD + Fighter.BODY / 2.0 if way > 0 else Fighter.BODY / 2.0
+			_last_blow.missing = maxf(0.0, LastBlow.FAR - absf(wall - loser.x))
 
 
 ## Before the finisher, or a loser could leave just in time.
@@ -1176,7 +1459,12 @@ func _on_match_ended(winner: int) -> void:
 		_show_panel(tr("%s wins fight %d!") % [pet.name, ladder_fight], "Climb on", climb_wanted.emit, words)
 	else:
 		_show_panel(tr("%s wins this one.") % pet.name, "Try again", rematch_wanted.emit, words)
-	_panel.offset_bottom = -250 # Leave the winner in view.
+	# At the top, where the life bars were, to leave the winner in view.
+	_hud.visible = false
+	_pause_button.visible = false
+	_note.visible = false
+	_panel.offset_top = 14
+	_panel.offset_bottom = _panel.offset_top + _panel.get_child(0).get_combined_minimum_size().y - size_of_screen().y
 	if is_cup_fight:
 		_go_back_soon()
 
@@ -1194,12 +1482,13 @@ func _go_back_soon() -> void:
 
 
 func _add_pause_button() -> void:
-	var button := Style.button("II", Style.PAPER, 22)
+	var button := Style.button("II", Style.PAPER, 26)
 	button.focus_mode = Control.FOCUS_NONE
 	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	button.offset_left = -32
-	button.offset_right = 32
-	button.offset_top = 112
+	button.custom_minimum_size = Vector2(76, 60)
+	button.offset_left = -38
+	button.offset_right = 38
+	button.offset_top = 110
 	button.pressed.connect(pause)
 	_pause_button = button
 	_overlay.add_child(button)
@@ -1275,13 +1564,18 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	card.add_child(column)
-	column.add_child(Style.label(title, 56))
+	var is_end := fight.phase == Fight.Phase.MATCH_OVER and not _is_over
+	if is_end:
+		column.add_theme_constant_override("separation", 8)
+	column.add_child(Style.label(title, 48 if is_end else 56))
 	if help:
 		column.add_child(help)
 	if standing:
 		column.add_child(Style.label(standing, 24))
-	if prizes and fight.phase == Fight.Phase.MATCH_OVER:
-		column.add_child(Style.label(tr("New in the wardrobe: %s!") % ", ".join(prizes), 24, Style.HEAVY))
+	if is_end:
+		_add_facts(column)
+		if prizes:
+			column.add_child(_make_prizes())
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
@@ -1290,7 +1584,7 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 	go.name = "Go"
 	go.pressed.connect(action)
 	buttons.add_child(go)
-	if lockstep and not is_cup_fight and fight.phase == Fight.Phase.MATCH_OVER and not _is_over:
+	if is_end and (can_change_pets or lockstep and not is_cup_fight):
 		var other := Style.button("Change pet", Style.SUN)
 		other.name = "Other"
 		other.pressed.connect(other_pet_wanted.emit)
@@ -1332,7 +1626,70 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 			_overlay.add_child(page))
 		column.add_child(more)
 	_overlay.add_child(_panel)
-	go.grab_focus()
+	if is_end and not is_practice:
+		# Somebody may still be hammering a key to get here.
+		get_tree().create_timer(0.6).timeout.connect(func() -> void:
+			if is_instance_valid(go) and go.is_visible_in_tree() and get_viewport().gui_get_focus_owner() == null:
+				go.grab_focus())
+	else:
+		go.grab_focus()
+
+
+## How it was won, and what comes next.
+func _add_facts(column: Control) -> void:
+	var words: Array[String] = []
+	var best := _best_hits[fight.last_winner] if fight.last_winner >= 0 else null
+	if best:
+		words.append(tr("Best hit: %s") % tr(best.title))
+	if goal:
+		words.append(goal)
+	for i in words.size():
+		column.add_child(Style.label(words[i], 23, Color("2f7a3a") if goal and i == words.size() - 1 else Style.HEAVY))
+
+
+## New clothes and achievements side by side, each with its picture.
+func _make_prizes() -> Control:
+	const MOST := 3
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	# Things to wear first.
+	var badge := tr("Achievement: %s").get_slice("%s", 0)
+	var things := prizes.filter(func(what: String) -> bool: return not what.begins_with(badge))
+	var sorted: Array = things + prizes.filter(func(what: String) -> bool: return what.begins_with(badge))
+	for what: String in sorted.slice(0, MOST):
+		var chip := PanelContainer.new()
+		var is_badge := what.begins_with(badge)
+		var paper := Style.box(Color("ffe9a8") if is_badge else Color("c9f0b8"), 14, 3)
+		paper.content_margin_left = 12
+		paper.content_margin_right = 14
+		paper.content_margin_top = 4
+		paper.content_margin_bottom = 4
+		chip.add_theme_stylebox_override("panel", paper)
+		var inside := HBoxContainer.new()
+		inside.add_theme_constant_override("separation", 8)
+		chip.add_child(inside)
+		var texture := StartScreen.BADGES_PICTURE if is_badge else Wardrobe.picture_of(what)
+		if texture == null:
+			texture = StartScreen.WARDROBE_PICTURE
+		var picture := TextureRect.new()
+		picture.texture = texture
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		picture.custom_minimum_size = Vector2(52, 52)
+		inside.add_child(picture)
+		var title := Style.label("%s\n%s" % [tr("Achievement") if is_badge else tr("New to wear"), what.trim_prefix(badge)], 21)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		inside.add_child(title)
+		row.add_child(chip)
+	if sorted.size() > MOST:
+		row.add_child(Style.label("+%d" % (sorted.size() - MOST), 28))
+	return row
+
+
+func size_of_screen() -> Vector2:
+	return get_viewport_rect().size
 
 
 func _controls_help() -> Control:
@@ -1340,7 +1697,7 @@ func _controls_help() -> Control:
 	var shown: Array[PetData] = [left, right]
 	if not _is_shared():
 		shown = [fight.pets[lockstep.side if lockstep else 0].pet]
-	column.add_child(MoveList.build(shown, _uses_touch()))
+	column.add_child(MoveList.build(shown, _uses_touch(), fight.is_tag()))
 	if lockstep and link.quality() >= 0:
 		column.add_child(Style.label(ConnectionSign.in_words(link), 24, Style.HEAVY))
 	return column

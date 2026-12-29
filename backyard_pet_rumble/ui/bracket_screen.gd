@@ -86,10 +86,13 @@ func _show_setup(focus := "") -> void:
 		card.name = "Pet%d" % i
 		card.custom_minimum_size = Vector2(220, 130 if teams else 150 if size == 8 else 270)
 		card.pressed.connect(_change_pet.bind(i))
-		var face := _face(pets[picks[i]])
-		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-		face.offset_bottom = -34
-		card.add_child(face)
+		if card.custom_minimum_size.y > 200.0:
+			PetModel.on_card(card, pets[picks[i]])
+		else:
+			var face := _face(pets[picks[i]])
+			face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+			face.offset_bottom = -34
+			card.add_child(face)
 		var title := Style.label(pets[picks[i]].name, 24)
 		title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		title.offset_top = -40
@@ -130,9 +133,8 @@ func _show_setup(focus := "") -> void:
 	level.pressed.connect(func() -> void:
 		PetSelect.chosen_level = (PetSelect.chosen_level + 1) % 3
 		level.text = tr("Computer: %s") % tr(PetSelect.LEVEL_NAMES[PetSelect.chosen_level]))
-	var menu := Style.button("Menu", Style.PAPER, 26)
-	menu.pressed.connect(menu_wanted.emit)
-	_add_buttons([start, count, tag, level, menu])
+	_scene.add_child(Style.back_button(menu_wanted.emit))
+	_add_buttons([count, tag, level, start])
 	for button: Button in [count, tag]:
 		if button.name == focus:
 			button.grab_focus.call_deferred()
@@ -195,14 +197,13 @@ func _show_bracket() -> void:
 			var is_last: bool = i == bracket.rounds.size() - 1 or (i == bracket.rounds.size() - 2 and at / 2 >= bracket.rounds[-1].size())
 			_add_entrant(entrant, _spot(i, at), entrant in next and is_last, entrant in out or not is_last)
 
-	var menu := Style.button("Menu", Style.PAPER, 26)
-	menu.pressed.connect(menu_wanted.emit)
+	_scene.add_child(Style.back_button(menu_wanted.emit))
 	if winner:
 		var again := Style.button("Another cup", Style.HEAVY, 34)
 		again.pressed.connect(func() -> void:
 			bracket = null
 			_show_setup())
-		_add_buttons([again, menu])
+		_add_buttons([again])
 		again.grab_focus()
 		return
 	_add_label(tr("Next: %s against %s") % [next[0].title(), next[1].title()], 26, Style.PAPER, Rect2(0, 578, 1280, 40))
@@ -216,7 +217,7 @@ func _show_bracket() -> void:
 			bracket.save()
 			_clear()
 			_show_bracket())
-	_add_buttons([go, menu])
+	_add_buttons([go])
 	go.grab_focus()
 
 
@@ -262,7 +263,7 @@ func _add_entrant(entrant: Bracket.Entrant, at: Vector2, is_next: bool, is_done:
 	var words := entrant.pet.name + ("\n" + entrant.player if entrant.player else "")
 	if entrant.partner:
 		words = "%s\n%s" % [entrant.pet.name, entrant.partner.name]
-	row.add_child(Style.label(words, 19 if tall < 60 or entrant.partner else 24))
+	row.add_child(Style.label(words, 22 if tall < 60 or entrant.partner else 26))
 	_scene.add_child(card)
 	card.size = Vector2(230 if entrant.partner else 190, tall)
 	card.position = at - card.size / 2.0
@@ -285,13 +286,8 @@ func _add_label(text: String, font_size: int, color: Color, area: Rect2) -> void
 	_scene.add_child(label)
 
 
-func _add_buttons(buttons: Array[Button], top := 630.0) -> void:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	row.position = Vector2(0, top)
-	row.size = Vector2(1280, 76 if top > 600.0 else 56)
+func _add_buttons(buttons: Array[Button], top := 622.0) -> void:
+	var row := Style.foot(buttons)
+	row.position.y = top
+	row.size.y = 76 if top > 600.0 else 56
 	_scene.add_child(row)
-	for button in buttons:
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(button)

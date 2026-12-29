@@ -23,7 +23,7 @@ func _ready() -> void:
 	column.add_child(Style.label("Most rounds won online", 26, Style.PAPER, 12))
 	var paper := PanelContainer.new()
 	paper.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 24, 6))
-	paper.custom_minimum_size = Vector2(860, 390)
+	paper.custom_minimum_size = Vector2(860, 450)
 	column.add_child(paper)
 	_card = VBoxContainer.new()
 	_card.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -31,10 +31,7 @@ func _ready() -> void:
 	_mine = Style.label("", 28, Style.SUN, 12)
 	_mine.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	column.add_child(_mine)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(go_back)
-	column.add_child(back)
+	var back := Style.corners(self, go_back)
 	back.grab_focus.call_deferred()
 	load_board()
 

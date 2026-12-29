@@ -13,14 +13,13 @@
 [ext_resource type="Texture2D" path="res://pets/velvet/trap.png" id="trap_picture"]
 [ext_resource type="Texture2D" path="res://pets/velvet/web.png" id="web_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/big_web.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Leg Poke"
 motion = 2
 kind = 0
-damage = 3.0
+damage = 3.7
 windup = 6
 recovery = 12
 reach = 10.0
@@ -31,7 +30,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Fang Slam"
-motion = 1
+motion = 14
 kind = 0
 damage = 8.9
 windup = 18
@@ -107,19 +106,17 @@ push = 12.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Cocoon"
-kind = 5
-prop = ExtResource("web_picture")
+act = &"cocoon"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Yo-Yo"
-kind = 27
+act = &"yo_yo"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Wall Decoration"
-kind = 28
-prop = ExtResource("finisher_1")
+act = &"wall_decoration"
 
 [resource]
 script = ExtResource("pet")
@@ -127,7 +124,7 @@ name = "Velvet"
 species = "Tarantula"
 about = "Eight Legs: recovers from hits 25% sooner, but Heavies hurt 20% more. Webs slow rivals down."
 specialty = 9
-life = 90.0
+life = 106.0
 speed = 23.0
 damage_taken = 1.0
 guard_leak = 0.2

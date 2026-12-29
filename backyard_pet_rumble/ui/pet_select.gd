@@ -8,6 +8,7 @@ extends CanvasLayer
 signal picked(left: PetData, right: PetData, level: int)
 signal back_wanted
 signal dress_wanted(pet: PetData)
+signal lesson_wanted
 
 enum Mode { TOURNAMENT, SINGLE, DUEL, TRAINING, ONLINE, RUSH }
 
@@ -24,7 +25,7 @@ const PARTNER_TITLES: Array[Array] = [
 	["Pick your partner", "Pick your rival's partner"], ["Pick your partner"], ["Pick your partner"],
 ]
 const SURPRISE := -1
-const CARD := Vector2(112, 112)
+const CARD := Vector2(106, 130)
 ## For when there are visitors, too.
 const SMALL_CARD := Vector2(98, 98)
 ## The cards scroll when they need more height than this.
@@ -69,14 +70,12 @@ var _progress: Label
 var _fighters: Array[PetData] = []
 ## Each pet's saved tournament, in the order of `_fighters`.
 var _ladders: Array[Ladder] = []
-## Keeps the pictures of dressed-up pets.
-var _mirror: Node
+## The pet that stands on each slot.
+var _models: Array[PetModel] = [null, null, null, null]
 
 
 func _ready() -> void:
 	_fighters = pets + hidden
-	_mirror = Node.new()
-	add_child(_mirror)
 	add_child(Style.backdrop(preload("res://art/yard.jpg")))
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -102,7 +101,11 @@ func _ready() -> void:
 	_about = Style.label("", 23)
 	strip.add_child(_about)
 	column.add_child(strip)
-	column.add_child(_make_buttons())
+	# Leaves room for the buttons below.
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 66
+	column.add_child(gap)
+	_make_buttons()
 	for side in 4:
 		if chosen[side] != SURPRISE and (chosen[side] >= _fighters.size() or not Ladder.has_joined(_fighters[chosen[side]].name)):
 			chosen[side] = SURPRISE # All wins were thrown away.
@@ -153,9 +156,16 @@ func leave(_reason: String) -> void:
 
 ## The places to fill, in the order in which they are picked.
 func _order() -> Array[int]:
+	# One by one, because a list picked with "if" and "else" on one line has lost
+	# its type, and this would stop right here.
+	var order: Array[int] = [0]
 	if is_tag:
-		return [0, 2] if mode in ALONE else [0, 2, 1, 3]
-	return [0] if mode in ALONE else [0, 1]
+		order.append(2)
+	if mode not in ALONE:
+		order.append(1)
+		if is_tag:
+			order.append(3)
+	return order
 
 
 ## Your own partner is never a surprise.
@@ -188,6 +198,7 @@ func _make_side(side: int) -> VBoxContainer:
 
 func _make_slot(side: int) -> Button:
 	var slot := Style.card(Vector2(214, 354), 23)
+	Style.untrim(slot)
 	slot.pressed.connect(_choose_side.bind(side))
 	var stamp := Style.label("Ready!", 40, Color("8ee06a"), 16)
 	stamp.name = "Stamp"
@@ -196,6 +207,7 @@ func _make_slot(side: int) -> Button:
 	stamp.offset_bottom = 64
 	stamp.pivot_offset = Vector2(107, 25)
 	stamp.rotation = -0.12
+	stamp.z_index = 2
 	slot.add_child(stamp)
 	_slots[side] = slot
 	return slot
@@ -206,6 +218,7 @@ func _make_scroll() -> ScrollContainer:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.follow_focus = true
+	_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rows = VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 9)
 	_scroll.add_child(rows)
@@ -236,12 +249,13 @@ func _make_grid() -> GridContainer:
 	_grid = grid
 	var is_full := Season.has_visitors()
 	var size := SMALL_CARD if is_full else CARD
-	grid.columns = 7 if is_full else 6
+	grid.columns = 7
 	grid.add_theme_constant_override("h_separation", 9)
 	grid.add_theme_constant_override("v_separation", 9)
 	for i in _fighters.size():
-		var card := Style.card(size, 18 if is_full else 20)
-		_fill(card, _fighters[i], _fighters[i].name)
+		var card := Style.card(size, 22)
+		Style.untrim(card)
+		_fill(card, _fighters[i], _fighters[i].short_name())
 		if not Ladder.has_joined(_fighters[i].name):
 			card.visible = false # Nothing gives away that somebody is missing.
 		card.pressed.connect(choose.bind(i))
@@ -256,7 +270,8 @@ func _make_grid() -> GridContainer:
 			var badge := LadderScreen.make_collar(PetCollar.number_of(cup, ladder.collar), 17.0)
 			badge.position = Vector2(size.x - 24, 14)
 			card.add_child(badge)
-	var surprise := Style.card(size, 18 if is_full else 20)
+	var surprise := Style.card(size, 22)
+	Style.untrim(surprise)
 	_fill(surprise, null, "Surprise")
 	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
 	# Visitors come before the legends, so there is never anybody below Midas.
@@ -323,6 +338,7 @@ func _make_cup_card() -> PanelContainer:
 ## The rival online, who is still picking.
 func _make_stranger() -> Button:
 	var result := Style.card(Vector2(214, 354), 23)
+	Style.untrim(result)
 	result.name = "Stranger"
 	_fill(result, null, "Rival: online")
 	result.disabled = true
@@ -334,29 +350,23 @@ func show_rival_ready() -> void:
 	((find_child("Stranger", true, false) as Button).get_node("Title") as Label).text = "Rival: ready!"
 
 
-func _make_buttons() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	var back := Style.button("Back", Style.PAPER, 26)
-	back.pressed.connect(go_back)
-	row.add_child(back)
+func _make_buttons() -> void:
 	var dress := Style.button("Wardrobe", Style.SUN, 26)
 	dress.pressed.connect(func() -> void:
 		if _pet_on(_side):
 			dress_wanted.emit(_pet_on(_side)))
-	row.add_child(dress)
 	_tag_button = Style.button("", Style.PAPER, 26)
 	_tag_button.pressed.connect(_toggle_tag)
-	row.add_child(_tag_button)
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 24
-	row.add_child(gap)
 	_go = Style.button("Select", Style.HEAVY, 34)
 	_go.custom_minimum_size.x = 260
 	_go.pressed.connect(_press_go)
-	row.add_child(_go)
-	return row
+	var buttons: Array[Button] = [dress, _tag_button, _go]
+	# For whoever said that they would find out, and hasn't yet.
+	if mode in [Mode.SINGLE, Mode.TOURNAMENT] and not Practice.is_learned():
+		var lesson := Style.button("How to play", Style.SPECIAL, 26)
+		lesson.pressed.connect(lesson_wanted.emit)
+		buttons.insert(0, lesson)
+	Style.corners(self, go_back, buttons)
 
 
 ## Selects one pet after the other, and then confirms.
@@ -368,6 +378,7 @@ func _press_go() -> void:
 	if _pet_on(_side):
 		Crypt.find(_pet_on(_side).name)
 		Sound.cry(_pet_on(_side), false, 0.7)
+		_models[_side].strike()
 	Sound.play(preload("res://sounds/smack.wav"), 1.2, -4.0)
 	for place in _order():
 		if not _is_selected[place]:
@@ -395,7 +406,12 @@ func _pet_on(side: int) -> PetData:
 
 func _fill(card: Button, pet: PetData, title: String) -> void:
 	(card.get_node("Picture") as TextureRect).texture = pet.portrait if pet else null
-	(card.get_node("Title") as Label).text = title
+	var tag := card.get_node("Title") as Label
+	tag.text = title
+	if card in _slots:
+		Style.fit(tag, card.custom_minimum_size.x - 14.0, 22)
+	else:
+		Style.fit_name(tag, card.custom_minimum_size.x - 12.0)
 	(card.get_node("Question") as Label).visible = pet == null
 
 
@@ -424,8 +440,6 @@ func choose(index: int) -> void:
 
 
 func refresh() -> void:
-	for page in _mirror.get_children():
-		page.queue_free()
 	var is_done := _is_done()
 	var titles: Array = PARTNER_TITLES[mode] if _side >= 2 else TITLES[mode]
 	_title.text = "Ready to rumble?" if is_done else Ladder.NAMES[cup] if mode == Mode.TOURNAMENT and _side < 2 else titles[mini(_side % 2, titles.size() - 1)]
@@ -443,9 +457,8 @@ func refresh() -> void:
 		var pet := _pet_on(side)
 		var who: String = ["You", "Player 2" if mode == Mode.DUEL else "Rival", "Partner", "Partner"][side]
 		_fill(slot, pet, "%s: %s" % [tr(who), pet.name if pet else tr("surprise!")])
-		if pet and (side % 2 == 0 or mode == Mode.DUEL):
-			# What this pet wears shows here.
-			(slot.get_node("Picture") as TextureRect).texture = Wardrobe.picture(_mirror, pet, Wardrobe.look_of(pet.name), pet.portrait, 0.6)
+		(slot.get_node("Picture") as TextureRect).texture = null
+		_stand(side, pet)
 		(slot.get_node("Stamp") as Label).visible = _is_selected[side]
 		Style.mark(slot, side == _side and not is_done, pet.color.lightened(0.45) if pet else Style.PAPER)
 	for i in _cards.size():
@@ -460,6 +473,24 @@ func refresh() -> void:
 	if shown:
 		_about.text = tr("%s\nSpecials: %s, %s.  Big Move: %s.") % [
 			tr(shown.about), tr(shown.special_1.title), tr(shown.special_2.title), tr(shown.big_move.title)]
+
+
+## Puts this pet on its slot, in what it wears.
+func _stand(side: int, pet: PetData) -> void:
+	var old := _models[side]
+	var is_dressed := side % 2 == 0 or mode == Mode.DUEL
+	var look := Wardrobe.look_of(pet.name) if pet and is_dressed else Vector2i.ZERO
+	if old == null or old.pet != pet or old.look != look:
+		if old:
+			old.queue_free()
+			_models[side] = null
+		if pet == null:
+			return
+		_models[side] = PetModel.new(pet, look, 1 if side % 2 == 0 else -1)
+		_slots[side].add_child(_models[side])
+		_slots[side].move_child(_models[side], 0)
+	_models[side].position = Vector2(107, 128 if is_tag else 292)
+	_models[side].scale = Vector2.ONE * (0.46 if is_tag else 0.84)
 
 
 func _show_progress(ladder: Ladder) -> void:

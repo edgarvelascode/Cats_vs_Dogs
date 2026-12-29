@@ -12,13 +12,11 @@
 [ext_resource type="AudioStream" path="res://sounds/axel_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/axel/bubble.png" id="bubble_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/drain.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/duck.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Slap"
-motion = 2
+motion = 25
 kind = 0
 damage = 4.2
 windup = 7
@@ -31,7 +29,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Belly Bump"
-motion = 1
+motion = 18
 kind = 0
 damage = 10.5
 windup = 19
@@ -105,20 +103,17 @@ leap = 10.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Bubble Trouble"
-kind = 5
-prop = ExtResource("bubble_picture")
+act = &"bubble_trouble"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Down the Drain"
-kind = 11
-prop = ExtResource("finisher_0")
+act = &"down_the_drain"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Rubber Ducky"
-kind = 0
-prop = ExtResource("finisher_1")
+act = &"rubber_ducky"
 
 [resource]
 script = ExtResource("pet")

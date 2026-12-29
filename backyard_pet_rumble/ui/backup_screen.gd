@@ -14,13 +14,15 @@ var _go: Button
 
 func _ready() -> void:
 	add_child(Style.backdrop(preload("res://art/start.jpg"), Color(0.7, 0.68, 0.8)))
+	Style.stand_in_ring(self)
 	# Everything is near the top, because a phone's keyboard covers the rest.
 	_column = VBoxContainer.new()
 	_column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_column.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_column.offset_top = 24
+	_column.offset_top = 14
 	_column.add_theme_constant_override("separation", 16)
 	add_child(_column)
+	Style.corners(self, go_back)
 	_show_code()
 
 
@@ -46,10 +48,14 @@ func _clear(title: String) -> void:
 
 
 func _add_note(text: String) -> void:
-	_note = Style.label(text, 26, Style.PAPER, 12)
+	var paper := PanelContainer.new()
+	paper.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 18, 4))
+	paper.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_note = Style.label(text, 25)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size.x = 980
-	_column.add_child(_note)
+	_note.custom_minimum_size.x = 940
+	paper.add_child(_note)
+	_column.add_child(paper)
 
 
 func _add_row(buttons: Array[Button]) -> void:
@@ -64,8 +70,6 @@ func _add_row(buttons: Array[Button]) -> void:
 
 func _show_code() -> void:
 	_clear("Backup code")
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.pressed.connect(go_back)
 	var type := Style.button("I have a code", Style.SUN, 28)
 	type.pressed.connect(_show_field)
 	var code := Backup.code()
@@ -83,7 +87,7 @@ func _show_code() -> void:
 				_show_code()
 				if problem:
 					_note.text = problem))
-		_add_row([make, type, back])
+		_add_row([make, type])
 		return
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 26, 6))
@@ -96,7 +100,7 @@ func _show_code() -> void:
 	copy.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(Backup.in_groups(code))
 		copy.text = "Copied!")
-	_add_row([copy, type, back])
+	_add_row([copy, type])
 	Backup.keep_up(self, func(problem: String) -> void:
 		if Backup.code() == "":
 			_show_code()
@@ -121,9 +125,6 @@ func _show_field() -> void:
 	_go = Style.button("Bring it back", Style.HEAVY, 32)
 	_go.pressed.connect(_finish)
 	row.add_child(_go)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.pressed.connect(go_back)
-	row.add_child(back)
 	_add_note("This replaces the progress on this phone with the one from the backup.")
 	_field.text_changed.connect(func(_text: String) -> void: _check())
 	_field.text_submitted.connect(func(_text: String) -> void: _finish())

@@ -348,6 +348,35 @@ static func open_names(id: String) -> Array[String]:
 	return result
 
 
+## What a few more wins with this pet open next, in words. Empty when everything
+## that takes wins is open.
+static func next_prize(id: String) -> String:
+	var least := 0
+	var prize := ""
+	for color in COLORS:
+		var missing: int = color[1] - wins(id)
+		if missing > 0 and (prize == "" or missing < least):
+			least = missing
+			prize = Style.say("%s color for %s") % [Style.say(color[0]), id]
+	for what in ITEMS:
+		var missing: int = what[3] - all_wins() if what[2] == By.WINS else 0
+		if missing > 0 and (prize == "" or missing < least):
+			least = missing
+			prize = Style.say(what[0])
+	if prize == "":
+		return ""
+	return Style.say("1 more win opens: %s" if least == 1 else "%d more wins open: %s").replace("%d", str(least)).replace("%s", prize)
+
+
+## The picture of something that open_names() tells, or null.
+static func picture_of(prize: String) -> Texture2D:
+	for list: Array[Array] in [ITEMS, BELTS, SUITS]:
+		for what in list:
+			if what[1] and Style.say(what[0]) == prize:
+				return load("res://art/%s/%s.png" % ["suits" if list == SUITS else "wear", what[1]])
+	return null
+
+
 ## Wins of every pet that has any.
 static func wins_by_pet() -> Array:
 	var saved := _saved()
@@ -384,31 +413,32 @@ static func coat(color: int) -> ShaderMaterial:
 
 
 ## Cloth for a body picture, which it fills from edge to edge.
-static func cloth(suit: int, body: Texture2D) -> ShaderMaterial:
+static func cloth(suit: Array, body: Texture2D) -> ShaderMaterial:
 	var result := ShaderMaterial.new()
 	result.shader = preload("res://ui/suit.gdshader")
-	result.set_shader_parameter("cloth", load("res://art/suits/%s.png" % SUITS[suit][1]))
+	result.set_shader_parameter("cloth", load("res://art/suits/%s.png" % suit[1]))
 	var used := _used(body)
 	result.set_shader_parameter("area", Vector4(used.position.x, used.position.y, used.end.x, used.end.y) / Vector4(body.get_width(), body.get_height(), body.get_width(), body.get_height()))
 	return result
 
 
-static func _sleeve(suit: int, limb: PetLimb) -> ShaderMaterial:
+static func _sleeve(suit: Array, limb: PetLimb) -> ShaderMaterial:
 	var result := ShaderMaterial.new()
 	result.shader = preload("res://ui/suit.gdshader")
 	result.set_shader_parameter("is_sleeve", true)
-	result.set_shader_parameter("sleeve", SUITS[suit][6])
-	result.set_shader_parameter("cuff", SUITS[suit][7])
+	result.set_shader_parameter("sleeve", suit[6])
+	result.set_shader_parameter("cuff", suit[7])
 	var end := limb.limb_end / limb.limb.get_height()
 	result.set_shader_parameter("ends", Vector2(end * 0.79, end * 0.97))
 	return result
 
 
-static func _put_on(rig: PetRig, suit: int) -> void:
+## Puts on one of SUITS, or something else that is described like one.
+static func put_on(rig: PetRig, suit: Array) -> void:
 	for part in rig.get_node("Parts").get_children():
 		if part is PetLimb:
 			# A snake's neck and tail stay bare.
-			(part as PetLimb).dress(_sleeve(suit, part) if suit and rig is UprightRig else null)
+			(part as PetLimb).dress(_sleeve(suit, part) if suit[1] and rig is UprightRig else null)
 		if part.name not in TORSOS:
 			continue
 		var body := part as Sprite2D
@@ -416,7 +446,7 @@ static func _put_on(rig: PetRig, suit: int) -> void:
 			var old := body.get_node("Suit")
 			body.remove_child(old)
 			old.queue_free()
-		if suit:
+		if suit[1]:
 			var worn := Sprite2D.new()
 			worn.name = "Suit"
 			worn.texture = body.texture
@@ -433,7 +463,7 @@ static func dress(rig: PetRig, id: String, look: Vector2i) -> void:
 		var old := rig.get_node("Parts/Collar")
 		old.get_parent().remove_child(old)
 		old.queue_free()
-	_put_on(rig, suit_of(look))
+	put_on(rig, SUITS[suit_of(look)])
 	for part in rig.get_node("Parts").get_children():
 		if part != rig._held:
 			(part as CanvasItem).material = material
@@ -538,6 +568,22 @@ static func _worn(id: String, item: int) -> Node2D:
 		result.position.x -= skull * 0.24
 		result.rotation = -0.3
 	return result
+
+
+## Puts one of ITEMS on for a show, on top of whatever is there. Returns it.
+static func lend(rig: PetRig, id: String, file: String) -> Node2D:
+	var head: Sprite2D = rig.get_node("Parts/Head")
+	var worn := _worn(id, ITEMS.find_custom(func(item: Array) -> bool: return item[1] == file))
+	worn.name = "Lent"
+	worn.position += head.offset
+	head.add_child(worn)
+	return worn
+
+
+## Where the two eyes are in a head picture.
+static func eyes_of(id: String) -> Array[Vector2]:
+	var fit: Array = FITS.get(id, FITS.Bandit)
+	return [fit[3], fit[4]]
 
 
 ## A head picture with the look on. `owner` keeps it alive.

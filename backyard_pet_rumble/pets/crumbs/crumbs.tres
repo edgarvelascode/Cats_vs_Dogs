@@ -106,19 +106,16 @@ push = 16.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Rolled Out"
-kind = 29
 act = &"rolled_out"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "One of a Dozen"
-kind = 29
 act = &"cookie_cutter"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Icing on Top"
-kind = 29
 act = &"icing"
 
 [resource]
@@ -127,7 +124,7 @@ name = "Crumbs"
 species = "Gingerbread Cat"
 about = "Sweet Tooth: every special that lands gives Crumbs some life back."
 specialty = 19
-life = 92.0
+life = 94.0
 speed = 29.0
 damage_taken = 1.0
 guard_leak = 0.2

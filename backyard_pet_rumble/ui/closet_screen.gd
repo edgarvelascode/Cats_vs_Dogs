@@ -32,10 +32,7 @@ func _ready() -> void:
 	title.position = Vector2(0, 8)
 	title.size = Vector2(1280, 76)
 	page.add_child(title)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.position = Vector2(40, 20)
-	back.pressed.connect(go_back)
-	page.add_child(back)
+	page.add_child(Style.back_button(go_back))
 
 	var area := CenterContainer.new()
 	area.position = Vector2(0, 96)
@@ -48,9 +45,10 @@ func _ready() -> void:
 	area.add_child(grid)
 	var first: Button
 	for pet in pets:
-		var tile := Style.card(TILE, 18)
+		var tile := Style.card(TILE, 22)
 		var name_tag := tile.get_node("Title") as Label
 		name_tag.text = pet.name
+		Style.fit_name(name_tag, TILE.x - 14.0)
 		name_tag.z_index = 1 # Tails and feathers pass behind the name.
 		var rig: PetRig = pet.rig.instantiate()
 		rig.scale = Vector2.ONE * 0.5
