@@ -55,12 +55,17 @@ enum Kind {
 	OWN,
 }
 
+## What a dropped thing does once it lies on the rival.
+enum After { REST, BOUNCE, BURY, ROLL, OOZE, SCREECH }
+
 @export var title := ""
 @export var kind := Kind.DROP
 ## For OWN: the function in VisitorShow or UndeadShow that plays it.
 @export var act := &""
 ## Drawn very large. Some moves can do without.
 @export var prop: Texture2D
+## For DROP.
+@export var after := After.REST
 ## You can see who is inside or under it, even where the drawing doesn't say so.
 @export var is_see_through := false
 ## Other props that fall along with it, for a finisher with many pieces.

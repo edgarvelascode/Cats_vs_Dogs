@@ -118,6 +118,7 @@ kind = 21
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Campfire Snack"
+after = 4
 kind = 0
 prop = ExtResource("finisher_1")
 

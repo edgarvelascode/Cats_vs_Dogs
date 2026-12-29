@@ -118,6 +118,7 @@ prop = ExtResource("finisher_0")
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Rubber Ducky"
+after = 1
 kind = 0
 prop = ExtResource("finisher_1")
 

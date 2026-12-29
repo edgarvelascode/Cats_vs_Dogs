@@ -431,6 +431,9 @@ func _uses_touch() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and not (lockstep or sender or watched) and not event.is_action("ui_cancel") \
+			and (event is InputEventScreenTouch or event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+		fight.hurry()
 	if event is InputEventScreenTouch and event.pressed:
 		# Buttons only follow the first finger, and a player's thumb may be down.
 		var at: Vector2 = _pause_button.get_global_transform_with_canvas().affine_inverse() * event.position

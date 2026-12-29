@@ -231,7 +231,13 @@ func curling(ground: Vector2, fall: float) -> void:
 	var turn := _since * (1.0 - slide) * 9.0
 	var hit := maxf(0.0, _since - SECOND)
 	if hit > 0.0:
-		stone += Vector2(way * 700.0 * hit * hit + way * 160.0 * hit, 0)
+		# As far as the fence, still sitting on it.
+		var fence := _in_view(house.x + way * 600.0, 120.0)
+		stone.x += way * minf(700.0 * hit * hit + 160.0 * hit, maxf(0.0, (fence - house.x) * way))
+		if is_equal_approx(stone.x, fence):
+			_bump("fence", stone, 0.7)
+			_dazed = stone + Vector2(0, -270.0)
+			turn = 0.0
 	if fall > 0.0:
 		_put("curling_stone", stone + Vector2(0, -40.0), 0.7, 0.03 * sin(_clock * 30.0) * (1.0 - slide))
 	if fall < 1.0:
@@ -364,8 +370,8 @@ func checked_twice(ground: Vector2, fall: float) -> void:
 	_put("rubber_stamp", at + Vector2(0, -92.0 - 380.0 * high), 0.95)
 	if fall >= 1.0:
 		_bump("first", beside, 0.6)
-		if _since < AGAIN + 0.4 and high > 0.15 or _since > AGAIN:
-			_stamp_words("NICE", beside + Vector2(0, -4), Color("5fc07a"), -0.06, true)
+		if _since < AGAIN + 0.4 and high > 0.15 or _since > AGAIN + 0.3:
+			_stamp_words("NICE", ground + Vector2(0, -196.0) if _since > AGAIN else beside + Vector2(0, -4), Color("5fc07a"), -0.06, true)
 	suffering.act_out(Fighter.State.STUNNED if _since < 0.35 or _since > AGAIN else Fighter.State.READY)
 	if _since < AGAIN:
 		loser.suffers = _since < 0.35
@@ -374,7 +380,7 @@ func checked_twice(ground: Vector2, fall: float) -> void:
 	var curl := _part(AGAIN + 0.7, 0.5)
 	_squash(1.5 - 0.3 * curl, 0.16 + 0.26 * curl + 0.03 * sin(_clock * 15.0))
 	if _since > AGAIN + 0.36:
-		_stamp_words("NAUGHTY", ground + Vector2(0, -20.0), Color("ff5a4a"), -0.1, false)
+		_stamp_words("NAUGHTY", ground + Vector2(0, -118.0), Color("ff5a4a"), -0.1, false)
 
 
 func _stamp_words(words: String, at: Vector2, color: Color, turn: float, is_crossed: bool) -> void:

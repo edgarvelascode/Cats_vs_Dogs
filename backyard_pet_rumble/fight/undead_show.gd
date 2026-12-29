@@ -129,8 +129,7 @@ func chew_toy(ground: Vector2, fall: float) -> void:
 	acting.act_out(Fighter.State.GUARD)
 	if _since < SPIT:
 		suffering.act_out(Fighter.State.STUNNED)
-		loser.z_index = -1
-		_hold_loser(at + Vector2(way * 26.0, 0), PI / 2.0 * way + turn * 2.0, 0.9)
+		_hold_loser(at + Vector2(way * 74.0, 6.0), PI / 2.0 * way + turn * 2.0, 0.9)
 		if randf() < 0.5:
 			_splash(at + Vector2(way * 60.0, 30.0), Color("bfe8f5"), 1, 40.0)
 		if _since > 0.3 and int(_since * 24.0 / PI) % 2 == 0:
@@ -202,7 +201,8 @@ func the_other_eight(ground: Vector2, fall: float) -> void:
 	const LIFT := 0.35
 	var up := ease(_part(0.0, LIFT), 0.5)
 	var walked := maxf(0.0, _since - LIFT)
-	var march := way * 78.0 * walked * (1.0 + 0.7 * walked)
+	# To the edge of the yard, where they stop for a word.
+	var march := way * minf(78.0 * walked * (1.0 + 0.7 * walked), maxf(0.0, (_in_view(ground.x + way * 600.0, 190.0) - ground.x) * way))
 	for i in 8:
 		var is_bearer := i < 4
 		# Four underneath, and four behind, looking sad about it.
@@ -331,7 +331,11 @@ func escargot(ground: Vector2, fall: float) -> void:
 	suffering.act_out(Fighter.State.STUNNED)
 	loser.modulate = Color(0.82, 1.08, 0.7)
 	var flat := _part(REACH, 0.5)
-	_squash(1.0 + 0.6 * flat, 1.0 - 0.86 * flat + 0.02 * sin(_clock * 18.0))
+	# Comes unstuck again, one end at a time.
+	var up := _part(REACH + OVER + 0.1, 0.5)
+	_squash(1.0 + 0.6 * flat - 0.4 * up, 1.0 - 0.86 * flat + 0.36 * up + 0.02 * sin(_clock * 18.0))
+	if up >= 1.0:
+		_dazed = ground + Vector2(0, -125.0)
 
 
 ## Goes off every day at the same time.
@@ -446,9 +450,16 @@ func does_not_fit(ground: Vector2, fall: float) -> void:
 	suffering.act_out(Fighter.State.KNOCKED_OUT)
 	loser.position = ground + Vector2(way * 20.0, -58.0)
 	loser.z_index = 0
-	_squash(0.9, 0.86 if _since < SIT else 0.4)
-	if _since > SIT + 0.1:
-		loser.modulate.a = 0.0
+	_squash(0.9, 0.86)
+	if _since > SIT:
+		# It really doesn't fit. The head stays outside.
+		var side := _roomy_side(ground, 270.0)
+		suffering.act_out(Fighter.State.STUNNED)
+		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
+		_squash(0.8, 0.94 + 0.05 * sin(_clock * 7.0))
+		loser.rotation = side * (PI / 2.0 + 0.09 * sin(_clock * 13.0))
+		loser.position = ground + Vector2(side * 52.0, -66.0)
+		_dazed = ground + Vector2(side * 186.0, -150.0)
 	if fall < 1.0:
 		return
 	for i in SLAMS.size():

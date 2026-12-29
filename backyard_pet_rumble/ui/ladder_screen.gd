@@ -53,6 +53,17 @@ func _ready() -> void:
 	Festive.hang_over(self, Festive.Amount.SKY)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()
+
+
+## The climb is saved, so nothing gets lost.
+func go_back() -> void:
+	menu_wanted.emit()
+
+
 func _process(delta: float) -> void:
 	if _rig:
 		_rig.show_fighter(_dancer, 0.0, 0.0, delta)
@@ -150,8 +161,8 @@ func _show_champion() -> void:
 	_scene.add_child(column)
 	_dancer = Fighter.new(ladder.pet)
 	_dancer.act_out(Fighter.State.WON)
-	_rig.dances = true
 	_rig = ladder.pet.rig.instantiate()
+	_rig.dances = true
 	_rig.scale = Vector2.ONE * 0.98
 	_rig.position = Vector2(330, 480)
 	_scene.add_child(_rig)

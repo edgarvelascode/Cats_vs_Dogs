@@ -131,6 +131,7 @@ static func fit_name(on: Label, width: float) -> void:
 		narrow.variation_transform = Transform2D(Vector2(share, 0), Vector2(0, 1), Vector2.ZERO)
 		# The letters shrink, but not the steps between them.
 		narrow.spacing_glyph = -ceili((wide - width) / say(on.text).length())
+		narrow.spacing_space = 5 # Two words have to stay two words.
 		on.add_theme_font_override("font", narrow)
 	else:
 		on.remove_theme_font_override("font")

@@ -16,7 +16,7 @@ const NOTES: Array[String] = [
 	"Every hit does more than double damage.",
 	"The meter fills three times as fast.",
 	"Everyone walks and dashes a third faster.",
-	"Heavies do half as much damage again.",
+	"Heavies hurt 50% more.",
 ]
 
 

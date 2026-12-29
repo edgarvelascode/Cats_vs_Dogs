@@ -15,6 +15,7 @@ const STEPS_BACK: Array[FinisherData.Kind] = [
 	FinisherData.Kind.DROP, FinisherData.Kind.DROP_IN, FinisherData.Kind.CAGE, FinisherData.Kind.WRAP_STAY,
 	FinisherData.Kind.WRAP_ROLL, FinisherData.Kind.WRAP_FLOAT, FinisherData.Kind.RIDE, FinisherData.Kind.WHEEL,
 	FinisherData.Kind.SPIN, FinisherData.Kind.RAIN, FinisherData.Kind.STOMP, FinisherData.Kind.BLAST,
+	FinisherData.Kind.NUDGE,
 ]
 ## Halfway up a pet, on screen and in the pet's own drawing units.
 const MIDDLE := 95.0
@@ -55,6 +56,13 @@ var _hole := Vector2.INF
 var _dazed := Vector2.INF
 var _top := INF
 var _is_solid := false
+var _hole_size := Vector2.ONE
+## Marshmallow: where it runs down, how far along it is, and which way.
+var _ooze := Vector2.INF
+var _oozed := 0.0
+var _ooze_side := 1.0
+## Where to show who that used to be.
+var _bubble := Vector2.INF
 
 
 ## The kind of show that knows this move.
@@ -320,7 +328,7 @@ func _drop(ground: Vector2, fall: float) -> void:
 		return
 	if is_cage:
 		# Throws itself against the bars, left and right.
-		loser.scale *= 0.94
+		loser.scale *= 0.84
 		var beat := fmod(_since, 0.5) / 0.5
 		var side := 1.0 if int(_since / 0.5) % 2 == 0 else -1.0
 		loser.position.x += lerpf(-34.0, 34.0, ease(minf(1.0, beat * 2.5), 2.0)) * side
@@ -331,14 +339,74 @@ func _drop(ground: Vector2, fall: float) -> void:
 	elif into:
 		_struggle(ground, _prop.position.y + _top_of_prop() * big - bounce)
 	else:
-		# Flat on its belly, and only the head came out from under it.
-		var half := _prop.texture.get_width() * _unit * big / 2.0
-		var side := _roomy_side(ground, half + 120.0)
-		suffering.act_out(Fighter.State.STUNNED)
-		loser.scale *= Vector2(0.8 + 0.1 * kick, 1.0)
-		loser.rotation = side * (PI / 2.0 - 0.1 * kick)
-		loser.position = ground + Vector2(side * (half - 105.0), -76.0)
-		_dazed = ground + Vector2(side * (half + 16.0), -160.0)
+		_lie_under(ground, big, kick)
+
+
+## Flat on its belly, with only its head out from under whatever that was.
+func _lie_under(ground: Vector2, big: float, kick: float) -> void:
+	var half := _prop.texture.get_width() * _unit * big / 2.0
+	var side := _roomy_side(ground, half + 120.0)
+	suffering.act_out(Fighter.State.STUNNED)
+	loser.scale *= Vector2(0.8 + 0.1 * kick, 1.0)
+	loser.rotation = side * (PI / 2.0 - 0.1 * kick)
+	loser.position = ground + Vector2(side * (half - 105.0), -76.0)
+	var head := ground + Vector2(side * (half + 16.0), -76.0)
+	_dazed = head - Vector2(0, 84.0)
+	match move.after:
+		FinisherData.After.BOUNCE:
+			# Squeak. Squeak. Squeak.
+			const HOP := 0.56
+			var t := fmod(_since, HOP) / HOP
+			var up := sin(t * PI)
+			_stand_prop(ground - Vector2(0, 14.0 + 130.0 * up), big)
+			_prop.scale *= Vector2(1.0 + 0.22 * maxf(0.0, 0.35 - up), 1.0 - 0.4 * maxf(0.0, 0.35 - up))
+			_prop.rotation = 0.12 * sin(_since * 9.0)
+			loser.scale *= Vector2(0.62 + 0.38 * up, 1.0 + 0.12 * (1.0 - up))
+			var hop := int(_since / HOP)
+			if hop > 0 and "hop %d" % hop not in _seen:
+				_bump("hop %d" % hop, ground, 0.4)
+				if hop < 9:
+					Sound.play(preload("res://sounds/bell.wav"), 2.6, -14.0)
+		FinisherData.After.BURY:
+			var deep := smoothstep(0.3, 0.8, _since)
+			_prop.position.y += 58.0 * deep
+			_prop.show_behind_parent = true
+			loser.position.x -= side * 24.0 * deep
+			if deep > 0.0:
+				_hole = ground + Vector2(side * 24.0, 8.0)
+				_hole_size = Vector2(1.75, 1.7) * deep
+			if deep > 0.0 and deep < 1.0 and randf() < 0.6:
+				_add_effect("rock", ground + Vector2(randf_range(-150.0, 150.0), -30.0), Color("8a5a34"), randf_range(0.6, 1.1), 0.5)
+		FinisherData.After.ROLL:
+			# Like dough.
+			var swing := maxf(0.0, _since - 0.3)
+			var out := sin(swing * 3.2)
+			var x := side * 200.0 * out
+			_prop.position = ground + Vector2(x, -_bottom_of_prop() * big + 6.0 - 10.0 * absf(out))
+			_prop.rotation = 0.34 * out * side
+			loser.rotation = 0.0
+			loser.position = ground
+			loser.scale.x = signf(loser.scale.x) * absf(winner.scale.y)
+			loser.scale.y = absf(winner.scale.y)
+			loser.scale *= Vector2(1.5, 0.16 + 0.34 * maxf(0.0, absf(out) - 0.45) + 0.03 * sin(_clock * 16.0))
+			_dazed = ground + Vector2(0, -130.0) if absf(out) > 0.8 else Vector2.INF
+			_bump("roll %d" % int(swing * 3.2 / PI), ground, 0.35)
+		FinisherData.After.OOZE:
+			_prop.show_behind_parent = true
+			_prop.scale.y *= 1.0 - 0.08 * smoothstep(0.2, 1.2, _since)
+			_ooze = ground + Vector2(side * (half - 34.0), -112.0)
+			_oozed = smoothstep(0.25, 1.5, _since)
+			_ooze_side = side
+		FinisherData.After.SCREECH:
+			# Too close to the speakers.
+			const BEAT := 0.5
+			var number := int(_since / BEAT)
+			var howl := exp(-fmod(_since, BEAT) * 5.0)
+			_prop.rotation += sin(_clock * 60.0) * 0.05 * howl
+			loser.position += Vector2(sin(_clock * 71.0), cos(_clock * 57.0)) * 6.0 * howl
+			if "howl %d" % number not in _seen:
+				_bump("howl %d" % number, ground, 0.2)
+				_add_effect("ring", _prop.position + Vector2(0, -60.0), Style.SUN, 1.6, 0.5)
 
 
 ## Goes under in whatever it has landed in, comes up for air, and can't get out.
@@ -401,6 +469,9 @@ func _fetch(ground: Vector2, share: float) -> void:
 		_hole = ground
 	suffering.act_out(Fighter.State.KNOCKED_OUT if down < 1.0 else Fighter.State.DASH, MoveData.Motion.BITE, 0.0, 0.3)
 	# The head is under the grass, so only the rest shows.
+	var head := loser.get_node_or_null("Parts/Head") as Node2D
+	if head and down >= 1.0:
+		head.self_modulate.a = 0.0
 	_hold_loser(ground + Vector2(0, -34.0 - 760.0 * (1.0 - down * down)), PI + wobble)
 
 
@@ -457,13 +528,15 @@ func _wrap(ground: Vector2, grow: float) -> void:
 			var up := 270.0 * ease(clampf(_since / 0.9, 0.0, 1.0), -1.8)
 			var swing := sin(_since * 3.4) * 0.28
 			if _is_solid:
-				# Hung up for later, by the feet.
+				# Hung up for later, by the feet, in a long bag.
 				var hook := ground + Vector2(0, -900.0)
 				_prop.position = hook + Vector2(0, 900.0 + middle.y - ground.y - up * 0.6).rotated(swing * 0.3)
+				_prop.scale *= Vector2(0.92, 1.4)
+				deep = top * 1.4 + 34.0
 				_prop.rotation = PI + swing + fight_it * 0.08
 				loser.position = _prop.position + Vector2(0, deep).rotated(_prop.rotation)
 				loser.rotation = _prop.rotation
-				_thread = PackedVector2Array([hook, _prop.position + Vector2(0, -top - 6.0).rotated(_prop.rotation)])
+				_thread = PackedVector2Array([hook, _prop.position + Vector2(0, -top * 1.4 - 6.0).rotated(_prop.rotation)])
 			elif _since < POP:
 				_prop.position += Vector2(sin(_since * 5.0) * 30.0, -up)
 				_prop.scale *= 1.0 + 0.05 * sin(_clock * 14.0)
@@ -644,12 +717,36 @@ func _swirl(ground: Vector2, fall: float) -> void:
 	loser.position = ground + Vector2(cos(turn * 0.6) * 90.0, sin(turn * 0.6) * 24.0) * (1.0 - gone) * minf(1.0, _since * 4.0)
 	if randf() < 0.3 and gone < 1.0:
 		_add_effect("drop", ground + Vector2(randf_range(-130.0, 130.0), randf_range(-60.0, 0.0)), Color("58b8f0"), 0.8, 0.4)
-	if gone >= 1.0:
+	if _since > TIME + 0.4:
+		# Even the drain gives it back.
+		_spit_out(ground, _since - TIME - 0.4)
+	elif gone >= 1.0:
 		loser.modulate.a = 0.0
 		if "gulp" not in _seen:
 			_bump("gulp", ground, 0.3)
 			for i in 9:
 				_add_effect("drop", ground + Vector2(randf_range(-40.0, 40.0), -20.0 - i * 12.0), Color("58b8f0"), 1.1, 0.5)
+
+
+## Up out of the hole, and down next to it, soaked.
+func _spit_out(ground: Vector2, t: float) -> void:
+	var fly := clampf(t / 0.5, 0.0, 1.0)
+	var land := Vector2(_in_view(ground.x + way * 120.0), ground.y)
+	loser.scale = Vector2(signf(loser.scale.x), 1.0) * absf(winner.scale.y)
+	loser.modulate = Color(0.72, 0.9, 1.15)
+	_bump("burp", ground, 0.6)
+	if fly < 1.0:
+		suffering.act_out(Fighter.State.STUNNED)
+		_hold_loser((ground + Vector2(0, -20.0)).lerp(land + Vector2(0, -MIDDLE), fly) - Vector2(0, sin(fly * PI) * 260.0), way * fly * TAU, minf(1.0, fly * 3.0 + 0.2))
+		_add_effect("drop", loser.position, Color("58b8f0"), 1.2, 0.5)
+		return
+	_bump("plop", land, 0.7)
+	suffering.act_out(Fighter.State.DIZZY)
+	loser.position = land
+	loser.scale *= Vector2(1.16, 0.74 + 0.02 * sin(_clock * 20.0))
+	_dazed = land + Vector2(0, -170.0)
+	if randf() < 0.25:
+		_add_effect("drop", land + Vector2(randf_range(-60.0, 60.0), -110.0), Color("58b8f0"), 0.9, 0.45)
 
 
 ## A puff, and there stands somebody else.
@@ -671,6 +768,8 @@ func _swap(ground: Vector2, fall: float) -> void:
 	_stand_prop(ground, 0.72 * maxf(pop, 0.01))
 	_prop.position.y -= hop
 	_prop.scale *= Vector2((2.0 - squash) * -way, squash)
+	if _since > 0.6:
+		_bubble = ground + Vector2(way * 96.0, -262.0 - 0.3 * hop) # Remembers better days.
 
 
 ## Falls onto the rival, who has to keep it on.
@@ -687,13 +786,24 @@ func _wear(ground: Vector2, fall: float) -> void:
 		_size_prop(1.1)
 		_prop.position = ground + Vector2(0, -150.0 - 640.0 * (1.0 - fall * fall))
 		return
+	var head := loser.get_node_or_null("Parts/Head") as Sprite2D
 	if _prop.get_parent() == self:
 		remove_child(_prop)
-		part.add_child(_prop)
+		if is_wig or head == null:
+			part.add_child(_prop)
+		else:
+			# Over legs and body, under the chin.
+			var parts := head.get_parent()
+			parts.add_child(_prop)
+			parts.move_child(_prop, head.get_index())
 		if effects:
 			for i in 10:
 				effects.add("ray", ground + Vector2(randf_range(-110.0, 110.0), randf_range(-230.0, 0.0)), Color.from_hsv(randf(), 0.5, 1.0), 1.0, 0.7)
 	_prop.position = spot
+	if not is_wig and head:
+		wide = clampf(head.get_rect().size.x * head.scale.x * 0.92, area.size.x * 1.75, area.size.x * 2.1)
+		_prop.position = part.transform * spot + Vector2(0, 14.0)
+		_prop.rotation = part.rotation
 	# The drawing fills most of its picture.
 	_prop.scale = Vector2.ONE * wide / (_prop.texture.get_width() * 0.8) * (1.0 + 0.35 * exp(-_since * 7.0) * cos(_since * 26.0))
 	# Everybody can see it. There is nowhere to hide.
@@ -757,9 +867,13 @@ func _splat(ground: Vector2, share: float, fall: float) -> void:
 	var near := view.get_scale().x # Large on screen, however far the camera is.
 	var out := clampf(_since / FLIGHT, 0.0, 1.0)
 	var slide := maxf(0.0, _since - FLIGHT - 0.5)
+	if slide > 1.0:
+		loser.z_index = 0
+		_crash(Vector2(_in_view(ground.x, 190.0), ground.y), slide - 1.0)
+		return
 	suffering.act_out(Fighter.State.STUNNED)
 	loser.z_index = 3
-	var at := (ground + Vector2(0, -MIDDLE)).lerp(middle, out) + Vector2(0, 230.0 * slide * slide * near)
+	var at := (ground + Vector2(0, -MIDDLE)).lerp(middle, out) + Vector2(0, 640.0 * slide * slide * near)
 	_hold_loser(at, way * (1.0 - out) * 8.0 + 0.12 * way, lerpf(1.0, 3.5 * near, out * out))
 	if out >= 1.0:
 		_bump("glass", middle, 0.9)
@@ -863,7 +977,7 @@ func _blast(ground: Vector2, fall: float) -> void:
 	const HOLD := 1.15
 	const BEAT := 0.24
 	_prop.visible = fall > 0.0
-	var spot := Vector2((winner.position.x + ground.x) / 2.0 + way * 20.0, ground.y + 6.0)
+	var spot := Vector2((winner.position.x + ground.x) / 2.0 + way * 46.0, ground.y + 6.0)
 	var beat := exp(-fmod(_since, BEAT) * 14.0) if _since > 0.0 else 0.0
 	_stand_prop(spot - Vector2(0, _bounce_after_landing(20.0) + (1.0 - fall * fall) * 760.0), 1.0)
 	_prop.scale *= Vector2(1.0 + 0.1 * beat, 1.0 - 0.05 * beat)
@@ -1091,12 +1205,28 @@ func _draw() -> void:
 		draw_style_box(Style.box(Color("c98d55"), 6, 5), Rect2(_shelf.position - Vector2(0, 2), Vector2(_shelf.size.x, 24.0)))
 	if _hole != Vector2.INF:
 		# Earth thrown up around the neck.
-		for i in 7:
-			var at := _hole + Vector2((i - 3) * 27.0, -8.0 - 13.0 * (3 - absi(i - 3)) * 0.8)
-			draw_circle(at, 25.0, Style.INK)
-		for i in 7:
-			var at := _hole + Vector2((i - 3) * 27.0, -8.0 - 13.0 * (3 - absi(i - 3)) * 0.8)
-			draw_circle(at, 20.0, Color("8a5a34") if i % 2 else Color("a8733f"))
+		for is_rim: bool in [true, false]:
+			for i in 7:
+				var at := _hole + Vector2((i - 3) * 27.0, -8.0 - 13.0 * (3 - absi(i - 3)) * 0.8) * _hole_size
+				var wide := 20.0 * maxf(_hole_size.x, 0.2) if _hole_size != Vector2.ONE else 20.0
+				draw_circle(at, wide + 5.0 if is_rim else wide, Style.INK if is_rim else Color("8a5a34") if i % 2 else Color("a8733f"))
+	if _ooze != Vector2.INF and _oozed > 0.0:
+		# Down over the head, slower and slower.
+		for is_rim: bool in [true, false]:
+			for i in 6:
+				var at := _ooze + Vector2(_ooze_side * i * 17.0 * _oozed, 4.0 * sin(i * 1.9) + 2.0 * i)
+				var wide := (24.0 - 1.5 * i) * minf(1.0, _oozed * 1.6)
+				var drip := at + Vector2(0, (26.0 + 30.0 * absf(sin(i * 2.3))) * _oozed)
+				var color := Style.INK if is_rim else Color("fffaf0")
+				var more := 5.0 if is_rim else 0.0
+				draw_circle(at, wide + more, color)
+				draw_line(at, drip, color, 17.0 + more * 2.0)
+				draw_circle(drip, 8.5 + more, color)
+	if _bubble != Vector2.INF:
+		for dot: Array in [[Vector2(-way * 62.0, 92.0), 9.0], [Vector2(-way * 46.0, 68.0), 14.0], [Vector2.ZERO, 58.0]]:
+			draw_circle(_bubble + dot[0], dot[1] + 5.0, Style.INK)
+			draw_circle(_bubble + dot[0], dot[1], Style.PAPER)
+		draw_texture_rect(suffering.pet.portrait, Rect2(_bubble - Vector2(46, 46), Vector2(92, 92)), false)
 	_draw_dazed()
 	if _eyes != Vector2.INF:
 		for side: float in [-1.0, 1.0]:

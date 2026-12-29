@@ -10,14 +10,11 @@ const PICK_FOUR: Array[String] = ["Select", "Select", "Select", "Select", "Pick 
 var _main: Node
 var _checks := 0
 var _failures := 0
+var _listener := Listener.new()
 
 
 func _ready() -> void:
-	Practice.remember("was_offered")
-	_main = load("res://main.gd").new()
-	add_child(_main)
-	StartScreen._has_started = true
-	Sound.introductions = false
+	_open_game()
 	for is_tag: bool in [false, true]:
 		var how := " as a tag team" if is_tag else ""
 		var picks := PICK_FOUR if is_tag else PICK_TWO
@@ -37,8 +34,33 @@ func _ready() -> void:
 	await _go("Scenes", false, ["Extras", "Scenes"], ScenesScreen)
 	await _go("The leaderboard and back", false, ["Leaderboard", "Back"], StartScreen)
 	await _go("The daily challenge", false, ["Daily"], DailyScreen)
+	_finish()
+
+
+## Any script error counts, even where the right screen came up.
+class Listener extends Logger:
+	var errors: Array[String] = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			errors.append("%s:%d %s" % [file, line, rationale if rationale else code])
+
+
+func _finish() -> void:
+	OS.remove_logger(_listener)
+	for error in _listener.errors:
+		_check(error, false)
 	print("%d checks, %d failed" % [_checks, _failures])
 	get_tree().quit(1 if _failures else 0)
+
+
+func _open_game() -> void:
+	OS.add_logger(_listener)
+	Practice.remember("was_offered")
+	_main = load("res://main.gd").new()
+	add_child(_main)
+	StartScreen._has_started = true
+	Sound.introductions = false
 
 
 func _go(what: String, is_tag: bool, buttons: Array, goal: Variant, from_start := true) -> void:

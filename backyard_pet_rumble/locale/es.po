@@ -85,8 +85,8 @@ msgstr "La barra se llena tres veces más rápido."
 msgid "Everyone walks and dashes a third faster."
 msgstr "Todos caminan y corren un tercio más rápido."
 
-msgid "Heavies do half as much damage again."
-msgstr "Los fuertes hacen la mitad más de daño."
+msgid "Heavies hurt 50% more."
+msgstr "Los fuertes hacen un 50% más de daño."
 
 msgid "Player 1"
 msgstr "Jugador 1"
