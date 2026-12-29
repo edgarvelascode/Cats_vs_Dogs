@@ -21,7 +21,7 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 24)
 	column.add_child(row)
-	row.add_child(_make_card(daily.pet, tr("You: %s")))
+	row.add_child(_make_card(daily.pet, tr("You: %s"), 1))
 	var middle := PanelContainer.new()
 	middle.add_theme_stylebox_override("panel", Style.box(Style.PAPER, 26, 6))
 	middle.custom_minimum_size = Vector2(430, 320)
@@ -42,23 +42,15 @@ func _ready() -> void:
 	elif streak:
 		note = "%s %s" % [days(streak), tr("Win today to keep it going!")]
 	_add_text(text, note, 22, Style.SPECIAL)
-	row.add_child(_make_card(daily.rival, tr("Rival: %s")))
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 18)
-	column.add_child(buttons)
-	var back := Style.button("Back", Style.PAPER, 28)
-	back.pressed.connect(go_back)
-	buttons.add_child(back)
+	row.add_child(_make_card(daily.rival, tr("Rival: %s"), -1))
 	var tag := Style.button("Tag team: on" if PetSelect.is_tag else "Tag team: off", Style.SUN if PetSelect.is_tag else Style.PAPER, 28)
 	tag.pressed.connect(func() -> void:
 		PetSelect.is_tag = not PetSelect.is_tag
 		tag.text = "Tag team: on" if PetSelect.is_tag else "Tag team: off"
 		Style.mark(tag, false, Style.SUN if PetSelect.is_tag else Style.PAPER))
-	buttons.add_child(tag)
 	var go := Style.button("Again!" if Daily.is_done() else "Fight!", Style.HEAVY, 36)
 	go.pressed.connect(fight_wanted.emit)
-	buttons.add_child(go)
+	Style.corners(self, go_back, [tag, go])
 	go.grab_focus.call_deferred()
 	Festive.hang_over(self, Festive.Amount.SKY)
 
@@ -77,12 +69,12 @@ static func days(streak: int) -> String:
 	return Style.say("1 day in a row." if streak == 1 else "%d days in a row.").replace("%d", str(streak))
 
 
-func _make_card(pet: PetData, title: String) -> Button:
+func _make_card(pet: PetData, title: String, facing: int) -> Button:
 	var card := Style.card(Vector2(280, 320), 26)
 	card.focus_mode = Control.FOCUS_NONE
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Style.mark(card, false, pet.color.lightened(0.45))
-	(card.get_node("Picture") as TextureRect).texture = pet.portrait
+	PetModel.on_card(card, pet, Wardrobe.look_of(pet.name) if facing > 0 else Vector2i.ZERO, facing)
 	(card.get_node("Title") as Label).text = title % pet.name
 	return card
 

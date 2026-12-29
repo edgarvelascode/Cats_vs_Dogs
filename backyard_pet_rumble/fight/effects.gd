@@ -33,7 +33,7 @@ const SHAPES := {
 	"shard": [Vector2(-0.5, 0.9), Vector2(-0.6, 0), Vector2(0, -1.7), Vector2(0.6, 0), Vector2(0.5, 0.9)],
 	"rock": [Vector2(-1, 0.1), Vector2(-0.4, -0.9), Vector2(0.7, -0.8), Vector2(1, 0.3), Vector2(0.1, 0.9)],
 	"leaf": [Vector2(-1.4, 0), Vector2(-0.4, -0.7), Vector2(0.6, -0.6), Vector2(1.5, 0), Vector2(0.6, 0.6), Vector2(-0.4, 0.7)],
-	"drop": [Vector2(0, -1.5), Vector2(0.75, 0.1), Vector2(0.5, 0.8), Vector2(-0.5, 0.8), Vector2(-0.75, 0.1)],
+	"drop": [Vector2(0, -1.5), Vector2(0.4, -0.6), Vector2(0.75, 0), Vector2(0.78, 0.45), Vector2(0.45, 0.85), Vector2(0, 1.0), Vector2(-0.45, 0.85), Vector2(-0.78, 0.45), Vector2(-0.75, 0), Vector2(-0.4, -0.6)],
 }
 
 
@@ -50,6 +50,19 @@ class Effect:
 
 
 var _effects: Array[Effect] = []
+
+
+static func color_of(element: PetData.Element) -> Color:
+	match element:
+		PetData.Element.LIGHTNING:
+			return Color("38b6ea")
+		PetData.Element.FIRE:
+			return Color("ff5a24")
+		PetData.Element.GOLD, PetData.Element.SPARKS:
+			return Color("f5a21c")
+		PetData.Element.RAINBOW:
+			return Color("ef6fc0")
+	return PIECES[element][1] if element in PIECES else Style.HEAVY
 
 
 func _init() -> void:
@@ -90,6 +103,11 @@ func add_rainbow(at: Vector2, speed: float) -> void:
 
 
 func add(kind: String, at: Vector2, color: Color, size := 1.0, life := 0.3, words := "") -> void:
+	if kind == "words":
+		# Never on top of other words.
+		for other in _effects:
+			if other.kind == "words" and other.age < 0.7 and absf(other.at.x - at.x) < 170.0 and absf(other.at.y - at.y) < 38.0:
+				at.y = other.at.y - 40.0
 	var effect := Effect.new()
 	effect.kind = kind
 	effect.at = at
@@ -118,10 +136,12 @@ func _draw() -> void:
 		var fade := 1.0 - t * t
 		match effect.kind:
 			"star":
+				# See-through, the dark edge would turn it brown.
+				var solid := 1.0 - smoothstep(0.7, 1.0, t)
 				var radius := effect.size * (28.0 + 32.0 * sqrt(t))
-				draw_colored_polygon(_star(effect.at, radius * 1.18, effect.turn), Color(Style.INK, fade))
-				draw_colored_polygon(_star(effect.at, radius, effect.turn), Color(effect.color, fade))
-				draw_colored_polygon(_star(effect.at, radius * 0.5, effect.turn), Color(1, 1, 1, fade))
+				draw_colored_polygon(_star(effect.at, radius * 1.18, effect.turn), Color(Style.INK, solid))
+				draw_colored_polygon(_star(effect.at, radius, effect.turn), Color(effect.color, solid))
+				draw_colored_polygon(_star(effect.at, radius * 0.5, effect.turn), Color(1, 1, 1, solid))
 			"slash":
 				# Three claw marks sweeping down. A negative size faces left.
 				var way := signf(effect.size)
@@ -174,15 +194,17 @@ func _draw() -> void:
 				draw_arc(effect.at, effect.size * (30.0 + 160.0 * t), 0, TAU, 48,
 					Color(effect.color, fade), 14.0 * (1.0 - t) + 2.0, true)
 			"dust":
-				for i in 5:
-					var side := (i - 2) * 26.0 * effect.size * (0.5 + t)
-					draw_circle(effect.at + Vector2(side, -10.0 * t - absf(i - 2) * 2.0),
-						11.0 * effect.size * (1.0 - t * 0.6), Color(effect.color, fade * 0.7))
+				# Big puffs roll outwards, small ones hang behind.
+				for i in 6:
+					var way := -1.0 if i < 3 else 1.0
+					var far: float = [1.0, 0.62, 0.3][i % 3]
+					var at := Vector2(way * far * 62.0 * (0.45 + sqrt(t)), -far * 6.0 - (1.4 - far) * 26.0 * t)
+					draw_circle(effect.at + at * effect.size, 15.0 * (0.4 + far * 0.7) * effect.size * (1.0 - t * 0.6), Color(effect.color, fade * 0.75))
 			"words":
-				var width := FONT.get_string_size(effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+				var width := FONT.get_string_size(effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
 				var place := effect.at + Vector2(-width / 2.0, -46.0 * t)
-				draw_string_outline(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 12, Color(Style.INK, fade))
-				draw_string(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(effect.color, fade))
+				draw_string_outline(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, 14, Color(Style.INK, fade))
+				draw_string(FONT, place, effect.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(effect.color, fade))
 
 
 ## A jagged line that changes shape a few times before it goes out.

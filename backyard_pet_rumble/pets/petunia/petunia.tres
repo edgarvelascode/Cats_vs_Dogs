@@ -12,8 +12,6 @@
 [ext_resource type="AudioStream" path="res://sounds/petunia_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/petunia/stink.png" id="stink_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/spray.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/tomato.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -31,7 +29,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Double Claw"
-motion = 3
+motion = 17
 kind = 0
 damage = 11.9
 windup = 16
@@ -63,6 +61,7 @@ spin = 0.6
 [sub_resource type="Resource" id="special_1"]
 script = ExtResource("move")
 title = "Stink Cloud"
+is_cloud = true
 motion = 11
 kind = 0
 damage = 9.4
@@ -102,20 +101,17 @@ push = 14.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Perfume Sample"
-kind = 3
-prop = ExtResource("stink_picture")
+act = &"perfume_sample"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Pine Fresh"
-kind = 22
-prop = ExtResource("finisher_0")
+act = &"pine_fresh"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Tomato Bath"
-kind = 15
-prop = ExtResource("finisher_1")
+act = &"tomato_bath"
 
 [resource]
 script = ExtResource("pet")
@@ -123,7 +119,7 @@ name = "Petunia"
 species = "Skunk"
 about = "Lingering Stink: specials keep hurting for 3 more damage over 3 seconds."
 specialty = 12
-life = 90.0
+life = 95.0
 speed = 23.0
 damage_taken = 1.0
 guard_leak = 0.2

@@ -10,17 +10,14 @@
 [ext_resource type="AudioStream" path="res://sounds/tiny_attack_3.wav" id="attack_3"]
 [ext_resource type="AudioStream" path="res://sounds/tiny_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/tiny_hurt_3.wav" id="hurt_3"]
-[ext_resource type="Texture2D" path="res://pets/tiny/amber.png" id="amber_picture"]
 [ext_resource type="Texture2D" path="res://pets/tiny/chunk.png" id="chunk_picture"]
 [ext_resource type="Texture2D" path="res://pets/tiny/drumstick.png" id="drumstick_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/foot.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/eggshell.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Chomp"
-motion = 0
+motion = 25
 kind = 0
 damage = 4.5
 windup = 7
@@ -33,7 +30,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Skull Slam"
-motion = 1
+motion = 21
 kind = 0
 damage = 11.2
 windup = 20
@@ -107,20 +104,17 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Fossilized"
-kind = 3
-prop = ExtResource("amber_picture")
+act = &"fossilized"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Foot Note"
-kind = 18
-prop = ExtResource("finisher_0")
+act = &"foot_note"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Back in the Egg"
-kind = 1
-prop = ExtResource("finisher_1")
+act = &"back_in_the_egg"
 
 [resource]
 script = ExtResource("pet")
@@ -128,7 +122,7 @@ name = "Tiny"
 species = "Tyrannosaurus"
 about = "Big Bones: things thrown at Tiny still hurt, but never stop it in its tracks."
 specialty = 15
-life = 107.0
+life = 103.0
 speed = 21.0
 damage_taken = 0.95
 guard_leak = 0.2

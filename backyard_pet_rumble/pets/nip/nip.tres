@@ -17,7 +17,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Mitten Smack"
-motion = 2
+motion = 24
 kind = 0
 damage = 3.9
 windup = 6
@@ -106,19 +106,16 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Checked Twice"
-kind = 29
 act = &"checked_twice"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "In the Sack"
-kind = 29
 act = &"in_the_sack"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "All Lit Up"
-kind = 29
 act = &"lit_up"
 
 [resource]
@@ -127,7 +124,7 @@ name = "Saint Nip"
 species = "Bulldog in a Suit"
 about = "Naughty List: every third special from Saint Nip hits half as hard again."
 specialty = 20
-life = 97.0
+life = 99.0
 speed = 25.0
 damage_taken = 1.0
 guard_leak = 0.2

@@ -45,6 +45,8 @@ static func trim_for(salt: int) -> Control:
 		var width := trim.size.x
 		if width < 40.0:
 			return
+		# Over the edge and not over the words.
+		trim.draw_set_transform(Vector2(0, -7))
 		if is_party:
 			_draw_tinsel(trim, width, salt)
 			return

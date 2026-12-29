@@ -65,6 +65,7 @@ func _init() -> void:
 	_test_bracket()
 	_test_every_pet_has_words()
 	_test_homes()
+	_test_every_pet_moves()
 	_test_twists()
 	_test_surprises()
 	_test_combos()
@@ -85,6 +86,7 @@ func _init() -> void:
 	_test_progress_moves()
 	_test_spanish()
 	_test_whole_matches_end()
+	_test_habits_lose()
 	print("%d checks, %d failed" % [_checks, _failures])
 	if "balance" in OS.get_cmdline_user_args():
 		_balance()
@@ -1082,27 +1084,19 @@ func _test_every_pet_has_words() -> void:
 	pets.append_array(_legends() + _visitors() + _undead())
 	var acts := {}
 	var dances := {}
-	var shows := FileAccess.get_file_as_string("res://fight/visitor_show.gd") + FileAccess.get_file_as_string("res://fight/undead_show.gd")
+	var shows := "".join(["yard", "wild", "visitor", "undead"].map(func(name: String) -> String: return FileAccess.get_file_as_string("res://fight/%s_show.gd" % name)))
 	for pet in pets:
 		_check("%s has something to say" % pet.name, pet.nickname and pet.intro_lines.size() >= 3 and pet.rival_line and pet.win_line and pet.ending
 			and pet.story_start.size() >= 2 and pet.story_middle.size() >= 2)
 		_check("%s has three finishers" % pet.name, pet.finishers.size() == 3)
-		var kinds := {}
 		for move in pet.finishers:
-			kinds[move.act if move.kind == FinisherData.Kind.OWN else move.kind] = true
-			if move.kind == FinisherData.Kind.OWN:
-				# A show runs in a scene, which this test can't open. The names are enough.
-				_check("%s can be played" % move.title, shows.contains("func %s(ground: Vector2, fall: float)" % move.act))
-				_check("Nobody else does %s" % move.title, move.act not in acts)
-				acts[move.act] = true
-			_check("%s has what it takes" % move.title, move.title and (move.prop or move.kind in [
-				FinisherData.Kind.OWN, FinisherData.Kind.LAUNCH, FinisherData.Kind.FETCH, FinisherData.Kind.COOK, FinisherData.Kind.YOYO]))
-		_check("%s never does the same thing twice" % pet.name, kinds.size() == 3)
+			# A show runs in a scene, which this test can't open. The names are enough.
+			_check("%s can be played" % move.title, move.title and shows.count("func %s(ground: Vector2)" % move.act) == 1)
+			_check("Nobody else does %s" % move.title, move.act not in acts)
+			acts[move.act] = true
 	for pet in _visitors() + _undead():
 		_check("%s has a dance of its own" % pet.name, pet.dance != PetData.Dance.HOP and pet.dance not in dances)
 		dances[pet.dance] = true
-		for move in pet.finishers:
-			_check("%s has finishers nobody else has" % pet.name, move.kind == FinisherData.Kind.OWN)
 
 
 func _test_homes() -> void:
@@ -1122,6 +1116,18 @@ func _test_homes() -> void:
 	for place in Location.NAMES.size():
 		_check("%s has pictures" % Location.NAMES[place], Location.texture(place).get_width() == 2800 and Location.thumbnail(place) != null)
 		_check("%s seats everybody" % Location.NAMES[place], Location.seats(place, 7).size() == 7)
+
+
+## Nobody is left out: each pet blinks, carries itself in its own way and has
+## cries for every occasion.
+func _test_every_pet_moves() -> void:
+	for id in DirAccess.get_directories_at("res://pets"):
+		var pet: PetData = load("res://pets/%s/%s.tres" % [id, id])
+		var rig: PetRig = pet.rig.instantiate()
+		_check("%s can blink" % pet.name, rig.head_blink != null)
+		_check("%s has a manner" % pet.name, rig is SnakeRig or rig.manner != Manner.Kind.PLAIN)
+		_check("%s has three cries of each kind" % pet.name, pet.more_attack_sounds.size() == 2 and pet.more_hurt_sounds.size() == 2)
+		rig.free()
 
 
 func _test_twists() -> void:
@@ -1837,6 +1843,69 @@ func _files_in(folder: String, ending: String) -> Array[String]:
 	for inner in DirAccess.get_directories_at(folder):
 		result.append_array(_files_in(folder.path_join(inner), ending))
 	return result
+
+
+## Doing the same thing over and over must not beat the computer.
+func _test_habits_lose() -> void:
+	const PAIRS := [["biscuit", "velvet"], ["boulder", "nip"], ["marmalade", "axel"], ["tiny", "echo"], ["peanut", "bandit"],
+		["cinder", "iggy"], ["nine", "midas"], ["patches", "matilda"], ["velvet", "crumbs"], ["fizz", "biscuit"]]
+	for habit: String in ["quick, heavy", "quick, quick, heavy", "hop, heavy", "hop, quick", "throw and back away", "special, heavy"]:
+		for level: int in [ComputerPlayer.Level.NORMAL, ComputerPlayer.Level.HARD]:
+			var won := 0
+			for i in PAIRS.size():
+				won += int(_beats_computer(habit, _pet(PAIRS[i][0]), _pet(PAIRS[i][1]), level, i + 1))
+			_check("%s doesn't beat level %d (%d of 10)" % [habit, level, won], won <= (8 if level == ComputerPlayer.Level.NORMAL else 5))
+
+
+## One match of somebody with a habit, at the loose pace of a person.
+func _beats_computer(habit: String, pet: PetData, rival: PetData, level: float, seed_value: int) -> bool:
+	var fight := Fight.new(pet, rival)
+	var computer := ComputerPlayer.new(fight, 1, level, seed_value)
+	var luck := RandomNumberGenerator.new()
+	luck.seed = seed_value
+	var wait := 0
+	var has_hopped := false
+	fight.start_round()
+	for frame in 40000:
+		if fight.phase == Fight.Phase.MATCH_OVER:
+			break
+		var input := FightInput.new()
+		var me := fight.pets[0]
+		var gap := me.gap_to(fight.pets[1])
+		wait -= 1
+		if fight.phase == Fight.Phase.DIZZY:
+			input.quick = frame % 40 == 0
+			input.move = me.facing
+		elif habit.begins_with("quick"):
+			if gap > pet.quick.reach - 1.0:
+				input.move = me.facing
+			elif wait < 0 and me.can_act():
+				input.heavy = me.quicks >= habit.count("quick")
+				input.quick = not input.heavy
+				wait = luck.randi_range(6, 19)
+		elif habit.begins_with("special"):
+			if gap > pet.quick.reach - 1.0:
+				input.move = me.facing
+			elif wait < 0 and me.can_act():
+				input.special = me.move == me.heavy
+				input.heavy = not input.special
+				wait = luck.randi_range(6, 19)
+		elif habit.begins_with("hop"):
+			input.move = me.facing if gap > 4.0 else 0
+			if me.state == Fighter.State.HOP:
+				has_hopped = true
+				input.quick = habit.ends_with("quick") and me.climb() < 0.3 and gap < pet.quick.reach
+			elif me.can_act() and has_hopped and habit.ends_with("heavy") and gap <= me.heavy.reach:
+				input.heavy = true
+				has_hopped = false
+			else:
+				input.hop = me.can_act() and gap < 40.0
+		else:
+			input.move = -me.facing if gap < 60.0 else 0
+			input.toss = frame % 6 == 0
+			input.quick = gap < 12.0 and frame % 6 == 3
+		fight.step(input, computer.read())
+	return fight.wins[0] > fight.wins[1]
 
 
 func _test_whole_matches_end() -> void:

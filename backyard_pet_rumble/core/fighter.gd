@@ -37,6 +37,10 @@ const TALL := 18.0
 ## How early a button can be pressed and still count.
 const EARLY_PRESS_FRAMES := 8
 const FULL_METER := 60.0
+## Below this share of its life, blows fill a pet's meter faster, so that a round
+## can still turn around.
+const COMEBACK_LIFE := 0.3
+const COMEBACK_GAIN := 3.0
 const STALK_FRAMES := 120
 const STALK_BONUS := 1.3
 const HOT_HEAD_BONUS := 1.25
@@ -786,7 +790,8 @@ func take_hit(attacker: Fighter, hit: MoveData, direction: int) -> String:
 			meter -= sip
 			attacker.meter = minf(FULL_METER, attacker.meter + sip)
 	life = maxf(0.0, life - damage)
-	meter = minf(FULL_METER, meter + damage * meter_gain)
+	var need := COMEBACK_GAIN if life < pet.life * COMEBACK_LIFE else 1.0
+	meter = minf(FULL_METER, meter + damage * meter_gain * need)
 	if hit != attacker.pet.big_move:
 		attacker.meter = minf(FULL_METER, attacker.meter + damage * 0.9 * attacker.meter_gain)
 	# Friction in _slide turns this into a total slide of about hit.push steps.

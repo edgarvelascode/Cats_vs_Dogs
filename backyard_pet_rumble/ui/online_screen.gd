@@ -41,6 +41,8 @@ var _go: Button
 ## Shows trouble with the line while a room is open.
 var _note: Label
 var _close: Button
+## The way back, on the first page.
+var _corner: Node
 ## How good the connection to the server is.
 var _line: Label
 
@@ -109,6 +111,8 @@ func _clear(title: String) -> void:
 	for child in _column.get_children():
 		_column.remove_child(child)
 		child.queue_free()
+	if is_instance_valid(_corner):
+		_corner.queue_free()
 	_shown_code = null
 	_note = null
 	_line = null
@@ -141,11 +145,10 @@ func _show_choices() -> void:
 		if i == 0:
 			tile.grab_focus.call_deferred()
 	_column.add_child(hint)
+	_corner = Style.corners(self, go_back).get_parent().get_parent()
 	if is_for_cup:
-		_add_buttons([["Back", Style.PAPER, go_back]])
 		return
 	_add_buttons([
-		["Back", Style.PAPER, go_back],
 		["%s: %s" % [Rivals.my_name(), Rivals.in_words(Rivals.total())], Style.SUN, _show_record],
 		["Leaderboard", Style.SUN, leaderboard_wanted.emit],
 		["Username", Style.PAPER, name_wanted.emit],
@@ -325,13 +328,14 @@ func _show_problem(reason: String) -> void:
 
 
 func _add_pet() -> void:
-	var face := TextureRect.new()
-	face.texture = pet.portrait
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	face.custom_minimum_size = Vector2(260, 260)
-	_column.add_child(face)
+	var stage := Control.new()
+	stage.custom_minimum_size = Vector2(300, 260)
+	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var model := PetModel.new(pet, Wardrobe.look_of(pet.name), 1)
+	model.position = Vector2(150, 256)
+	model.scale = Vector2.ONE * 1.05
+	stage.add_child(model)
+	_column.add_child(stage)
 
 
 func _add_back(text: String) -> void:

@@ -10,10 +10,8 @@
 [ext_resource type="AudioStream" path="res://sounds/cinder_attack_3.wav" id="attack_3"]
 [ext_resource type="AudioStream" path="res://sounds/cinder_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/cinder_hurt_3.wav" id="hurt_3"]
-[ext_resource type="Texture2D" path="res://pets/cinder/chest.png" id="chest_picture"]
 [ext_resource type="Texture2D" path="res://pets/cinder/fireball.png" id="fireball_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/smore.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -107,19 +105,17 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Into the Hoard"
-kind = 1
-prop = ExtResource("chest_picture")
+act = &"into_the_hoard"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Well Done"
-kind = 21
+act = &"well_done"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Campfire Snack"
-kind = 0
-prop = ExtResource("finisher_1")
+act = &"campfire_snack"
 
 [resource]
 script = ExtResource("pet")
@@ -127,7 +123,7 @@ name = "Cinder"
 species = "Dragon"
 about = "Hot Head: once two thirds of its life is gone, Cinder hits 25% harder."
 specialty = 14
-life = 91.0
+life = 94.0
 speed = 25.0
 damage_taken = 1.0
 guard_leak = 0.2

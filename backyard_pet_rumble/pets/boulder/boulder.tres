@@ -11,10 +11,7 @@
 [ext_resource type="AudioStream" path="res://sounds/boulder_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/boulder_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/boulder/lily.png" id="lily_picture"]
-[ext_resource type="Texture2D" path="res://pets/boulder/rock.png" id="rock_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/snail.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/shell.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -32,7 +29,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Shell Bash"
-motion = 1
+motion = 20
 kind = 0
 damage = 10.9
 windup = 19
@@ -104,20 +101,17 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Rock Bottom"
-kind = 0
-prop = ExtResource("rock_picture")
+act = &"rock_bottom"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Slow Ride Home"
-kind = 8
-prop = ExtResource("finisher_0")
+act = &"slow_ride"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Shell Shocked"
-kind = 24
-prop = ExtResource("finisher_1")
+act = &"shell_shocked"
 
 [resource]
 script = ExtResource("pet")
@@ -125,7 +119,7 @@ name = "Boulder"
 species = "Snapping turtle"
 about = "Hard Shell: Guard blocks everything, and a Heavy only half breaks it. Toughest and slowest pet."
 specialty = 5
-life = 111.0
+life = 107.0
 speed = 20.0
 damage_taken = 0.85
 guard_leak = 0.0

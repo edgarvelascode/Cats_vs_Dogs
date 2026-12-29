@@ -11,10 +11,7 @@
 [ext_resource type="AudioStream" path="res://sounds/monty_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/monty_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/monty/egg.png" id="egg_picture"]
-[ext_resource type="Texture2D" path="res://pets/monty/gift.png" id="gift_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/jack_box.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/sweater.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -104,20 +101,17 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Gift Wrapped"
-kind = 3
-prop = ExtResource("gift_picture")
+act = &"gift_wrapped"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Jack in the Box"
-kind = 9
-prop = ExtResource("finisher_0")
+act = &"jack_in_the_box"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Ugly Sweater"
-kind = 13
-prop = ExtResource("finisher_1")
+act = &"ugly_sweater"
 
 [resource]
 script = ExtResource("pet")
@@ -125,7 +119,7 @@ name = "Monty"
 species = "Ball python"
 about = "Constrict: the coil grab goes straight through Guard. Longest reach, low life."
 specialty = 3
-life = 92.0
+life = 94.0
 speed = 21.0
 damage_taken = 1.0
 guard_leak = 0.2

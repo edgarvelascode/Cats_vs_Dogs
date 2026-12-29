@@ -52,9 +52,9 @@ func _ready() -> void:
 		var chin := drawing.get_used_rect().end.y / float(drawing.get_height())
 		_rests.append(ABOVE + FACE * (1.0 + CHIN - chin) - space)
 		if i < names.size() and names[i]:
-			var tag := Style.label(names[i], 17, Style.PAPER, 8)
+			var tag := Style.label(names[i], 22, Style.PAPER, 9)
 			tag.position = seat + Vector2(-FACE, 2)
-			tag.size = Vector2(FACE * 2.0, 24)
+			tag.size = Vector2(FACE * 2.0, 28)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(tag)

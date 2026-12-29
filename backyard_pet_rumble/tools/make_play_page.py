@@ -15,7 +15,17 @@ import shutil
 import sys
 
 PART = 20 * 1024 * 1024
+# Godot reads the microphone as two channels, but its worklet passes on as many as there are. An iPhone's
+# has one, so the voice went out twice as high and full of holes. This makes the browser fill both.
+WORKLET = b'"godot-processor",{outputChannelCount:[channels]}'
+TWO_CHANNELS = b'"godot-processor",{outputChannelCount:[channels],channelCount:2,channelCountMode:"explicit"}'
 PAGE = pathlib.Path(__file__).parent.parent / "online_server/play/index.html"
+
+
+def with_two_channels(engine):
+    if engine.count(WORKLET) != 1:
+        sys.exit("index.js has changed: look at how Godot takes the microphone, see WORKLET")
+    return engine.replace(WORKLET, TWO_CHANNELS)
 
 
 def main(source, icon, target):
@@ -24,6 +34,7 @@ def main(source, icon, target):
     # With voice chat, most of the engine is in a second file, and the addon is a third.
     names += [path.name for path in sorted(source.glob("*.wasm")) if path.name != "index.wasm"]
     files = {name: (source / name).read_bytes() for name in names}
+    files["index.js"] = with_two_channels(files["index.js"])
     build = hashlib.sha256(b"".join(files.values())).hexdigest()[:12]
     shutil.rmtree(target, ignore_errors=True)
     folder = target / build

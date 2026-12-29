@@ -53,6 +53,17 @@ func _ready() -> void:
 	Festive.hang_over(self, Festive.Amount.SKY)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()
+
+
+## The climb is saved, so nothing gets lost.
+func go_back() -> void:
+	menu_wanted.emit()
+
+
 func _process(delta: float) -> void:
 	if _rig:
 		_rig.show_fighter(_dancer, 0.0, 0.0, delta)
@@ -110,13 +121,12 @@ func _show_climb() -> void:
 
 	var go := Style.button("Go and see!" if is_secret else tr("Fight %s!") % rival.name, Style.HEAVY, 36)
 	go.pressed.connect(fight_wanted.emit)
-	var menu := Style.button("Menu", Style.PAPER, 26)
-	menu.pressed.connect(menu_wanted.emit)
-	var buttons: Array[Button] = [go, menu]
+	_scene.add_child(Style.back_button(menu_wanted.emit))
+	var buttons: Array[Button] = [go]
 	if ladder.step > 0:
 		var again := Style.button("Start over", Style.PAPER, 26)
 		again.pressed.connect(_ask_to_start_over.bind(again))
-		buttons.append(again)
+		buttons.push_front(again)
 	_add_buttons(buttons)
 	go.grab_focus()
 
@@ -151,8 +161,8 @@ func _show_champion() -> void:
 	_scene.add_child(column)
 	_dancer = Fighter.new(ladder.pet)
 	_dancer.act_out(Fighter.State.WON)
-	_rig.dances = true
 	_rig = ladder.pet.rig.instantiate()
+	_rig.dances = true
 	_rig.scale = Vector2.ONE * 0.98
 	_rig.position = Vector2(330, 480)
 	_scene.add_child(_rig)
@@ -251,12 +261,4 @@ func _add_label(text: String, size: int, color: Color, area: Rect2, outline: int
 
 
 func _add_buttons(buttons: Array[Button]) -> void:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	row.position = Vector2(0, 622)
-	row.size = Vector2(1280, 80)
-	_scene.add_child(row)
-	for button in buttons:
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(button)
+	_scene.add_child(Style.foot(buttons))

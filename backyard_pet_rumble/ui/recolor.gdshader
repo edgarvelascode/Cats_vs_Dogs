@@ -1,11 +1,19 @@
 shader_type canvas_item;
 // Gives a pet another coat. Outlines stay dark and eyes stay white.
 
+// Everything lower than this is hidden.
+uniform float grass = 100000.0;
 uniform float shift = 0.0;
 uniform float saturation = 1.0;
 uniform float brightness = 1.0;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float tint_share = 0.0;
+
+varying float height;
+
+void vertex() {
+	height = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
+}
 
 vec3 to_hsv(vec3 c) {
 	vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -28,4 +36,5 @@ void fragment() {
 	float light = dot(COLOR.rgb, vec3(0.35, 0.5, 0.15));
 	other = mix(other, mix(tint * (light * 1.5 + 0.1), vec3(1.0), smoothstep(0.7, 1.0, light)), tint_share);
 	COLOR.rgb = mix(other, COLOR.rgb, max(is_ink, is_white));
+	COLOR.a *= step(height, grass);
 }

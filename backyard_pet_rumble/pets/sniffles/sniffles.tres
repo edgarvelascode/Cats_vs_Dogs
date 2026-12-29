@@ -16,7 +16,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Hoof Slap"
-motion = 2
+motion = 24
 kind = 0
 damage = 4.4
 windup = 6
@@ -29,7 +29,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Antler Shove"
-motion = 1
+motion = 19
 kind = 0
 damage = 10.8
 windup = 19
@@ -98,19 +98,16 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Now You Have It"
-kind = 29
 act = &"contagious"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Say Aah"
-kind = 29
 act = &"say_aah"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Wastebasket"
-kind = 29
 act = &"wastebasket"
 
 [resource]

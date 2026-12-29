@@ -18,7 +18,7 @@
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Mitten Jab"
-motion = 2
+motion = 26
 kind = 0
 damage = 4.1
 windup = 7
@@ -31,7 +31,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Ice Breaker"
-motion = 3
+motion = 14
 kind = 0
 damage = 10.1
 windup = 20
@@ -118,19 +118,16 @@ lingers = 4.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Some Snowman"
-kind = 29
 act = &"snowman"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Catch of the Day"
-kind = 29
 act = &"ice_fishing"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Bullseye"
-kind = 29
 act = &"curling"
 
 [resource]

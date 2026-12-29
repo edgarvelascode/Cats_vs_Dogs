@@ -12,13 +12,11 @@
 [ext_resource type="AudioStream" path="res://sounds/echo_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/echo/feather.png" id="feather_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/microphone.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/speaker.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
 title = "Peck"
-motion = 0
+motion = 27
 kind = 0
 damage = 5.1
 windup = 6
@@ -31,7 +29,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Wing Slap"
-motion = 3
+motion = 15
 kind = 0
 damage = 12.3
 windup = 18
@@ -105,19 +103,17 @@ push = 18.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Encore"
-kind = 2
+act = &"encore"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Mic Drop"
-kind = 0
-prop = ExtResource("finisher_0")
+act = &"mic_drop"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Turn It Up"
-kind = 20
-prop = ExtResource("finisher_1")
+act = &"turn_it_up"
 
 [resource]
 script = ExtResource("pet")

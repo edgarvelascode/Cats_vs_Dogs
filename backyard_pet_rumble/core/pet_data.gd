@@ -106,3 +106,8 @@ var robbed := ""
 @export var dance := Dance.HOP
 ## The comic last moves on a dizzy rival. Each fight picks one.
 @export var finishers: Array[FinisherData] = []
+
+
+## For small cards: "Nibbles", not "Count Nibbles".
+func short_name() -> String:
+	return name.get_slice(" ", name.get_slice_count(" ") - 1)

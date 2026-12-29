@@ -30,7 +30,7 @@ step_in = 3.0
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("move")
 title = "Spiny Bash"
-motion = 11
+motion = 22
 kind = 0
 damage = 10.6
 windup = 18
@@ -101,19 +101,16 @@ push = 16.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Catherine Wheel"
-kind = 29
 act = &"catherine_wheel"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Famous at Last"
-kind = 29
 act = &"name_in_lights"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Wait for It"
-kind = 29
 act = &"wait_for_it"
 
 [resource]
@@ -122,7 +119,7 @@ name = "Fizz"
 species = "Firework Hedgehog"
 about = "Countdown: she counts down from ten, and then her next hit goes boom."
 specialty = 21
-life = 88.0
+life = 93.0
 speed = 30.0
 damage_taken = 1.0
 guard_leak = 0.2

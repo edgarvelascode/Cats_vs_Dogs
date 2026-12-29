@@ -165,11 +165,13 @@ func _show_lobby() -> void:
 	var change := Style.button("Change pet", Style.SUN, 26)
 	change.pressed.connect(pet_wanted.emit)
 	buttons.append(change)
-	buttons.append(_make_leave("Close the cup" if link.is_host else "Leave"))
+	# The main one goes to the right.
+	buttons.reverse()
+	buttons.push_front(_make_leave("Close the cup" if link.is_host else "Leave"))
 	_add_buttons(buttons)
 	if about_teams:
 		_add_buttons(about_teams, 570.0)
-	buttons[0].grab_focus()
+	buttons[-1].grab_focus()
 
 
 func _show_fights() -> void:
@@ -229,9 +231,9 @@ func _show_fights() -> void:
 	if link.trouble:
 		note = link.trouble
 	_add_label(note, 28, Style.PAPER, Rect2(0, 578, 1280, 40))
-	buttons.append(_make_leave("Leave"))
+	buttons.push_front(_make_leave("Leave"))
 	_add_buttons(buttons)
-	buttons[0].grab_focus()
+	buttons[-1].grab_focus()
 
 
 func _begin() -> void:
