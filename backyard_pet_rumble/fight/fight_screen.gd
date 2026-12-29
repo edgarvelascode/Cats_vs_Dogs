@@ -264,6 +264,7 @@ func _ready() -> void:
 		add_child(rig)
 		rig.head_size = Twist.head_size(twist)
 		Wardrobe.dress(rig, fighter.pet.name, looks[_rigs.size()])
+		rig.add_rim()
 		_rigs.append(rig)
 		_entrances.append(Entrance.new(fighter))
 		var thread := Line2D.new()
@@ -281,6 +282,7 @@ func _ready() -> void:
 		add_child(rig)
 		rig.head_size = Twist.head_size(twist)
 		Wardrobe.dress(rig, pet.name, partner_looks[side])
+		rig.add_rim()
 		rig.visible = false
 		_spare_rigs.append(rig)
 	# Tells twins apart, here too.
@@ -753,7 +755,7 @@ func _process(delta: float) -> void:
 			at.y += 20.0 * _drop_in[i] * _drop_in[i]
 			if _drop_in[i] <= 0.0:
 				_rigs[i].bounce(2.6)
-		_rigs[i].position = to_screen(at.x, at.y) + Vector2(_elbow_room(i, delta), 0)
+		_rigs[i].position = to_screen(at.x, at.y) + Vector2(_elbow_room(i, delta) + _reach_in(i), 0)
 		if fight.freeze > 0 and fighter.state == Fighter.State.STUNNED:
 			_rigs[i].position.x += randf_range(-5.0, 5.0)
 		# Hold the pose while a hit freezes the action. After the round, that
@@ -891,6 +893,23 @@ func _follow(delta: float) -> void:
 		var near := PET_SIZE / lerpf(PET_SIZE, FINISHER_SIZE, smoothstep(0.0, 1.0, _closeness))
 		_camera.zoom = Vector2.ONE * zoom * near
 		_camera.position.y = GROUND - feet / _camera.zoom.y
+
+
+## How far to draw an attacker towards its rival as a blow lands, so that the
+## blow is seen to reach. Only the drawing moves.
+func _reach_in(index: int) -> float:
+	var me := fight.pets[index]
+	if me.state != Fighter.State.RECOVER or me.move == null or me.move.damage <= 0.0:
+		return 0.0
+	if me.move.kind not in [MoveData.Kind.STRIKE, MoveData.Kind.LUNGE] or me.move.motion == MoveData.Motion.ROAR:
+		return 0.0
+	var foe := fight.pets[1 - index]
+	var gap := me.gap_to(foe)
+	if gap > me.move.reach + 2.0 or foe.state not in [Fighter.State.STUNNED, Fighter.State.GUARD,
+			Fighter.State.DIZZY, Fighter.State.KNOCKED_OUT]:
+		return 0.0 # A miss stays where it is.
+	var left := float(me.frames) / maxf(1.0, me.move.recovery)
+	return clampf((gap - 6.0) * PetRig.STEP, 0.0, 70.0) * smoothstep(0.6, 0.85, left) * me.facing
 
 
 static func to_screen(x: float, y: float) -> Vector2:
@@ -1327,6 +1346,8 @@ func _on_finisher_started(winner: int) -> void:
 	_show = FinisherShow.for_move(move)
 	_show.effects = _effects
 	add_child(_show)
+	for rig in _rigs:
+		rig.remove_rim()
 	_show.start(move, _rigs[winner], _rigs[1 - winner], pet, fight.pets[1 - winner].pet, fight.pets[winner].facing)
 	_show.boom.connect(_on_finisher_boom.bind(pet))
 	Sound.duck(2.0)

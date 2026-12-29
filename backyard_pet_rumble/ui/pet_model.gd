@@ -47,6 +47,7 @@ func _process(delta: float) -> void:
 	if _blow >= 0.0:
 		_blow += delta
 		var is_down := _blow >= WINDUP
+		_actor.move = pet.heavy # Its own way of doing it, as in a fight.
 		_actor.act_out(Fighter.State.RECOVER if is_down else Fighter.State.WINDUP, pet.heavy.motion)
 		_actor.frames = roundi(_actor.move.recovery * clampf((HOLD - _blow) / (HOLD - WINDUP), 0.0, 1.0)) if is_down else roundi(_actor.move.windup * (1.0 - _blow / WINDUP))
 		if _blow > HOLD:

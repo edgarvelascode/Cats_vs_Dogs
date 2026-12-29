@@ -44,6 +44,10 @@ class Pose:
 	## place in the boxing stance.
 	var limbs: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 
+	## Back to standing in the boxing stance.
+	func clear() -> void:
+		approach(Pose.new(), 1.0)
+
 	func approach(goal: Pose, share: float) -> void:
 		shift = shift.lerp(goal.shift, share)
 		lean = lerpf(lean, goal.lean, share)
@@ -110,6 +114,24 @@ func _ready() -> void:
 	_held = Sprite2D.new()
 	_held.visible = false
 	_parts.add_child(_held)
+
+
+## Puts a thin light edge around the whole pet, for fights. The drawings are
+## put together first, so that the edge only goes round the outside.
+func add_rim() -> void:
+	var item := _parts.get_canvas_item()
+	RenderingServer.canvas_item_set_canvas_group_mode(item, RenderingServer.CANVAS_GROUP_MODE_TRANSPARENT, 10.0, true, 10.0)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://fight/rim.gdshader")
+	_parts.material = paint
+
+
+## Takes the edge off again. Finishers paint and cut up the drawings their own
+## way.
+func remove_rim() -> void:
+	RenderingServer.canvas_item_set_canvas_group_mode(_parts.get_canvas_item(), RenderingServer.CANVAS_GROUP_MODE_DISABLED)
+	_parts.material = null
+	_parts.queue_redraw() # Or the group leaves a white box behind.
 
 
 ## A spot somewhere around the body, in the same space as this rig's position.
@@ -288,6 +310,7 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 			_show_face(head_attack)
 			var ready := 1.0 - float(fighter.frames) / maxf(1.0, fighter.move.windup)
 			_windup_pose(fighter.move.motion, ready, pose)
+			Signature.windup(fighter, fighter.move, ready, _clock, pose)
 			# A long one keeps winding up until the very end.
 			var more := ready * clampf((fighter.move.windup - 8.0) / 10.0, 0.0, 1.0)
 			pose.shift += Vector2(-16, 5) * more
@@ -297,12 +320,14 @@ func _choose_pose(fighter: Fighter, pose: Pose) -> float:
 		Fighter.State.LUNGE:
 			_show_face(head_attack)
 			_lunge_pose(fighter, pose)
+			Signature.lunge(fighter, _clock, pose)
 			return 40.0
 		Fighter.State.RECOVER:
 			var left := clampf(float(fighter.frames) / maxf(1.0, fighter.move.recovery), 0.0, 1.0)
 			_show_face(head_attack if left > 0.45 else head_calm)
 			# Hold the end of the strike, then settle back.
 			_strike_pose(fighter.move.motion, smoothstep(0.0, 0.6, left), pose)
+			Signature.strike(fighter, fighter.move, smoothstep(0.0, 0.6, left), _clock, pose)
 			return 60.0 if left > 0.7 else 16.0
 		Fighter.State.STUNNED:
 			_show_face(head_hurt)
@@ -363,24 +388,23 @@ func _hurt_pose(pose: Pose) -> void:
 	pose.tail = 0.4
 	var other := Pose.new()
 	if hurt < 0.5:
-		other.shift = Vector2(-7, 0)
-		other.lean = -0.06
-		other.head = Vector2(-16, 1)
-		other.head_turn = -0.34
-		other.limbs[HAND_NEAR] = Vector2(8, 8)
-		other.limbs[HAND_FAR] = Vector2(4, 6)
+		# Only the head snaps. The body stands its ground, guard still up.
+		other.squash = 0.96
+		other.head = Vector2(-30, 0)
+		other.head_turn = -0.56
 		other.tail = 0.15
 	else:
-		other.shift = Vector2(-30, -8)
-		other.lean = -0.72
-		other.squash = 1.06
-		other.head = Vector2(-20, 10)
-		other.head_turn = 0.3
-		other.limbs[HAND_NEAR] = Vector2(74, -62)
-		other.limbs[HAND_FAR] = Vector2(66, -84)
-		other.limbs[FOOT_FAR] = Vector2(46, -40)
-		other.limbs[FOOT_NEAR] = Vector2(6, -6)
-		other.tail = 0.8
+		# Folded in half and off its feet.
+		other.shift = Vector2(-52, -38)
+		other.lean = -1.02
+		other.squash = 1.14
+		other.head = Vector2(-30, 18)
+		other.head_turn = 0.52
+		other.limbs[HAND_NEAR] = Vector2(96, -96)
+		other.limbs[HAND_FAR] = Vector2(84, -120)
+		other.limbs[FOOT_FAR] = Vector2(66, -62)
+		other.limbs[FOOT_NEAR] = Vector2(42, -36)
+		other.tail = 1.0
 	pose.approach(other, absf(hurt - 0.5) * 2.0)
 
 

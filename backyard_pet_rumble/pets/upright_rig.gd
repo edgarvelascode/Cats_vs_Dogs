@@ -43,8 +43,10 @@ func _hop_pose(fighter: Fighter, pose: Pose) -> float:
 		_show_face(head_attack)
 		if fighter.air_frames > 0:
 			_windup_pose(fighter.air_move.motion, 1.0, pose)
+			Signature.windup(fighter, fighter.air_move, 1.0, _clock, pose)
 		elif fighter.air_frames > -10:
 			_strike_pose(fighter.air_move.motion, 1.0, pose)
+			Signature.strike(fighter, fighter.air_move, 1.0, _clock, pose)
 		return 45.0
 	return 24.0
 
