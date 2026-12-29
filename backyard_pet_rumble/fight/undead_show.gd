@@ -70,8 +70,8 @@ func dig_site(ground: Vector2) -> void:
 		if up > 0.02:
 			loser.modulate.a = 1.0
 			loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
-			_sit_in(hole.x, ground.y + 4.0, up * 1.36, 0.8)
-			_bury_below(ground.y + 6.0)
+			_sit_in(hole.x, ground.y + 4.0, up * 1.25, 1.0)
+			_bury_below(ground.y - 6.0)
 			_rival_does(Fighter.State.READY, PetRig.Face.SCARED if i == 0 or (is_last and blow > 0.3) else PetRig.Face.CALM)
 			if i == 1 and up > 0.7:
 				# Missed me.
@@ -90,8 +90,8 @@ func dig_site(ground: Vector2) -> void:
 		# Had enough. And a bump to prove it.
 		loser.modulate.a = 1.0
 		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
-		_sit_in(ground.x, ground.y + 4.0, tired * 1.15, 0.8)
-		_bury_below(ground.y + 6.0)
+		_sit_in(ground.x, ground.y + 4.0, tired * 1.25, 1.0)
+		_bury_below(ground.y - 6.0)
 		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 		_dot(loser.head_place() + Vector2(6.0, -58.0), 15.0 * tired, Color("ff8a8a"))
 		_dazed = loser.head_place() + Vector2(0, -76.0)
@@ -133,15 +133,15 @@ func bone_solo(ground: Vector2) -> void:
 	else:
 		winner.position = where + Vector2(-way * 150.0, -34.0)
 	if _time < _cheers_at:
-		var blow := pow(knock, 3.0) if _time < OUCH - 0.02 else 0.0
+		var blow := pow(knock, 7.0) if _time < OUCH - 0.02 else 0.0
 		if _is_between(OUCH, AGAIN):
 			blow = pow(_at(AGAIN - 0.12, 0.12), 2.0)
 		elif _time < HIT:
 			blow = pow(_at(HIT - 0.15, 0.15), 2.0)
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM if _time < HIT or _time > OUCH else PetRig.Face.SHUT)
 		winner.rotation = way * 0.12 * _at(OUCH + 0.1, 0.15) * (1.0 - _at(AGAIN - 0.2, 0.1))
-		winner.grip = winner.position + Vector2(way * 56.0, -128.0 + 66.0 * blow)
-		_wield("bone_mallet", MALLET_END, 0.86, lerpf(-0.5, 1.0, blow))
+		winner.grip = winner.position + Vector2(way * (64.0 - 8.0 * blow), -112.0 + 50.0 * blow)
+		_wield("bone_mallet", MALLET_END, 0.86, lerpf(-0.8, 1.0, blow))
 	if _time < HIT:
 		loser.position = ground.lerp(where, _at(0.6, 0.4)) - Vector2(0, sin(_at(0.6, 0.4) * PI) * 110.0)
 		return
@@ -273,6 +273,13 @@ func stop_hitting_yourself(ground: Vector2) -> void:
 					_land(ground)
 		return
 	_rival_does(Fighter.State.KNOCKED_OUT, PetRig.Face.HURT)
+	var twitch := sin(_at(3.6, 0.5) * PI)
+	if twitch > 0.0:
+		# Not again.
+		loser.grip = loser.head_place() + Vector2(-way * (70.0 - 30.0 * absf(sin(_time * 24.0))), -40.0)
+		_dot(loser.paw_place(), 20.0, suffering.pet.color.lightened(0.35))
+		loser.face = PetRig.Face.SCARED
+		_cue(3.6, "squeak", 1.5, -8.0)
 	_dazed = ground + Vector2(way * 40.0, -110.0)
 	# Out she comes, and back to where she was.
 	var t := _at(OUT, 0.5)
@@ -295,7 +302,7 @@ func the_other_eight(ground: Vector2) -> void:
 	var is_walking := absf(march) < far
 	var step := sin(walked * 8.0) * float(is_walking)
 	# Nine goes in front, with a light.
-	var lead := ground + Vector2(side * 236.0, 0)
+	var lead := ground + Vector2(side * 254.0, 0)
 	_go(lead, 0.45, 0.5)
 	if _time > 0.95:
 		winner.position = lead + Vector2(march, 0)
@@ -308,7 +315,7 @@ func the_other_eight(ground: Vector2) -> void:
 	for i in 8:
 		var is_bearer := i < 4
 		# Four underneath, and four behind, looking sad about it.
-		var place := Vector2(side * (i - 1.5) * 82.0, -44.0) if is_bearer else Vector2(-side * (222.0 + (i - 4) * 74.0), -56.0 - 40.0 * ((i - 4) % 2))
+		var place := Vector2(side * (i - 1.5) * 90.0, -44.0) if is_bearer else Vector2(-side * (222.0 + (i - 4) * 74.0), -56.0 - 40.0 * ((i - 4) % 2))
 		var bob := Vector2(0, absf(sin(walked * 8.0 + i * 0.7)) * -10.0 * float(is_walking) + 4.0 * sin(_clock * 3.0 + i))
 		var late := clampf(_at(0.5, 0.5) * 1.5 - i * 0.06, 0.0, 1.0)
 		var from := ground + Vector2(-side * 620.0, -260.0 - 50.0 * (i % 3))
@@ -348,6 +355,7 @@ func hang_in_there(ground: Vector2) -> void:
 	var hang := func(down: Vector2) -> Vector2: return nail + down.rotated(swing) - Vector2(0, drop)
 	# He'll have that straight in no time.
 	_go(ground - Vector2(way * 205.0, 0), 2.0, 0.28)
+	_go(ground - Vector2(way * 285.0, 0), AGAIN + 0.1, 0.25)
 	if _is_between(1.3, AGAIN + 0.35):
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM if _time < AGAIN else PetRig.Face.HURT)
 	if _is_between(STRAIGHT - 0.24, STRAIGHT + 0.16):
@@ -437,7 +445,15 @@ func unclogged(ground: Vector2) -> void:
 		_put("plunger", winner.position + Vector2(way * 30.0, -120.0), SIZE, -way * back * TAU)
 	else:
 		_bump("he lands", side, 0.3)
-		_stand("plunger", side - Vector2(way * 96.0, -4.0), 0.66).rotation = _wobble(POP + 0.45, 0.2)
+		# It isn't done yet.
+		var leaps := _at(3.4, 0.45)
+		var stands := side - Vector2(way * 96.0, -4.0)
+		if leaps < 1.0:
+			_stand("plunger", _arc(stands, loser.head_place() + Vector2(0, 14.0), leaps, 190.0), 0.66).rotation = _wobble(POP + 0.45, 0.2)
+			_cue(3.4, "pop", 1.3, -6.0)
+		else:
+			_stand("plunger", loser.head_place() + Vector2(0, 14.0), 0.66).rotation = _wobble(3.85, 0.2)
+			_bump("and on", ground, 0.4, "splash")
 	# Snaps back, and folds up like an accordion.
 	var t := minf(gone / 0.5, 1.0)
 	_rival_does(Fighter.State.STUNNED if t < 1.0 else Fighter.State.DIZZY, PetRig.Face.SCARED if t < 1.0 else PetRig.Face.HURT)
@@ -565,7 +581,7 @@ func old_faithful(ground: Vector2) -> void:
 		if _once("in"):
 			_splash(Vector2(ground.x, rim), WATER, 14, 60.0)
 		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
-		loser.rotation = PI + 0.05 * sin(_clock * 13.0) * _now_and_then(2.9, 1.0)
+		loser.rotation = PI + 0.05 * sin(_clock * 13.0) * maxf(_now_and_then(2.9, 0.9), sin(_at(4.2, 0.8) * PI))
 		loser.scale *= 0.86
 		loser.position = Vector2(ground.x, rim - 64.0 - 6.0 * absf(sin(_clock * 13.0)) * _now_and_then(2.9, 1.0))
 		_bury_below(rim)
@@ -615,7 +631,7 @@ func garlic_press(ground: Vector2) -> void:
 	# The rival lies in it, and the lid lies on the rival.
 	var under := floor_of_it.y - tall * high + 42.0 * minf(1.0, 2.0 * (1.0 - high))
 	var hinge := Vector2(ground.x + way * LONG, under - 62.0)
-	var swung := 1.15 * maxf(1.0 - _at(0.62, 0.3) * _at(0.62, 0.3), ease(_at(OPEN, 0.3), 0.4))
+	var swung := (1.0 - pow(_at(3.5, 0.16), 2.0)) * 1.15 * maxf(1.0 - _at(0.62, 0.3) * _at(0.62, 0.3), ease(_at(OPEN, 0.3), 0.4))
 	var lift := way * swung
 	var lid := hinge + Vector2(-way * LONG, 0).rotated(lift)
 	_put("press_bottom", ground + Vector2(0, -26.0 - _drop(0.6, 0.3)), SIZE, 0.0, true).scale.x *= way
@@ -624,6 +640,9 @@ func garlic_press(ground: Vector2) -> void:
 		_line(PackedVector2Array([ground + Vector2(way * LONG, -20.0), hinge]), Color("c4cee2"), 13.0)
 		_put("press_top", lid, SIZE, lift).scale.x *= -way
 		_dot(hinge, 11.0, Color("8f9bb5"))
+	var shuts := pow(_at(3.5, 0.16), 2.0)
+	if _time > 3.66:
+		_bump("by itself", ground, 0.6, "clang")
 	loser.scale *= SMALL
 	loser.position = ground.lerp(floor_of_it + Vector2(0, 6.0), _at(0.36, 0.25)) - Vector2(0, 60.0 * sin(_at(0.36, 0.25) * PI))
 	# He hangs on the handle with all he has, which isn't much.
@@ -640,12 +659,12 @@ func garlic_press(ground: Vector2) -> void:
 		winner.rotation = way * 0.16 * dip
 	else:
 		winner.position = Vector2(lerpf(ground.x - way * 200.0, ground.x - way * 245.0, _at(OPEN, 0.3)), ground.y)
-		if _time < 3.7:
+		if _time < 4.2:
 			# Garlic. Of all things.
-			_winner_does(Fighter.State.GUARD, PetRig.Face.HURT)
+			_winner_does(Fighter.State.GUARD, PetRig.Face.HURT if shuts < 1.0 else PetRig.Face.SCARED)
 			winner.grip = winner.mouth_place() + Vector2(way * 6.0, -10.0)
 			_cue(OPEN + 0.3, "hiss", 1.6, -10.0)
-		_cheers_at = 3.7
+		_cheers_at = 4.2
 	if _time < HIT:
 		return
 	_land(ground, "crunch", 0.8)
@@ -733,7 +752,7 @@ func hang_out(ground: Vector2) -> void:
 	const BEAT := 0.27
 	const TOP := HIT + BEAT * 3
 	const JOINS := 2.05
-	var perch := ground + Vector2(0, -268.0)
+	var perch := ground + Vector2(-way * 44.0, -268.0)
 	# Three beats of their wings, and a bit lower after each.
 	var beat := _since / BEAT
 	var t := minf(1.0, (floorf(beat) + ease(fmod(beat, 1.0), 0.35)) / FLAPS) if _time > HIT else 0.0
@@ -988,7 +1007,8 @@ func wrong_way_up(ground: Vector2) -> void:
 	if head:
 		head.transform = Transform2D(PI + 0.12 * sin(_since * 4.5) * still, head.scale, 0.0, head.position + Vector2(0, -122.0))
 	var neck := loser.position + Vector2(0, -72.0)
-	_line(PackedVector2Array([neck - Vector2(40.0, 3.0), neck + Vector2(0, 4.0), neck + Vector2(40.0, -3.0)]), Color("ff5a4a"), 5.0)
-	for i in 5:
-		var at := neck + Vector2((i - 2) * 17.0, 0)
-		_line(PackedVector2Array([at + Vector2(-3.0, -11.0), at + Vector2(3.0, 11.0)]), Color("ff5a4a"), 5.0)
+	_drawings.append(func() -> void:
+		for i in 3:
+			var at := neck + Vector2((i - 1) * 20.0, 3.0 * float(i == 1))
+			draw_line(at + Vector2(-2.0, -7.0), at + Vector2(2.0, 7.0), Style.INK, 4.0, true)
+		draw_polyline(PackedVector2Array([neck - Vector2(30.0, 2.0), neck + Vector2(0, 3.0), neck + Vector2(30.0, -2.0)]), Style.INK, 3.0, true))

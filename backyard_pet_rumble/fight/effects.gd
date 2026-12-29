@@ -33,7 +33,7 @@ const SHAPES := {
 	"shard": [Vector2(-0.5, 0.9), Vector2(-0.6, 0), Vector2(0, -1.7), Vector2(0.6, 0), Vector2(0.5, 0.9)],
 	"rock": [Vector2(-1, 0.1), Vector2(-0.4, -0.9), Vector2(0.7, -0.8), Vector2(1, 0.3), Vector2(0.1, 0.9)],
 	"leaf": [Vector2(-1.4, 0), Vector2(-0.4, -0.7), Vector2(0.6, -0.6), Vector2(1.5, 0), Vector2(0.6, 0.6), Vector2(-0.4, 0.7)],
-	"drop": [Vector2(0, -1.5), Vector2(0.75, 0.1), Vector2(0.5, 0.8), Vector2(-0.5, 0.8), Vector2(-0.75, 0.1)],
+	"drop": [Vector2(0, -1.5), Vector2(0.4, -0.6), Vector2(0.75, 0), Vector2(0.78, 0.45), Vector2(0.45, 0.85), Vector2(0, 1.0), Vector2(-0.45, 0.85), Vector2(-0.78, 0.45), Vector2(-0.75, 0), Vector2(-0.4, -0.6)],
 }
 
 

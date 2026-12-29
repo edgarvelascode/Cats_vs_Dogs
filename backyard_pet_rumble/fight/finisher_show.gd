@@ -130,7 +130,8 @@ func start(which: FinisherData, winning: PetRig, losing: PetRig, champion: PetDa
 		rig.on_stage = true
 		tree_exiting.connect(func() -> void:
 			if is_instance_valid(rig):
-				rig.on_stage = false)
+				rig.on_stage = false
+				_show_tail(rig, true))
 
 
 ## What a boom looks like.
@@ -238,11 +239,13 @@ func _reset() -> void:
 	for rig: PetRig in [winner, loser]:
 		rig.modulate = Color.WHITE
 		rig.rotation = 0.0
+		rig.skew = 0.0
 		rig.scale = Vector2(signf(rig.scale.x), 1.0) * _tall
 		rig.z_index = 0
 		rig.is_frozen = false
 		rig.grip = Vector2.INF
 		rig.splits = 0.0
+	_show_tail(loser, true)
 	z_index = 0
 	winner.head_size = _head_size
 	loser.position = _ground
@@ -476,6 +479,13 @@ func _hold_loser(at: Vector2, turn := 0.0, size := 1.0) -> void:
 ## Flattens or stretches the loser where it stands.
 func _squash(wide: float, high: float) -> void:
 	loser.scale *= Vector2(wide, high)
+
+
+## Some tails are longer than the thing their pet sits in.
+func _show_tail(rig: PetRig, is_out: bool) -> void:
+	var tail := rig.get_node_or_null("Parts/Tail") as Node2D
+	if tail:
+		tail.visible = is_out
 
 
 ## Sits in something with this rim. `out` is how much of it looks over the rim,

@@ -66,6 +66,17 @@ func contagious(ground: Vector2) -> void:
 	_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 	_squash(1.05, 0.5 + 0.02 * sin(_clock * 5.0))
 	_dazed = loser.head_place() + Vector2(0, -56.0)
+	if _time > 3.5:
+		# Bless you, too.
+		var breath := _at(3.5, 0.2) * (1.0 - _at(3.72, 0.04))
+		_squash(1.0, 1.0 + 0.5 * breath)
+		loser.face = PetRig.Face.SHUT if _time < 3.72 else PetRig.Face.ROAR if _time < 3.95 else PetRig.Face.HURT
+		_cue(3.72, "hiss", 1.6, -4.0)
+		if _is_between(3.72, 3.84):
+			_throw_effect("puff", loser.mouth_place(), SNOT, Vector2(-way * randf_range(380.0, 620.0), randf_range(-160.0, -20.0)), randf_range(1.2, 1.9), 0.45)
+		if _time > 3.8:
+			_cheers_at = 100.0
+			_winner_does(Fighter.State.READY, PetRig.Face.SCARED if _time < 4.4 else PetRig.Face.HURT)
 
 
 ## The thermometer goes all the way up.
@@ -80,8 +91,8 @@ func say_aah(ground: Vector2) -> void:
 	if _time < POP:
 		# The bulb goes in the mouth. Sniffles has the other end.
 		var into := smoothstep(0.62, HIT, _time)
-		var turn := -way * (PI / 2.0 + 0.12)
-		var far := Vector2(-way * (LONG * SIZE + 60.0 * (1.0 - into)), -14.0)
+		var turn := -way * (PI / 2.0 - 0.18)
+		var far := Vector2(-way * (LONG * SIZE + 60.0 * (1.0 - into)), 15.0)
 		var shiver := Vector2(0, sin(_clock * 50.0) * 4.0 * hot)
 		_put("thermometer", mouth + far + shiver, SIZE * ease(_at(0.3, 0.15), 0.4), turn)
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM if hot < 0.55 else PetRig.Face.SCARED)
@@ -199,7 +210,8 @@ func wastebasket(ground: Vector2) -> void:
 	_bump("goal", top, 0.4, "thump")
 	_cue(IN + 0.05, "chime", 1.3, -6.0)
 	# Comes up for air, with a hat.
-	_sit_in(middle.x, top.y + 10.0, ease(_at(IN + 0.18, 0.2), 0.4), 0.74)
+	_sit_in(middle.x, top.y + 10.0, 1.16 * ease(_at(IN + 0.18, 0.2), 0.4), 0.7)
+	_show_tail(loser, false)
 	_rival_does(Fighter.State.READY, PetRig.Face.HURT if _time < 2.9 else PetRig.Face.CALM)
 	_put("tissue_ball", loser.head_place() + Vector2(4.0 * sin(_clock * 3.4), -46.0), 0.34, sin(_clock * 3.4) * 0.12)
 
@@ -333,7 +345,10 @@ func ice_fishing(ground: Vector2) -> void:
 		if randf() < _delta * 9.0:
 			_add_effect("drop", hook + Vector2(randf_range(-40.0, 40.0), 190.0), WATER, 0.8, 0.4)
 		if _time > 2.75:
-			_sign("Too small.", winner.position + Vector2(-way * 74.0, -196.0 + 60.0 * (1.0 - ease(_at(2.75, 0.14), 0.4))), 28, -way * 0.08)
+			var board := winner.position + Vector2(-way * 92.0, -190.0 + 60.0 * (1.0 - ease(_at(2.75, 0.14), 0.4)))
+			_line(PackedVector2Array([winner.position + Vector2(-way * 60.0, -66.0), board]), Color("c98d55"), 6.0)
+			_dot(winner.position + Vector2(-way * 60.0, -72.0), 13.0, acting.pet.color.lightened(0.5))
+			_sign("Too small.", board, 28, -way * 0.08)
 			_cue(2.75, "pop", 0.9, -8.0)
 	_line(PackedVector2Array([tip, hook]), Color("f2f0fa"), 2.0)
 	var rod := PackedVector2Array()
@@ -347,7 +362,7 @@ func ice_fishing(ground: Vector2) -> void:
 func curling(ground: Vector2) -> void:
 	const STOPS := 1.86
 	const SECOND := 2.3
-	var house := Vector2(_in_view(ground.x + way * 170.0, 210.0), ground.y + 14.0)
+	var house := Vector2(_in_view(ground.x + way * 130.0, 250.0), ground.y + 14.0)
 	var rings: Array = [[138.0, Color("5fa8e8")], [102.0, Color.WHITE], [64.0, Color("e8433f")], [27.0, Color.WHITE]]
 	for ring: Array in rings:
 		_oval(house, ring[0] * ease(_at(0.35, 0.3), 0.4), ring[1])
@@ -359,7 +374,7 @@ func curling(ground: Vector2) -> void:
 	var hit := maxf(0.0, _time - SECOND)
 	if hit > 0.0:
 		# As far as the fence, still sitting on it.
-		var fence := _in_view(house.x + way * 600.0, 130.0)
+		var fence := _in_view(house.x + way * 600.0, 170.0)
 		stone.x += way * minf(700.0 * hit * hit + 160.0 * hit, maxf(0.0, (fence - house.x) * way))
 		if is_equal_approx(stone.x, fence):
 			_bump("fence", stone, 0.7, "block")
@@ -439,15 +454,17 @@ func rolled_out(ground: Vector2) -> void:
 	# the light.
 	var curl := ease(_at(DONE + 0.1, 0.3), 0.5)
 	var held := smoothstep(LOOKS, LOOKS + 0.3, _time)
-	_squash(lerpf(1.35, 2.3, _at(HIT, DONE - HIT)) - 0.4 * curl - 0.4 * held, thick + 0.1 * curl + 1.0 * held + 0.02 * sin(_clock * 18.0) * curl)
+	_squash(lerpf(1.35, 2.3, _at(HIT, DONE - HIT)) - 0.4 * curl - 0.55 * held, thick + 0.1 * curl + 0.75 * held + 0.02 * sin(_clock * 18.0) * curl)
 	if held > 0.0:
 		_cue(LOOKS, "slide_up", 1.4, -10.0)
 		if _time < _cheers_at:
 			_winner_does(Fighter.State.READY, PetRig.Face.CALM)
 			winner.grip = loser.head_place() + Vector2(-way * 60.0, -30.0)
 		loser.modulate.a = lerpf(1.0, 0.88, held)
-		loser.rotation = 0.05 * sin(_clock * 3.0)
-		loser.scale.x *= 1.0 + 0.09 * sin(_clock * 5.0)
+		# He shakes it out like a sheet.
+		loser.is_frozen = true
+		loser.skew = 0.24 * sin(_clock * 11.0) * held
+		loser.scale.y *= 1.0 + 0.07 * sin(_clock * 22.0)
 
 
 ## One of a dozen.
@@ -489,7 +506,7 @@ func cookie_cutter(ground: Vector2) -> void:
 		var due := MORE + i * 0.16
 		var fall := _at(due - 0.16, 0.16)
 		if fall > 0.0:
-			var spot := ground + (Vector2(way * (-56.0 - i * 76.0), 14.0 + 4.0 * i) if i < 2 else Vector2(way * 40.0, -84.0))
+			var spot := ground + (Vector2(way * (-92.0 - i * 80.0), 14.0 + 4.0 * i) if i < 2 else Vector2(way * 40.0, -84.0))
 			var small := _double("cookie %d" % i, suffering, spot - Vector2(0, 380.0 * (1.0 - fall * fall)), 0.46, Fighter.State.WON, way * [-0.14, 0.08, 0.2][i] + _wobble(due, 0.2) - way * 1.4 * pow(_at(3.4, 0.25), 2.0) * float(i == 2))
 			small.is_frozen = _time > due
 			small.face = PetRig.Face.SCARED if i != 1 else PetRig.Face.HURT
@@ -531,16 +548,19 @@ func icing(ground: Vector2) -> void:
 		return
 	_land(ground, "", 0.3)
 	var wobble := sin(_clock * 7.0) * 0.03 * float(_time < 3.0)
+	# It was a lot of icing.
+	var sags := _at(3.5, 0.25)
+	_cue(3.5, "slide_down", 0.8, -8.0)
 	_rival_does(Fighter.State.STUNNED if _time < 1.4 else Fighter.State.READY, PetRig.Face.HURT if _time < 1.35 or _is_between(NOSE, TOP) else PetRig.Face.SCARED if _time < NOSE else PetRig.Face.CALM if _time < 2.7 or _time > 3.3 else PetRig.Face.SHUT)
 	loser.rotation = wobble
 	# Only the head stays above it.
 	loser.scale *= 0.86
-	loser.position = ground + Vector2(sin(wobble) * 90.0, lerpf(0.0, _head_high * 0.86 - 206.0, _at(1.2, 0.7)))
+	loser.position = ground + Vector2(sin(wobble) * 90.0, lerpf(0.0, _head_high * 0.86 - 206.0, _at(1.2, 0.7)) + 20.0 * sags)
 	for i in TIERS.size():
 		var grow := _at(HIT + i * EACH, EACH)
 		if grow > 0.0:
-			var tier := _put("frosting", ground + Vector2(wobble * -TIERS[i][0], TIERS[i][0]), TIERS[i][1], wobble, false, i)
-			tier.scale *= Vector2(grow, 0.4 + 0.6 * grow)
+			var tier := _put("frosting", ground + Vector2(wobble * -TIERS[i][0], TIERS[i][0] * (1.0 - 0.17 * sags)), TIERS[i][1], wobble, false, i)
+			tier.scale *= Vector2(grow * (1.0 + 0.1 * sags), (0.4 + 0.6 * grow) * (1.0 - 0.12 * sags))
 			if grow >= 1.0:
 				_bump("tier %d" % i, ground, 0.1, "")
 	# Nearly.
@@ -551,7 +571,12 @@ func icing(ground: Vector2) -> void:
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
 	if cherry > 0.0:
 		var at := _arc(winner.paw_place(), nose, cherry, 70.0) if cherry < 1.0 else _arc(nose, crown, _at(NOSE, TOP - NOSE), 90.0)
-		_put("cherry", at, 0.4, wobble * 3.0 + _at(NOSE, TOP - NOSE) * TAU)
+		var slips := pow(_at(3.62, 0.3), 2.0)
+		at = at.lerp(nose + Vector2(0, -6.0), slips)
+		_put("cherry", at, 0.4, wobble * 3.0 + _at(NOSE, TOP - NOSE) * TAU + way * 0.7 * slips)
+		if slips >= 1.0:
+			_bump("nose again", nose, 0.1, "squeak")
+			loser.face = PetRig.Face.HURT
 	if cherry >= 1.0:
 		_bump("nose", nose, 0.1, "squeak")
 	if _time > TOP:
@@ -607,7 +632,7 @@ func checked_twice(ground: Vector2) -> void:
 	_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 	_squash(1.7 - 0.3 * curl, 0.3 + 0.2 * curl + 0.03 * sin(_clock * 15.0))
 	if _time > AGAIN + 0.14:
-		_stamp_words("NAUGHTY", ground + Vector2(0, -34.0), Color("ff5a4a"), -0.1, false, 56)
+		_stamp_words("NAUGHTY", ground + Vector2(0, -70.0 - 34.0 * _at(AGAIN + 0.6, 0.3)), Color("ff5a4a"), -0.1, false, 56)
 		_cue(AGAIN + 0.5, "sad_trombone", 1.0, -8.0)
 	if _time < 2.9:
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
@@ -656,7 +681,11 @@ func in_the_sack(ground: Vector2) -> void:
 	if _time < 3.0:
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
 	# Out comes a head. It has seen things.
-	var up := ease(_at(total + 0.22, 0.2), 0.4)
+	# And it has seen enough.
+	var up := ease(_at(total + 0.22, 0.2), 0.4) * (1.0 - _at(3.6, 0.12) * (1.0 - 0.7 * _at(4.1, 0.2)))
+	_cue(3.6, "zip", 1.4, -6.0)
+	if _time > 3.72:
+		_bump("back in", rest, 0.15, "pop")
 	var twitch := sin(_clock * 30.0) * 0.05 * _now_and_then(3.4, 0.5)
 	_put("sack", rest, SIZE * (1.0 + _wobble(total, 0.1)), twitch, false, 1)
 	if up > 0.0:
@@ -740,6 +769,12 @@ func lit_up(ground: Vector2) -> void:
 	if _time > POP:
 		_bump("pop", ground, 0.9, "pop")
 		_soot()
+		if _time > 3.65:
+			# One of them still works.
+			var is_lit := _time > 3.95 or int(_time * 24.0) % 2 == 0
+			_dot(loser.mouth_place() + Vector2(-way * 2.0, -20.0), 11.0, Color("ff5a4a") if is_lit else Color("5a2c3a"))
+			_cue(3.65, "zip", 1.8, -10.0)
+			_cue(3.95, "chime", 1.7, -8.0)
 
 
 # ---- Fizz ----
