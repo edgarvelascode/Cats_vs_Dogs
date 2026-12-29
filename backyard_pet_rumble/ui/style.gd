@@ -57,6 +57,13 @@ static func button(text: String, fill := SUN, size := 32) -> Button:
 	return result
 
 
+## Takes the holiday trim off a card, where it would hang over the pictures.
+static func untrim(button: Button) -> void:
+	var trim := button.get_node_or_null("Trim")
+	if trim:
+		trim.free()
+
+
 static func label(text: String, size := 28, color := INK, outline := 0) -> Label:
 	var result := Label.new()
 	result.text = text

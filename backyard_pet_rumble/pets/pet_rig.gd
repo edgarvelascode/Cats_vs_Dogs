@@ -220,13 +220,14 @@ func show_fighter(fighter: Fighter, x: float, y: float, delta: float) -> void:
 	_tail_swing = lerpf(_tail_swing, clampf(-moved * 0.03, -0.5, 0.5), 1.0 - exp(-7.0 * delta))
 	_place(fighter)
 
-	_flash = maxf(0.0, _flash - delta * 7.0)
+	# By the clock on the wall, so that the face is back while the hit still freezes.
+	_flash = maxf(0.0, _flash - get_process_delta_time() * 7.0)
 	var tint := Color.WHITE
 	if fighter.is_ghostly():
 		tint.a = 0.5
 	elif fighter.is_undead():
 		tint = Color(0.8, 1.15, 0.7)
-	_parts.modulate = tint.lerp(Color(2.0, 1.9, 1.8), _flash)
+	_parts.modulate = tint.lerp(Color(1.6, 1.55, 1.5), _flash)
 	queue_redraw()
 
 

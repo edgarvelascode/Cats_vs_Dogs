@@ -333,6 +333,7 @@ func _pick_pets(mode: PetSelect.Mode, cup := Ladder.Cup.BACKYARD, is_settled := 
 	screen.back_wanted.connect(_pick_level.bind(mode, cup) if mode in [PetSelect.Mode.TOURNAMENT, PetSelect.Mode.SINGLE]
 		else show_start.bind(false, true) if mode == PetSelect.Mode.TRAINING else show_start as Callable)
 	screen.dress_wanted.connect(_dress_up.bind(mode, cup))
+	screen.lesson_wanted.connect(_teach)
 	screen.picked.connect(func(left: PetData, right: PetData, level: int) -> void:
 		# Not with an "if" on one line, which would forget that these are pets.
 		var mates: Array[PetData] = []

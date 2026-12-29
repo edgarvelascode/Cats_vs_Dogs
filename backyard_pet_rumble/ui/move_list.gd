@@ -6,8 +6,9 @@ const ROWS: Array[Array] = [
 	["Move, tap twice to dash", ["left", "right"]],
 	["Hop", ["hop"]],
 	["Guard (hold)", ["guard"]],
-	["Swap partner (tag team)", ["swap"]],
 ]
+## Only in fights where there is a partner.
+const SWAP: Array = ["Swap partner (tag team)", ["swap"]]
 ## How to do each of a pet's moves, and which control that takes.
 const MOVES := {
 	"quick": ["Quick", "quick"], "heavy": ["Heavy", "heavy"], "toss": ["Toss, up to 3", "toss"],
@@ -17,7 +18,7 @@ const MOVES := {
 
 
 ## `pets` holds one pet, or two for two people on one device.
-static func build(pets: Array[PetData], by_touch: bool) -> Control:
+static func build(pets: Array[PetData], by_touch: bool, is_tag := false) -> Control:
 	var grid := GridContainer.new()
 	var two := pets.size() == 2
 	var has_keys := not (two and by_touch)
@@ -31,7 +32,7 @@ static func build(pets: Array[PetData], by_touch: bool) -> Control:
 			if has_keys:
 				_add(grid, "")
 			_add(grid, pet.name, Style.HEAVY)
-	for row in ROWS:
+	for row: Array in ROWS + ([SWAP] if is_tag else []):
 		_add(grid, row[0])
 		for player in pets.size():
 			if has_keys:

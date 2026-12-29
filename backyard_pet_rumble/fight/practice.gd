@@ -84,6 +84,11 @@ static func is_offer_due() -> bool:
 	return not _saved().get_value("training", "was_offered", false) and Wardrobe.all_wins() == 0 and not _saved().get_value("training", "knows_moves", false)
 
 
+## Whoever has been through the first lessons once.
+static func is_learned() -> bool:
+	return _saved().get_value("training", "knows_moves", false)
+
+
 static func remember(what: String) -> void:
 	var saved := _saved()
 	saved.set_value("training", what, true)

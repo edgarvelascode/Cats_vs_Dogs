@@ -78,7 +78,7 @@ var watcher_looks: Array[Vector2i] = []
 var watcher_names: Array[String] = []
 ## Two people on this device, the left one first, or the two online. Only for
 ## `computer_level` -1 and with `lockstep`.
-var players: Array[String] = ["Player 1", "Player 2"]
+var players: Array[String] = [tr("Player 1"), tr("Player 2")]
 var is_practice := false
 ## Only the first few lessons, for somebody new.
 var is_first_time := false
@@ -1673,7 +1673,7 @@ func _controls_help() -> Control:
 	var shown: Array[PetData] = [left, right]
 	if not _is_shared():
 		shown = [fight.pets[lockstep.side if lockstep else 0].pet]
-	column.add_child(MoveList.build(shown, _uses_touch()))
+	column.add_child(MoveList.build(shown, _uses_touch(), fight.is_tag()))
 	if lockstep and link.quality() >= 0:
 		column.add_child(Style.label(ConnectionSign.in_words(link), 24, Style.HEAVY))
 	return column

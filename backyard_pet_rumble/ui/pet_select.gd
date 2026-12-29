@@ -8,6 +8,7 @@ extends CanvasLayer
 signal picked(left: PetData, right: PetData, level: int)
 signal back_wanted
 signal dress_wanted(pet: PetData)
+signal lesson_wanted
 
 enum Mode { TOURNAMENT, SINGLE, DUEL, TRAINING, ONLINE, RUSH }
 
@@ -197,6 +198,7 @@ func _make_side(side: int) -> VBoxContainer:
 
 func _make_slot(side: int) -> Button:
 	var slot := Style.card(Vector2(214, 354), 23)
+	Style.untrim(slot)
 	slot.pressed.connect(_choose_side.bind(side))
 	var stamp := Style.label("Ready!", 40, Color("8ee06a"), 16)
 	stamp.name = "Stamp"
@@ -252,6 +254,7 @@ func _make_grid() -> GridContainer:
 	grid.add_theme_constant_override("v_separation", 9)
 	for i in _fighters.size():
 		var card := Style.card(size, 22)
+		Style.untrim(card)
 		_fill(card, _fighters[i], _fighters[i].short_name())
 		if not Ladder.has_joined(_fighters[i].name):
 			card.visible = false # Nothing gives away that somebody is missing.
@@ -268,6 +271,7 @@ func _make_grid() -> GridContainer:
 			badge.position = Vector2(size.x - 24, 14)
 			card.add_child(badge)
 	var surprise := Style.card(size, 22)
+	Style.untrim(surprise)
 	_fill(surprise, null, "Surprise")
 	(surprise.get_node("Question") as Label).add_theme_font_size_override("font_size", 60)
 	# Visitors come before the legends, so there is never anybody below Midas.
@@ -334,6 +338,7 @@ func _make_cup_card() -> PanelContainer:
 ## The rival online, who is still picking.
 func _make_stranger() -> Button:
 	var result := Style.card(Vector2(214, 354), 23)
+	Style.untrim(result)
 	result.name = "Stranger"
 	_fill(result, null, "Rival: online")
 	result.disabled = true
@@ -355,7 +360,13 @@ func _make_buttons() -> void:
 	_go = Style.button("Select", Style.HEAVY, 34)
 	_go.custom_minimum_size.x = 260
 	_go.pressed.connect(_press_go)
-	Style.corners(self, go_back, [dress, _tag_button, _go])
+	var buttons: Array[Button] = [dress, _tag_button, _go]
+	# For whoever said that they would find out, and hasn't yet.
+	if mode in [Mode.SINGLE, Mode.TOURNAMENT] and not Practice.is_learned():
+		var lesson := Style.button("How to play", Style.SPECIAL, 26)
+		lesson.pressed.connect(lesson_wanted.emit)
+		buttons.insert(0, lesson)
+	Style.corners(self, go_back, buttons)
 
 
 ## Selects one pet after the other, and then confirms.
