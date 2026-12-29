@@ -61,7 +61,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			pose.squash = 1.0 + 0.12 * p
 			pose.head_turn = -0.3 * p
 			pose.open = p
-			_limbs(pose, Vector2(-112, -146) * p, Vector2(-84, -160) * p, Vector2(-22, 0) * p, Vector2(22, 0) * p)
+			_limbs(pose, Vector2(-140, -120) * p, Vector2(-110, -150) * p, Vector2(-22, 0) * p, Vector2(22, 0) * p)
 		"Biscuit second":
 			# A play bow: nose down, tail wagging in the air.
 			pose.shift = Vector2(-18, 20) * p
@@ -179,7 +179,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			pose.head = Vector2(0, -6.0 * absf(turn)) * p
 			pose.head_turn = -0.3 * p
 			pose.open = p
-			_limbs(pose, Vector2(-30, -60.0 + 56.0 * turn) * p, Vector2(10, -60.0 - 56.0 * turn) * p)
+			_limbs(pose, Vector2(-30, -20.0 + 56.0 * turn) * p, Vector2(10, -20.0 - 56.0 * turn) * p)
 		"Pocket second":
 			# Down on its knuckles.
 			pose.shift = Vector2(-22, 22) * p
@@ -204,7 +204,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			pose.head = Vector2(0, 8) * p
 			pose.head_turn = 0.2 * p
 			pose.open = p
-			_limbs(pose, (Vector2(-16, -40) + weave) * p, (Vector2(30, -40) - weave) * p)
+			_limbs(pose, (Vector2(52, 46) + weave) * p, (Vector2(74, 46) - weave) * p)
 		"Velvet second":
 			# Turns round to spin.
 			pose.shift = Vector2(-14, 14) * p
@@ -242,7 +242,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 		"Axel first":
 			# Puffs into its hands.
 			_body(pose, p, Vector2(-10, -4), -0.3, 1.14, Vector2(-6, -6), -0.24)
-			_limbs(pose, Vector2(-8, -52) * p, Vector2(22, -48) * p)
+			_limbs(pose, Vector2(64, 44) * p, Vector2(76, 44) * p)
 		"Axel second":
 			# Draws a foot far back through the mud.
 			_body(pose, p, Vector2(-16, 16), 0.42, 0.88, Vector2.ZERO, -0.3)
@@ -329,7 +329,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			# Shivers until the icicles form.
 			var shiver := sin(clock * 50.0) * 6.0
 			_body(pose, p, Vector2(shiver, 8), 0.16, 0.86, Vector2(0, 10), 0.14)
-			_limbs(pose, Vector2(22, -26) * p, Vector2(-20, -30) * p)
+			_limbs(pose, Vector2(22, -4) * p, Vector2(-20, -8) * p)
 		"Flurry second":
 			# Lines up like a swimmer.
 			_body(pose, p, Vector2(-24, 14), 0.56, 0.9, Vector2.ZERO, -0.45)
@@ -411,7 +411,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			# Threads the needle, very carefully.
 			var poke := sin(clock * 20.0) * 4.0
 			_body(pose, p, Vector2(-6, 8), 0.24, 0.94, Vector2(10, 4), 0.26)
-			_limbs(pose, Vector2(4.0 + poke, -42) * p, Vector2(28, -42) * p)
+			_limbs(pose, Vector2(4.0 + poke, -14) * p, Vector2(28, -14) * p)
 		"Patches second":
 			# Wobbles on whatever legs it has.
 			var wobble := sin(clock * 24.0)
@@ -468,7 +468,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 		"Tiny second":
 			# Lifts one enormous foot.
 			_body(pose, p, Vector2(-20, -8), -0.3, 1.08, Vector2.ZERO, -0.18)
-			_limbs(pose, Vector2(-50, -50) * p, Vector2(50, -66) * p, Vector2(10, -92) * p)
+			_limbs(pose, Vector2(-90, -20) * p, Vector2(50, -66) * p, Vector2(10, -92) * p)
 		"Twinkle heavy":
 			# Rears up, front hoofs high.
 			_body(pose, p, Vector2(-14, -22), -0.56, 1.06, Vector2.ZERO, 0.42)
@@ -478,7 +478,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			# Sulks with its back half turned.
 			_body(pose, p, Vector2(-12, 12), 0.2, 0.9, Vector2(0, 18), 0.34)
 			pose.flip = 0.85 * smoothstep(0.1, 0.6, ready)
-			_limbs(pose, Vector2(20, -20) * p, Vector2(-6, -22) * p)
+			_limbs(pose, Vector2(34, 10) * p, Vector2(-6, -22) * p)
 		"Twinkle second":
 			# Prances on the spot.
 			var step := sin(clock * 26.0)
@@ -486,6 +486,10 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			pose.tail = 0.6 * step * p
 			_limbs(pose, Vector2(10, -50.0 - 40.0 * maxf(0.0, step)) * p, Vector2(0, -50.0 - 40.0 * maxf(0.0, -step)) * p,
 				Vector2(0, -36.0 * maxf(0.0, step)) * p, Vector2(0, -36.0 * maxf(0.0, -step)) * p)
+		"Boulder first":
+			# Pulls right into its shell.
+			_body(pose, p, Vector2(-30, 30), 0.0, 0.7, Vector2(-30, 34), 0.3)
+			_limbs(pose, Vector2(-10, 22) * p, Vector2(-10, 26) * p)
 		_:
 			return
 	out.approach(pose, 1.0)
@@ -514,19 +518,19 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 		"Biscuit second":
 			# Skids to a stop on its heels.
 			pose.shift = Vector2(20, 14) * hold
-			pose.lean = -0.6 * hold
+			pose.lean = -0.85 * hold
 			pose.head_turn = 0.3 * hold
 			pose.tail = 0.6 * hold
-			_limbs(pose, Vector2(56, -40) * hold, Vector2(40, -60) * hold, Vector2(54, 0) * hold, Vector2(40, 0) * hold)
+			_limbs(pose, Vector2(56, -40) * hold, Vector2(40, -60) * hold, Vector2(80, 0) * hold, Vector2(40, 0) * hold)
 		"Marmalade heavy":
 			# One long slash from high behind to low in front.
-			pose.shift = Vector2(36, 12) * hold
-			pose.lean = 0.52 * hold
+			pose.shift = Vector2(44, -16) * hold
+			pose.lean = -0.1 * hold
 			pose.squash = 1.0 - 0.08 * hold
 			pose.head_turn = -0.2 * hold
 			pose.tail = 0.6 * hold
 			pose.open = hold
-			_limbs(pose, Vector2(126, 34) * hold, Vector2(-86, -82) * hold, Vector2(-22, 0) * hold, Vector2(40, 0) * hold)
+			_limbs(pose, Vector2(130, -30) * hold, Vector2(-86, -82) * hold, Vector2(-22, 0) * hold, Vector2(40, 0) * hold)
 		"Marmalade first":
 			# Bursts open: claws wide, head up.
 			var shiver := sin(clock * 60.0) * 3.0
@@ -570,7 +574,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			pose.head_turn = -0.24 * hold
 			pose.tail = -0.6 * hold
 			pose.open = hold
-			_limbs(pose, Vector2(112, 72) * hold, Vector2(92, 56) * hold, Vector2(-16, -20) * hold, Vector2(18, -10) * hold)
+			_limbs(pose, Vector2(132, 34) * hold, Vector2(112, 22) * hold, Vector2(-16, -20) * hold, Vector2(18, -10) * hold)
 		"Echo first":
 			# Throws the whole fan forward.
 			pose.shift = Vector2(20, 0) * hold
@@ -598,7 +602,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(-100, -54) * hold, Vector2(-84, -72) * hold, Vector2(-10, 0) * hold, Vector2(-44, -30) * hold)
 		"Iggy second":
 			# Spins and lashes.
-			pose.shift = Vector2(44, -6) * hold
+			pose.shift = Vector2(84, -6) * hold
 			pose.flip = hold
 			pose.lean = 0.34 * hold
 			pose.head_turn = -0.3 * hold
@@ -622,11 +626,12 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(104, -96) * hold, Vector2(92, -116) * hold, Vector2(0, -20) * hold, Vector2(20, -20) * hold)
 		"Pocket second":
 			# Got it! Hauls it home.
-			pose.shift = Vector2(-20, 6) * hold
-			pose.lean = -0.46 * hold
+			var home := 1.0 - smoothstep(0.3, 0.6, hold)
+			pose.shift = Vector2(20, -6).lerp(Vector2(-20, 6), home) * hold
+			pose.lean = lerpf(0.8, -0.46, home) * hold
 			pose.head_turn = 0.3 * hold
 			pose.tail = 0.6 * hold
-			_limbs(pose, Vector2(-48, -72) * hold, Vector2(-30, -66) * hold, Vector2(40, 0) * hold, Vector2(-10, 0) * hold)
+			_limbs(pose, Vector2(146, -34).lerp(Vector2(-48, -72), home) * hold, Vector2(-30, -66) * hold, Vector2(40, 0) * hold, Vector2(-10, 0) * hold)
 		"Velvet heavy":
 			# Fangs first, the whole spider on top.
 			pose.shift = Vector2(56, 14) * hold
@@ -667,7 +672,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(-70, -40) * hold, Vector2(-50, -56) * hold, Vector2(100, -54) * hold, Vector2(84, -78) * hold)
 		"Axel heavy":
 			# Bounces off the ground belly first.
-			_body(pose, hold, Vector2(86, -44), -0.62, 1.12, Vector2(-20, 4), 0.1)
+			_body(pose, hold, Vector2(140, -30), -0.62, 1.12, Vector2(-20, 4), 0.1)
 			pose.belly = hold
 			_limbs(pose, Vector2(-64, -96) * hold, Vector2(-92, -70) * hold, Vector2(24, -34) * hold, Vector2(46, -28) * hold)
 		"Axel first":
@@ -703,13 +708,13 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(-96, -70) * hold, Vector2(72, -104) * hold, Vector2(-16, 0) * hold, Vector2(20, 0) * hold)
 		"Bubbles second":
 			# Lands belly up.
-			_body(pose, hold, Vector2(52, -4), -1.1, 1.0, Vector2.ZERO, -0.2)
+			_body(pose, hold, Vector2(66, -4), -1.1, 1.0, Vector2.ZERO, -0.2)
 			pose.belly = hold
 			_limbs(pose, Vector2(-70, -20) * hold, Vector2(-60, -40) * hold, Vector2(50, -66) * hold, Vector2(72, -52) * hold)
 		"Cinder heavy":
 			# Spins off the ground, tail first.
 			_body(pose, hold, Vector2(50, -30), 0.2, 1.04, Vector2.ZERO, -0.26)
-			pose.flip = hold
+			pose.flip = 0.5 * hold
 			pose.tail = -1.0 * hold
 			_limbs(pose, Vector2(20, -80) * hold, Vector2(10, -40) * hold, Vector2(-10, -30) * hold, Vector2(10, -38) * hold)
 		"Cinder first":
@@ -725,7 +730,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(96, 44) * hold, Vector2(70, 44) * hold, Vector2(-36, 0) * hold, Vector2(36, 0) * hold)
 		"Crumbs heavy":
 			# Topples over onto the rival, stiff.
-			_body(pose, hold, Vector2(52, 16), 1.1, 1.05, Vector2.ZERO, 0.2)
+			_body(pose, hold, Vector2(52, 16), 1.3, 1.05, Vector2.ZERO, 0.2)
 			_limbs(pose, Vector2(-92, -40) * hold, Vector2(70, -40) * hold, Vector2(-44, -20) * hold, Vector2(-56, -12) * hold)
 		"Crumbs first":
 			# Showers them forward.
@@ -758,11 +763,11 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			# Bursts into light, wings high.
 			_body(pose, hold, Vector2(12, -54), -0.1, 1.16, Vector2(0, -14), -0.42)
 			pose.open = hold
-			_limbs(pose, Vector2(86, -134) * hold, Vector2(-122, -112) * hold, Vector2(-8, -24) * hold, Vector2(14, -28) * hold)
+			_limbs(pose, Vector2(20, -170) * hold, Vector2(-30, -170) * hold, Vector2(-8, -24) * hold, Vector2(14, -28) * hold)
 		"Midas second":
 			# Talons first, wings up.
-			_body(pose, hold, Vector2(36, -26), -0.52, 1.0, Vector2.ZERO, 0.3)
-			_limbs(pose, Vector2(-108, -110) * hold, Vector2(-70, -134) * hold, Vector2(92, -44) * hold, Vector2(72, -64) * hold)
+			_body(pose, hold, Vector2(70, -26), -0.52, 1.0, Vector2.ZERO, 0.3)
+			_limbs(pose, Vector2(-108, -110) * hold, Vector2(-70, -134) * hold, Vector2(130, -44) * hold, Vector2(72, -64) * hold)
 		"Monty heavy":
 			# Down on top of the rival.
 			_body(pose, hold, Vector2(34, 0), 0.0, 1.08, Vector2(126, 30), 0.56)
@@ -770,14 +775,14 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 		"Monty first":
 			# Chops down with the blade.
 			_body(pose, hold, Vector2(16, 0), 0.0, 1.0, Vector2(-34, 26), 0.1)
-			pose.limbs[HAND_NEAR] = Vector2(262, 46) * hold
+			pose.limbs[HAND_NEAR] = Vector2(340, 46) * hold
 		"Monty second":
 			# Squeezes.
 			_body(pose, hold, Vector2(58, 0), 0.0, 1.28, Vector2(40, -56), 0.45)
 			pose.limbs[HAND_NEAR] = Vector2(206, -92) * hold
 		"Count Nibbles heavy":
 			# Throws the cape wide open.
-			_body(pose, hold, Vector2(38, -8), 0.36, 1.06, Vector2.ZERO, -0.24)
+			_body(pose, hold, Vector2(60, 10), 0.75, 1.06, Vector2.ZERO, -0.24)
 			pose.open = hold
 			_limbs(pose, Vector2(128, -58) * hold, Vector2(-114, -104) * hold, Vector2(-20, 0) * hold, Vector2(32, 0) * hold)
 		"Count Nibbles first":
@@ -790,9 +795,9 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(96, -6) * hold, Vector2(-80, -96) * hold, Vector2(-30, -20) * hold, Vector2(-40, -10) * hold)
 		"Nine heavy":
 			# Flips it!
-			_body(pose, hold, Vector2(36, -22), -0.36, 1.18, Vector2.ZERO, -0.3)
+			_body(pose, hold, Vector2(90, -10), -0.36, 1.18, Vector2.ZERO, -0.3)
 			pose.open = hold
-			_limbs(pose, Vector2(96, -134) * hold, Vector2(62, -146) * hold, Vector2(-16, 0) * hold, Vector2(26, -16) * hold)
+			_limbs(pose, Vector2(140, -80) * hold, Vector2(110, -100) * hold, Vector2(-16, 0) * hold, Vector2(26, -16) * hold)
 		"Nine first":
 			# BOO!
 			_body(pose, hold, Vector2(34, -22), 0.26, 1.16, Vector2(34, -8), -0.2)
@@ -804,16 +809,16 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(102, -44) * hold, Vector2(86, -16) * hold, Vector2(-44, -22) * hold, Vector2(-52, -12) * hold)
 		"Saint Nip heavy":
 			# Punts.
-			_body(pose, hold, Vector2(32, -22), -0.62, 1.04, Vector2.ZERO, 0.34)
-			_limbs(pose, Vector2(-92, -26) * hold, Vector2(-70, -48) * hold, Vector2(116, -84) * hold, Vector2(16, -6) * hold)
+			_body(pose, hold, Vector2(90, -22), -0.62, 1.04, Vector2.ZERO, 0.34)
+			_limbs(pose, Vector2(-92, -26) * hold, Vector2(-70, -48) * hold, Vector2(170, -90) * hold, Vector2(16, -6) * hold)
 		"Saint Nip first":
 			# Heaves the sack over its shoulder.
 			_body(pose, hold, Vector2(30, 10), 0.52, 0.9, Vector2(10, 6), -0.16)
 			_limbs(pose, Vector2(114, -72) * hold, Vector2(92, -94) * hold, Vector2(-30, -20) * hold, Vector2(30, 0) * hold)
 		"Saint Nip second":
 			# NO.
-			_body(pose, hold, Vector2(16, 14), 0.3, 0.84, Vector2(30, 4), -0.1)
-			_limbs(pose, Vector2(106, -44) * hold, Vector2(-96, -44) * hold, Vector2(-30, 0) * hold, Vector2(32, 0) * hold)
+			_body(pose, hold, Vector2(10, -14), -0.35, 1.06, Vector2(30, 4), -0.1)
+			_limbs(pose, Vector2(130, -90) * hold, Vector2(-96, -44) * hold, Vector2(-30, 0) * hold, Vector2(32, 0) * hold)
 		"Patches heavy":
 			# The long arm comes over the top.
 			_body(pose, hold, Vector2(40, 10), 0.58, 0.9, Vector2.ZERO, -0.2)
@@ -835,13 +840,13 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(116, 40) * hold, Vector2(100, -96) * hold, Vector2(-28, -8) * hold, Vector2(34, 0) * hold)
 		"Petunia first":
 			# Lets it all out.
-			_body(pose, hold, Vector2(28, 16), 0.3, 0.8, Vector2(0, 6), 0.3)
+			_body(pose, hold, Vector2(28, 16), 0.8, 0.8, Vector2(0, 6), 0.3)
 			pose.flip = hold
 			pose.tail = 1.35 * hold
 			_limbs(pose, Vector2(-60, -90) * hold, Vector2(-40, -20) * hold)
 		"Petunia second":
 			# Over it goes, tail coming down.
-			_body(pose, hold, Vector2(34, -20), 1.25, 1.06, Vector2(0, -6), -1.0)
+			_body(pose, hold, Vector2(80, -20), 1.25, 1.06, Vector2(0, -6), -1.0)
 			pose.tail = -1.0 * hold
 			_limbs(pose, Vector2(34, 56) * hold, Vector2(14, 58) * hold, Vector2(-10, -96) * hold, Vector2(-34, -84) * hold)
 		"Rattles heavy":
@@ -854,7 +859,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(-94, -40) * hold, Vector2(-74, -82) * hold, Vector2(-24, 0) * hold, Vector2(24, 0) * hold)
 		"Sniffles heavy":
 			# Tosses the rival up with its antlers.
-			_body(pose, hold, Vector2(46, -22), 0.22, 1.12, Vector2(30, -32), -0.62)
+			_body(pose, hold, Vector2(46, -22), 0.22, 1.12, Vector2(30, -20), 0.5)
 			_limbs(pose, Vector2(-90, 10) * hold, Vector2(-76, 20) * hold, Vector2(-20, -14) * hold, Vector2(34, -10) * hold)
 		"Sniffles first":
 			# CHOO!
@@ -873,7 +878,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 		"Tiny second":
 			# Stamps.
 			_body(pose, hold, Vector2(24, 28), 0.2, 0.72, Vector2(0, 6), 0.1)
-			_limbs(pose, Vector2(-72, -70) * hold, Vector2(62, -88) * hold, Vector2(58, 0) * hold, Vector2(-30, 0) * hold)
+			_limbs(pose, Vector2(-90, -20) * hold, Vector2(62, -88) * hold, Vector2(58, 0) * hold, Vector2(-30, 0) * hold)
 		"Twinkle heavy":
 			# Runs its horn straight in.
 			_body(pose, hold, Vector2(64, 4), 0.9, 1.0, Vector2(36, 12), 0.3)
@@ -885,8 +890,22 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(-104, -112) * hold, Vector2(72, -132) * hold)
 		"Twinkle second":
 			# Lands prancing.
-			_body(pose, hold, Vector2(28, -24), -0.24, 1.08, Vector2.ZERO, -0.3)
+			_body(pose, hold, Vector2(56, -24), -0.24, 1.08, Vector2.ZERO, -0.3)
 			_limbs(pose, Vector2(96, -70) * hold, Vector2(70, -46) * hold, Vector2(-30, -10) * hold, Vector2(-50, -30) * hold)
+		"Fizz heavy":
+			# Throws its spines into the rival.
+			_body(pose, hold, Vector2(80, -6), 0.5, 0.92, Vector2(0, 10), -0.2)
+			pose.flip = hold
+			_limbs(pose, Vector2(30, -10) * hold, Vector2(24, -8) * hold, Vector2(-8, -14) * hold)
+		"Boulder heavy":
+			# The whole shell rams home.
+			_body(pose, hold, Vector2(74, -10), 0.5, 0.9, Vector2(-4, 18), 0.0)
+			pose.flip = hold
+			_limbs(pose, Vector2(-8, 10) * hold, Vector2(-8, 14) * hold)
+		"Boulder first":
+			# Stays in there.
+			_body(pose, hold, Vector2(-30, 30), 0.0, 0.7, Vector2(-30, 34), 0.3)
+			_limbs(pose, Vector2(-10, 22) * hold, Vector2(-10, 26) * hold)
 		_:
 			return
 	out.approach(pose, 1.0)
