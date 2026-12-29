@@ -756,6 +756,9 @@ func _process(delta: float) -> void:
 			if _drop_in[i] <= 0.0:
 				_rigs[i].bounce(2.6)
 		_rigs[i].position = to_screen(at.x, at.y) + Vector2(_elbow_room(i, delta) + _reach_in(i), 0)
+		# Whoever is landing a blow is drawn in front, so their face is seen.
+		if _reach_in(i) != 0.0 and _rigs[i].get_index() < _rigs[1 - i].get_index():
+			move_child(_rigs[i], _rigs[1 - i].get_index())
 		if fight.freeze > 0 and fighter.state == Fighter.State.STUNNED:
 			_rigs[i].position.x += randf_range(-5.0, 5.0)
 		# Hold the pose while a hit freezes the action. After the round, that
@@ -909,7 +912,7 @@ func _reach_in(index: int) -> float:
 			Fighter.State.DIZZY, Fighter.State.KNOCKED_OUT]:
 		return 0.0 # A miss stays where it is.
 	var left := float(me.frames) / maxf(1.0, me.move.recovery)
-	return clampf((gap - 6.0) * PetRig.STEP, 0.0, 70.0) * smoothstep(0.6, 0.85, left) * me.facing
+	return clampf(gap * PetRig.STEP * 0.6, 0.0, 45.0) * smoothstep(0.6, 0.85, left) * me.facing
 
 
 static func to_screen(x: float, y: float) -> Vector2:
