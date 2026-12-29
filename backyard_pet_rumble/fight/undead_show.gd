@@ -71,7 +71,7 @@ func dig_site(ground: Vector2) -> void:
 			loser.modulate.a = 1.0
 			loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
 			_sit_in(hole.x, ground.y + 4.0, up * 1.25, 1.0)
-			_bury_below(ground.y - 6.0)
+			_bury_below(ground.y + 2.0)
 			_rival_does(Fighter.State.READY, PetRig.Face.SCARED if i == 0 or (is_last and blow > 0.3) else PetRig.Face.CALM)
 			if i == 1 and up > 0.7:
 				# Missed me.
@@ -91,7 +91,7 @@ func dig_site(ground: Vector2) -> void:
 		loser.modulate.a = 1.0
 		loser.scale = Vector2(signf(loser.scale.x), 1.0) * _tall
 		_sit_in(ground.x, ground.y + 4.0, tired * 1.25, 1.0)
-		_bury_below(ground.y - 6.0)
+		_bury_below(ground.y + 2.0)
 		_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 		_dot(loser.head_place() + Vector2(6.0, -58.0), 15.0 * tired, Color("ff8a8a"))
 		_dazed = loser.head_place() + Vector2(0, -76.0)

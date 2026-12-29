@@ -160,8 +160,7 @@ func rubber_ducky(ground: Vector2) -> void:
 	_rival_does(Fighter.State.STUNNED if flat > 0.0 else Fighter.State.READY, PetRig.Face.HURT if flat > 0.0 or _time < 1.8 else PetRig.Face.CALM)
 	loser.rotation = side * PI / 2.0
 	loser.scale *= Vector2(1.0, 1.12)
-	loser.position = Vector2(ground.x + side * 26.0, ground.y - 46.0 - minf(high, 30.0) * 0.4)
-	loser.z_index = int(_time > 1.8)
+	loser.position = Vector2(ground.x + side * 66.0, ground.y - 46.0 - minf(high, 30.0) * 0.4)
 	loser.scale.x *= 1.0 - 0.2 * flat
 	# Up there, for the view.
 	_leap(duck - Vector2(way * 56.0, _height("duck") * SIZE * 0.5), CLIMBS, 0.32, 80.0)
@@ -463,6 +462,7 @@ func campfire_snack(ground: Vector2) -> void:
 	for part in parts:
 		part.modulate = Color(1, 1, 1, part.modulate.a).lerp(Color(0.86, 0.66, 0.46, part.modulate.a), brown)
 	_go(ground - Vector2(way * 214.0, 0), 1.92, 0.24)
+	_go(ground - Vector2(way * 262.0, 0), 2.44, 0.3)
 	var corner := ground + Vector2(-way * 150.0, -low - thick * 0.6)
 	if _time > 2.0:
 		_winner_does(Fighter.State.READY, PetRig.Face.ROAR if _time < BITE else PetRig.Face.CALM)
@@ -740,14 +740,14 @@ func iced_coconut(ground: Vector2) -> void:
 		bowl.rotation = _wobble(0.6, 0.06) + _wobble(3.2, 0.05)
 		bowl.scale.x *= -way # The umbrella is on the far side.
 		var left := _at(SIPS + 0.08, 0.98)
-		var juice := Vector2(ground.x, rim - 14.0)
+		var full := bowl.position + Vector2(0, -49.0 * SIZE / 2.0)
 		if left > 0.0:
 			# The bottom of the bowl comes up. That is, the juice goes down.
 			_drawings.append(func() -> void:
-				draw_set_transform(juice, 0.0, Vector2(1.0, 0.12))
+				draw_set_transform(full, 0.0, Vector2(1.0, 0.115))
 				draw_circle(Vector2.ZERO, 108.0, Color("fff6e3"))
-				draw_set_transform(juice + Vector2(0, 5.0 * left), 0.0, Vector2(1.0, 0.12))
-				draw_circle(Vector2.ZERO, lerpf(98.0, 34.0, left), Color("ffb0c6"))
+				draw_set_transform(full + Vector2(0, 5.0 * left), 0.0, Vector2(1.0, 0.115))
+				draw_circle(Vector2.ZERO, lerpf(94.0, 34.0, left), Color("ffb0c6"))
 				draw_set_transform(Vector2.ZERO))
 	if _time < 0.6:
 		_rival_does(Fighter.State.READY, PetRig.Face.SCARED if _time > 0.35 else PetRig.Face.CALM)

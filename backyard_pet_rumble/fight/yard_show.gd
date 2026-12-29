@@ -36,7 +36,7 @@ func trash_day(ground: Vector2) -> void:
 	_land(ground, "clang", 0.7)
 	var peek := smoothstep(2.4, 2.55, _time) * (0.7 + 0.3 * _now_and_then(3.2, 0.7))
 	var out := 1.0 - _at(1.52, 0.08) + 0.95 * peek
-	_sit_in(bin.x, rim, out * (1.0 + 0.12 * peek))
+	_sit_in(bin.x, rim, out * (1.0 + 0.24 * peek))
 	_rival_does(Fighter.State.GUARD if _time < 1.5 else Fighter.State.READY, PetRig.Face.HURT if _time < 1.3 else PetRig.Face.SCARED if _time < 1.8 else PetRig.Face.CALM)
 	# The lid, and then the lid with somebody on it.
 	var top := Vector2(bin.x, rim - 22.0 - 108.0 * peek)
@@ -1109,7 +1109,7 @@ func perfume_sample(ground: Vector2) -> void:
 func pine_fresh(ground: Vector2) -> void:
 	const HOLDS := 1.72
 	_go(ground - Vector2(way * 212.0, 0), 0.1, 0.4)
-	var is_on := _is_between(0.72, HOLDS - 0.12)
+	var is_on := _is_between(0.72, 1.45)
 	_winner_does(Fighter.State.READY, PetRig.Face.SHUT if _time > 0.6 else PetRig.Face.CALM)
 	if _time < 2.0:
 		winner.grip = winner.position + Vector2(way * 84.0, -84.0 + 4.0 * sin(_clock * 50.0) * float(is_on))
@@ -1120,7 +1120,7 @@ func pine_fresh(ground: Vector2) -> void:
 	if is_on:
 		var nozzle := winner.paw_place() + Vector2(way * 34.0, -36.0)
 		for i in 2:
-			if randf() < _delta * 32.0:
+			if randf() < _delta * 18.0:
 				_throw_effect("puff", nozzle, [Color("bff0d8", 0.5), Color("fff6e3", 0.5), Color("8fdcb0", 0.5)].pick_random(), Vector2(way * randf_range(250.0, 420.0), randf_range(60.0, 170.0)), randf_range(1.4, 2.4), 0.5)
 				_add_effect("leaf", ground + Vector2(randf_range(-80.0, 80.0), randf_range(-210.0, -40.0)), Color("6cc04a"), 0.8, 0.5)
 	if _time < HIT:
@@ -1153,7 +1153,13 @@ func pine_fresh(ground: Vector2) -> void:
 		var tree := (winner.paw_place() + Vector2(0, 34.0)).lerp(toe + Vector2(-way * 6.0, 42.0), hung)
 		_string(tree + Vector2(0, -50.0), toe if hung > 0.9 else winner.paw_place(), Color("fff6e3"), 3.0)
 		_put("car_tree", tree, 0.56, 0.2 * sin(_clock * 4.0) * exp(-maxf(0.0, _time - 2.6)) + 0.04 * sin(_clock * 2.0))
-	if _time > 3.0:
+	if _is_between(3.0, 4.1):
+		# Sniffs. Yes, that will do.
+		_winner_does(Fighter.State.READY, PetRig.Face.SHUT)
+		winner.rotation = way * (0.12 * _at(3.0, 0.2) * (1.0 - _at(3.4, 0.15)) + 0.12 * absf(sin(_at(3.55, 0.5) * TAU)))
+		_cue(3.1, "squeak", 1.7, -14.0)
+		_cheers_at = 4.1
+	elif _time > 3.0:
 		_winner_does(Fighter.State.WON)
 
 

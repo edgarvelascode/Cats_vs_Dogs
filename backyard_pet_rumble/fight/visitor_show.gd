@@ -58,7 +58,7 @@ func contagious(ground: Vector2) -> void:
 	_cue(OFF + 0.5, "slide_down", 1.3, -4.0)
 	if t < 1.0:
 		_rival_does(Fighter.State.STUNNED, PetRig.Face.SCARED)
-		var loops := Vector2(sin(t * PI * 3.0) * 200.0 * -way, -215.0 * sin(t * PI) - 50.0 * sin(t * PI * 5.0) * sin(t * PI))
+		var loops := Vector2(sin(t * PI * 3.0) * 200.0 * -way, -300.0 * sin(t * PI) - 50.0 * sin(t * PI * 5.0) * sin(t * PI))
 		_hold_loser(ground + Vector2(0, -MIDDLE) + loops, t * TAU * 3.0 * way, 1.2 - 0.4 * t)
 		_add_effect("puff", loser.position, SNOT, 1.3, 0.5)
 		return
@@ -632,7 +632,7 @@ func checked_twice(ground: Vector2) -> void:
 	_rival_does(Fighter.State.DIZZY, PetRig.Face.HURT)
 	_squash(1.7 - 0.3 * curl, 0.3 + 0.2 * curl + 0.03 * sin(_clock * 15.0))
 	if _time > AGAIN + 0.14:
-		_stamp_words("NAUGHTY", ground + Vector2(0, -70.0 - 34.0 * _at(AGAIN + 0.6, 0.3)), Color("ff5a4a"), -0.1, false, 56)
+		_stamp_words("NAUGHTY", ground + Vector2(0, -70.0 - 84.0 * _at(AGAIN + 0.6, 0.3)), Color("ff5a4a"), -0.1, false, 56)
 		_cue(AGAIN + 0.5, "sad_trombone", 1.0, -8.0)
 	if _time < 2.9:
 		_winner_does(Fighter.State.READY, PetRig.Face.CALM)
