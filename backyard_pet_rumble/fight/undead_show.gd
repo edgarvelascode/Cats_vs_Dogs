@@ -608,17 +608,16 @@ func old_faithful(ground: Vector2) -> void:
 	var right := PackedVector2Array()
 	for i in 25:
 		var t := i / 24.0
-		var middle := (ground + Vector2(0, -98.0)).lerp(top, t)
+		var middle := (ground + Vector2(0, -98.0)).lerp(top + Vector2(0, 24.0), t)
 		var half := lerpf(34.0, 50.0, t * t) + 5.0 * sin(t * 12.0 - _clock * 26.0) + 2.5 * sin(t * 29.0 - _clock * 41.0)
 		left.append(middle - Vector2(half, 0))
 		right.append(middle + Vector2(half, 0))
 	right.reverse()
 	var column := left + right
 	_drawings.append(func() -> void:
-		var edge := column.duplicate()
-		edge.append(edge[0])
 		draw_colored_polygon(column, WATER)
-		draw_polyline(edge, Style.INK, 6.0, true)
+		draw_polyline(left, Style.INK, 6.0, true)
+		draw_polyline(right, Style.INK, 6.0, true)
 		# Shoots up in streaks, and breaks into foam.
 		for i in 6:
 			var side := [-20.0, 8.0, 22.0, -6.0, 15.0, -26.0][i] as float
