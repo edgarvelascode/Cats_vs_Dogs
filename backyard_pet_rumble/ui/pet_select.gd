@@ -155,9 +155,16 @@ func leave(_reason: String) -> void:
 
 ## The places to fill, in the order in which they are picked.
 func _order() -> Array[int]:
+	# One by one, because a list picked with "if" and "else" on one line has lost
+	# its type, and this would stop right here.
+	var order: Array[int] = [0]
 	if is_tag:
-		return [0, 2] if mode in ALONE else [0, 2, 1, 3]
-	return [0] if mode in ALONE else [0, 1]
+		order.append(2)
+	if mode not in ALONE:
+		order.append(1)
+		if is_tag:
+			order.append(3)
+	return order
 
 
 ## Your own partner is never a surprise.

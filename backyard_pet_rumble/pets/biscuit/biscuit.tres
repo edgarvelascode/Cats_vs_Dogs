@@ -102,6 +102,7 @@ texture = ExtResource("bone_picture")
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Bury the Bone"
+after = 2
 kind = 0
 prop = ExtResource("prop")
 

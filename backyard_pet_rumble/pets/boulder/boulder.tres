@@ -104,6 +104,7 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Rock Bottom"
+after = 3
 kind = 0
 prop = ExtResource("rock_picture")
 

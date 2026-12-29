@@ -114,6 +114,7 @@ godot --headless -s tests/run_tests.gd -- balance
 The second one also plays 600 computer matches at each difficulty and prints who wins.
 
 `godot --headless res://tests/online_cup.tscn` tests who watches whom in an online Friends cup.
+`godot --headless res://tests/ways_in.tscn` presses the buttons from the main screen into every kind of fight, and `ways_out.tscn` goes back out of them: Back, the end of a fight and the end of a cup. Run both before every release.
 `tests/same_fights.tscn` plays 56 matches and prints a number that has to be the same in the browser, on a PC and on a phone.
 Online, every device works out the fight by itself.
 

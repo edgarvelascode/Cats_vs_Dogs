@@ -106,6 +106,7 @@ leap = 10.0
 script = ExtResource("finisher")
 title = "Bubble Trouble"
 kind = 5
+is_see_through = true
 prop = ExtResource("bubble_picture")
 
 [sub_resource type="Resource" id="finisher_2"]
@@ -117,6 +118,7 @@ prop = ExtResource("finisher_0")
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Rubber Ducky"
+after = 1
 kind = 0
 prop = ExtResource("finisher_1")
 

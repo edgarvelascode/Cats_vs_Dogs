@@ -431,6 +431,9 @@ func _uses_touch() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and not (lockstep or sender or watched) and not event.is_action("ui_cancel") \
+			and (event is InputEventScreenTouch or event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+		fight.hurry()
 	if event is InputEventScreenTouch and event.pressed:
 		# Buttons only follow the first finger, and a player's thumb may be down.
 		var at: Vector2 = _pause_button.get_global_transform_with_canvas().affine_inverse() * event.position
@@ -1570,7 +1573,13 @@ func _show_panel(title: String, main_button: String, action: Callable, help: Con
 			_overlay.add_child(page))
 		column.add_child(more)
 	_overlay.add_child(_panel)
-	go.grab_focus()
+	if is_end and not is_practice:
+		# Somebody may still be hammering a key to get here.
+		get_tree().create_timer(0.6).timeout.connect(func() -> void:
+			if is_instance_valid(go) and go.is_visible_in_tree() and get_viewport().gui_get_focus_owner() == null:
+				go.grab_focus())
+	else:
+		go.grab_focus()
 
 
 ## How it was won, and what comes next.

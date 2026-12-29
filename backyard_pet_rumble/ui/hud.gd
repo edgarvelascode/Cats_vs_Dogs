@@ -163,6 +163,8 @@ func _mark_life(side: int, share: float) -> void:
 
 ## What is happening to this pet right now, in a word or two.
 func _status(fighter: Fighter) -> String:
+	if fight.phase > Fight.Phase.FIGHTING:
+		return ""
 	if fighter.is_stalking():
 		return tr("Stalking")
 	if fighter.tucked_frames > 0:

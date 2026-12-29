@@ -222,7 +222,7 @@ func ice_fishing(ground: Vector2, fall: float) -> void:
 ## Right on the button.
 func curling(ground: Vector2, fall: float) -> void:
 	const SECOND := 1.25
-	var house := ground + Vector2(way * 190.0, 4.0)
+	var house := Vector2(_in_view(ground.x + way * 190.0, 170.0), ground.y + 4.0)
 	var rings: Array = [[92.0, Color("5fa8e8")], [66.0, Color.WHITE], [42.0, Color("e8433f")], [18.0, Color.WHITE]]
 	for ring: Array in rings:
 		_oval(house, ring[0] * ease(minf(1.0, fall * 1.4), 0.4), ring[1])
@@ -231,7 +231,13 @@ func curling(ground: Vector2, fall: float) -> void:
 	var turn := _since * (1.0 - slide) * 9.0
 	var hit := maxf(0.0, _since - SECOND)
 	if hit > 0.0:
-		stone += Vector2(way * 700.0 * hit * hit + way * 160.0 * hit, 0)
+		# As far as the fence, still sitting on it.
+		var fence := _in_view(house.x + way * 600.0, 170.0)
+		stone.x += way * minf(700.0 * hit * hit + 160.0 * hit, maxf(0.0, (fence - house.x) * way))
+		if is_equal_approx(stone.x, fence):
+			_bump("fence", stone, 0.7)
+			_dazed = stone + Vector2(0, -270.0)
+			turn = 0.0
 	if fall > 0.0:
 		_put("curling_stone", stone + Vector2(0, -40.0), 0.7, 0.03 * sin(_clock * 30.0) * (1.0 - slide))
 	if fall < 1.0:
@@ -246,6 +252,7 @@ func curling(ground: Vector2, fall: float) -> void:
 		# Somebody had one stone left.
 		var come := _part(SECOND - 0.3, 0.3)
 		var other := _home.lerp(house + Vector2(-way * 130.0, 0), come) + Vector2(way * minf(hit, 0.6) * 90.0, 0)
+		other.x = way * minf(other.x * way, stone.x * way - 150.0)
 		_put("curling_stone", other + Vector2(0, -40.0), 0.7, 0.0, false, 1)
 		if come >= 1.0:
 			_bump("knock", house + Vector2(-way * 60.0, -30.0), 0.8)
@@ -329,6 +336,8 @@ func icing(ground: Vector2, fall: float) -> void:
 	var wobble := sin(_clock * 7.0) * 0.03
 	_squash(0.86, 0.86)
 	loser.rotation = wobble
+	# Only the head stays above it.
+	loser.position = ground + Vector2(sin(wobble) * 90.0, -96.0 * _part(0.2, done - 0.2))
 	for i in TIERS.size():
 		var grow := _part(i * EACH, EACH)
 		if grow > 0.0:
@@ -338,7 +347,7 @@ func icing(ground: Vector2, fall: float) -> void:
 				_bump("tier %d" % i, ground, 0.15)
 	var drop := _part(done + 0.15, 0.25)
 	if drop > 0.0:
-		_put("cherry", ground + Vector2(sin(wobble) * 190.0, -178.0 - 420.0 * (1.0 - drop * drop)), 0.4, wobble * 3.0)
+		_put("cherry", ground + Vector2(sin(wobble) * 260.0, -268.0 - 420.0 * (1.0 - drop * drop)), 0.4, wobble * 3.0)
 	if drop >= 1.0:
 		_bump("cherry", ground + Vector2(0, -190.0), 0.3)
 
@@ -362,15 +371,17 @@ func checked_twice(ground: Vector2, fall: float) -> void:
 	_put("rubber_stamp", at + Vector2(0, -92.0 - 380.0 * high), 0.95)
 	if fall >= 1.0:
 		_bump("first", beside, 0.6)
-		if _since < AGAIN + 0.4 and high > 0.15 or _since > AGAIN:
-			_stamp_words("NICE", beside + Vector2(0, -4), Color("5fc07a"), -0.06, true)
+		if _since < AGAIN + 0.4 and high > 0.15 or _since > AGAIN + 0.3:
+			_stamp_words("NICE", ground + Vector2(0, -196.0) if _since > AGAIN else beside + Vector2(0, -4), Color("5fc07a"), -0.06, true)
 	suffering.act_out(Fighter.State.STUNNED if _since < 0.35 or _since > AGAIN else Fighter.State.READY)
 	if _since < AGAIN:
+		loser.suffers = _since < 0.35
 		return
 	_land(ground)
-	_squash(1.5, 0.16 + 0.03 * sin(_clock * 15.0))
+	var curl := _part(AGAIN + 0.7, 0.5)
+	_squash(1.5 - 0.3 * curl, 0.16 + 0.26 * curl + 0.03 * sin(_clock * 15.0))
 	if _since > AGAIN + 0.36:
-		_stamp_words("NAUGHTY", ground + Vector2(0, -20.0), Color("ff5a4a"), -0.1, false)
+		_stamp_words("NAUGHTY", ground + Vector2(0, -118.0), Color("ff5a4a"), -0.1, false)
 
 
 func _stamp_words(words: String, at: Vector2, color: Color, turn: float, is_crossed: bool) -> void:
@@ -591,6 +602,7 @@ func wait_for_it(ground: Vector2, fall: float) -> void:
 			_add_effect("puff", ground, Color(0.6, 0.57, 0.6), 1.2, 0.7)
 			_bump("pfft", ground, 0.1)
 		suffering.act_out(Fighter.State.READY)
+		loser.suffers = false
 		# Is that it?
 		if _since > BURNT + 0.35 and _once("huh"):
 			_say("?", ground + Vector2(-10.0, -215.0), Style.PAPER, 0.5)

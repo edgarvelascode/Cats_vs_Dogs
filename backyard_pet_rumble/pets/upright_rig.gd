@@ -596,7 +596,7 @@ func _lunge_pose(fighter: Fighter, pose: Pose) -> void:
 
 
 func _show_face(face: Texture2D) -> void:
-	_head.texture = face
+	_head.texture = head_hurt if suffers and head_hurt else face
 	if tail_attack:
 		var is_out := face == head_attack
 		_tail.texture = tail_attack if is_out else _tail_calm

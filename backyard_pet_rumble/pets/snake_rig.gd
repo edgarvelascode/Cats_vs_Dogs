@@ -25,7 +25,7 @@ func _fidget(t: float, pose: Pose) -> void:
 
 
 func _show_face(face: Texture2D) -> void:
-	_head.texture = face
+	_head.texture = head_hurt if suffers and head_hurt else face
 
 
 func _hold_at() -> Vector2:

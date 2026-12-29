@@ -50,6 +50,7 @@ func _play_own(ground: Vector2, fall: float, share: float) -> void:
 func _draw() -> void:
 	for drawing in _drawings:
 		drawing.call()
+	_draw_dazed()
 
 
 ## How much of a stretch of time after the landing has passed, from 0 to 1.

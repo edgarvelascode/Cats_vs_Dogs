@@ -34,6 +34,8 @@ const SWAP_SAFE := 24
 const DOWN_FRAMES := 60
 const INTRO_FRAMES := 100
 const ROUND_OVER_FRAMES := 170
+## This much of it can't be skipped, so that nobody misses the last blow.
+const HURRY_FRAMES := 60
 ## How long a dizzy rival stays up, and how long a finisher plays.
 const DIZZY_FRAMES := 210
 ## Attacks don't count right after the knockout. Somebody who is still hammering
@@ -630,6 +632,13 @@ func _end_round() -> void:
 		dizzy.emit(1 - last_winner)
 	else:
 		_finish_round()
+
+
+## For players who have seen enough of the winner. Only for a fight on one
+## device, or the others would still be watching.
+func hurry() -> void:
+	if phase == Phase.ROUND_OVER and wins.max() >= rounds_to_win and _phase_frames < ROUND_OVER_FRAMES - HURRY_FRAMES:
+		_phase_frames = 1
 
 
 func _finish_round() -> void:
