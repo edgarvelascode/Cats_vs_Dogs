@@ -151,7 +151,7 @@ func play(share: float, delta: float) -> void:
 		_bump("landed", ground, 1.0)
 	loser.suffers = share > 0.0
 	if move.kind in STEPS_BACK:
-		winner.position.x = _in_view(winner.position.x - way * 60.0 * smoothstep(0.0, 1.0, fall), 80.0)
+		winner.position.x = _in_view(winner.position.x - way * (110.0 if move.after == FinisherData.After.ROLL else 60.0) * smoothstep(0.0, 1.0, fall), 80.0)
 	match move.kind:
 		FinisherData.Kind.DROP, FinisherData.Kind.DROP_IN, FinisherData.Kind.CAGE:
 			_drop(ground, fall)
@@ -371,30 +371,31 @@ func _lie_under(ground: Vector2, big: float, kick: float) -> void:
 			var deep := smoothstep(0.3, 0.8, _since)
 			_prop.position.y += 58.0 * deep
 			_prop.show_behind_parent = true
-			loser.position.x -= side * 24.0 * deep
+			loser.position += Vector2(side * 46.0, -20.0) * deep
+			_dazed += Vector2(side * 46.0, -20.0) * deep
 			if deep > 0.0:
-				_hole = ground + Vector2(side * 24.0, 8.0)
-				_hole_size = Vector2(1.75, 1.7) * deep
+				_hole = ground + Vector2(side * -14.0, 8.0)
+				_hole_size = Vector2(1.6, 1.7) * deep
 			if deep > 0.0 and deep < 1.0 and randf() < 0.6:
 				_add_effect("rock", ground + Vector2(randf_range(-150.0, 150.0), -30.0), Color("8a5a34"), randf_range(0.6, 1.1), 0.5)
 		FinisherData.After.ROLL:
 			# Like dough.
 			var swing := maxf(0.0, _since - 0.3)
 			var out := sin(swing * 3.2)
-			var x := side * 200.0 * out
+			var x := way * maxf(130.0, minf(250.0, absf(_in_view(ground.x + way * 250.0, 110.0) - ground.x))) * absf(out) # Never over the winner.
 			_prop.position = ground + Vector2(x, -_bottom_of_prop() * big + 6.0 - 10.0 * absf(out))
-			_prop.rotation = 0.34 * out * side
+			_prop.rotation = 0.5 * absf(out) * way
 			loser.rotation = 0.0
 			loser.position = ground
 			loser.scale.x = signf(loser.scale.x) * absf(winner.scale.y)
 			loser.scale.y = absf(winner.scale.y)
-			loser.scale *= Vector2(1.5, 0.16 + 0.34 * maxf(0.0, absf(out) - 0.45) + 0.03 * sin(_clock * 16.0))
+			loser.scale *= Vector2(1.5, 0.16 + 0.75 * maxf(0.0, absf(out) - 0.4) + 0.03 * sin(_clock * 16.0))
 			_dazed = ground + Vector2(0, -130.0) if absf(out) > 0.8 else Vector2.INF
 			_bump("roll %d" % int(swing * 3.2 / PI), ground, 0.35)
 		FinisherData.After.OOZE:
 			_prop.show_behind_parent = true
 			_prop.scale.y *= 1.0 - 0.08 * smoothstep(0.2, 1.2, _since)
-			_ooze = ground + Vector2(side * (half - 34.0), -112.0)
+			_ooze = ground + Vector2(side * (half - 40.0), -124.0)
 			_oozed = smoothstep(0.25, 1.5, _since)
 			_ooze_side = side
 		FinisherData.After.SCREECH:
@@ -472,7 +473,7 @@ func _fetch(ground: Vector2, share: float) -> void:
 	var head := loser.get_node_or_null("Parts/Head") as Node2D
 	if head and down >= 1.0:
 		head.self_modulate.a = 0.0
-	_hold_loser(ground + Vector2(0, -34.0 - 760.0 * (1.0 - down * down)), PI + wobble)
+	_hold_loser(ground + Vector2(0, (2.0 if down >= 1.0 else -34.0) - 760.0 * (1.0 - down * down)), PI + wobble)
 
 
 ## Packed inside the prop, which then stays, rolls about or floats up.
@@ -769,7 +770,7 @@ func _swap(ground: Vector2, fall: float) -> void:
 	_prop.position.y -= hop
 	_prop.scale *= Vector2((2.0 - squash) * -way, squash)
 	if _since > 0.6:
-		_bubble = ground + Vector2(way * 96.0, -262.0 - 0.3 * hop) # Remembers better days.
+		_bubble = ground + Vector2(way * 112.0, -208.0 - 0.3 * hop) # Remembers better days.
 
 
 ## Falls onto the rival, who has to keep it on.
@@ -1204,24 +1205,30 @@ func _draw() -> void:
 			draw_style_box(Style.box(Color("a8623e"), 3, 5), Rect2(x, _shelf.position.y + 8.0, 18.0, _shelf.size.y - 4.0))
 		draw_style_box(Style.box(Color("c98d55"), 6, 5), Rect2(_shelf.position - Vector2(0, 2), Vector2(_shelf.size.x, 24.0)))
 	if _hole != Vector2.INF:
-		# Earth thrown up around the neck.
-		for is_rim: bool in [true, false]:
+		# One heap, with stones in it.
+		var heap := PackedVector2Array()
+		for i in 25:
+			var turn := PI + PI * i / 24.0
+			heap.append(_hole + Vector2(cos(turn) * 92.0, sin(turn) * (52.0 + 5.0 * sin(i * 1.7))) * _hole_size + Vector2(0, 14))
+		if _hole_size.y > 0.05:
+			draw_colored_polygon(heap, Color("8a5a34"))
+			heap.append(heap[0])
+			draw_polyline(heap, Style.INK, 9.0, true)
 			for i in 7:
-				var at := _hole + Vector2((i - 3) * 27.0, -8.0 - 13.0 * (3 - absi(i - 3)) * 0.8) * _hole_size
-				var wide := 20.0 * maxf(_hole_size.x, 0.2) if _hole_size != Vector2.ONE else 20.0
-				draw_circle(at, wide + 5.0 if is_rim else wide, Style.INK if is_rim else Color("8a5a34") if i % 2 else Color("a8733f"))
+				draw_circle(_hole + Vector2((i - 3) * 22.0, -8.0 - 14.0 * (i % 2)) * _hole_size, 6.0, Color("b8834c"))
 	if _ooze != Vector2.INF and _oozed > 0.0:
 		# Down over the head, slower and slower.
 		for is_rim: bool in [true, false]:
-			for i in 6:
-				var at := _ooze + Vector2(_ooze_side * i * 17.0 * _oozed, 4.0 * sin(i * 1.9) + 2.0 * i)
-				var wide := (24.0 - 1.5 * i) * minf(1.0, _oozed * 1.6)
+			for i in 5:
+				var at := _ooze + Vector2(_ooze_side * i * 16.0 * _oozed, 4.0 * sin(i * 1.9) + 2.0 * i)
+				var wide := (17.0 - 1.5 * i) * minf(1.0, _oozed * 1.6)
 				var drip := at + Vector2(0, (26.0 + 30.0 * absf(sin(i * 2.3))) * _oozed)
 				var color := Style.INK if is_rim else Color("fffaf0")
 				var more := 5.0 if is_rim else 0.0
 				draw_circle(at, wide + more, color)
-				draw_line(at, drip, color, 17.0 + more * 2.0)
-				draw_circle(drip, 8.5 + more, color)
+				if i % 2 == 0:
+					draw_line(at, drip, color, 13.0 + more * 2.0)
+					draw_circle(drip, 6.5 + more, color)
 	if _bubble != Vector2.INF:
 		for dot: Array in [[Vector2(-way * 62.0, 92.0), 9.0], [Vector2(-way * 46.0, 68.0), 14.0], [Vector2.ZERO, 58.0]]:
 			draw_circle(_bubble + dot[0], dot[1] + 5.0, Style.INK)

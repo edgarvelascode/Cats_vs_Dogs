@@ -222,7 +222,7 @@ func ice_fishing(ground: Vector2, fall: float) -> void:
 ## Right on the button.
 func curling(ground: Vector2, fall: float) -> void:
 	const SECOND := 1.25
-	var house := ground + Vector2(way * 190.0, 4.0)
+	var house := Vector2(_in_view(ground.x + way * 190.0, 170.0), ground.y + 4.0)
 	var rings: Array = [[92.0, Color("5fa8e8")], [66.0, Color.WHITE], [42.0, Color("e8433f")], [18.0, Color.WHITE]]
 	for ring: Array in rings:
 		_oval(house, ring[0] * ease(minf(1.0, fall * 1.4), 0.4), ring[1])
@@ -232,7 +232,7 @@ func curling(ground: Vector2, fall: float) -> void:
 	var hit := maxf(0.0, _since - SECOND)
 	if hit > 0.0:
 		# As far as the fence, still sitting on it.
-		var fence := _in_view(house.x + way * 600.0, 120.0)
+		var fence := _in_view(house.x + way * 600.0, 170.0)
 		stone.x += way * minf(700.0 * hit * hit + 160.0 * hit, maxf(0.0, (fence - house.x) * way))
 		if is_equal_approx(stone.x, fence):
 			_bump("fence", stone, 0.7)
@@ -252,6 +252,7 @@ func curling(ground: Vector2, fall: float) -> void:
 		# Somebody had one stone left.
 		var come := _part(SECOND - 0.3, 0.3)
 		var other := _home.lerp(house + Vector2(-way * 130.0, 0), come) + Vector2(way * minf(hit, 0.6) * 90.0, 0)
+		other.x = way * minf(other.x * way, stone.x * way - 150.0)
 		_put("curling_stone", other + Vector2(0, -40.0), 0.7, 0.0, false, 1)
 		if come >= 1.0:
 			_bump("knock", house + Vector2(-way * 60.0, -30.0), 0.8)

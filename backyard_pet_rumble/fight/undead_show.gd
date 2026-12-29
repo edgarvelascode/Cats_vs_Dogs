@@ -329,7 +329,8 @@ func escargot(ground: Vector2, fall: float) -> void:
 		return
 	_land(ground)
 	suffering.act_out(Fighter.State.STUNNED)
-	loser.modulate = Color(0.82, 1.08, 0.7)
+	loser.modulate = Color(0.82, 1.08, 0.7) * (1.7 if suffering.pet.color.get_luminance() < 0.45 else 1.0)
+	loser.modulate.a = 1.0
 	var flat := _part(REACH, 0.5)
 	# Comes unstuck again, one end at a time.
 	var up := _part(REACH + OVER + 0.1, 0.5)
