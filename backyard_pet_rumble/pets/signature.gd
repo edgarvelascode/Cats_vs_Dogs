@@ -11,7 +11,7 @@ const FOOT_FAR := PetRig.FOOT_FAR
 ## Which of its own moves the pet is using, or nothing if it has no poses for it.
 static func _key(fighter: Fighter, move: MoveData) -> String:
 	var pet := fighter.pet
-	if move == null or pet.name not in ["Biscuit", "Marmalade", "Peanut", "Echo"]:
+	if move == null or pet.name not in ["Biscuit", "Marmalade", "Peanut", "Echo", "Iggy", "Pocket", "Velvet", "Matilda"]:
 		return ""
 	if move == pet.heavy:
 		return pet.name + " heavy"
@@ -54,7 +54,7 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			pose.squash = 1.0 + 0.12 * p
 			pose.head_turn = -0.3 * p
 			pose.open = p
-			_limbs(pose, Vector2(-62, -160) * p, Vector2(-26, -156) * p, Vector2(-22, 0) * p, Vector2(22, 0) * p)
+			_limbs(pose, Vector2(-112, -146) * p, Vector2(-84, -160) * p, Vector2(-22, 0) * p, Vector2(22, 0) * p)
 		"Biscuit second":
 			# A play bow: nose down, tail wagging in the air.
 			pose.shift = Vector2(-18, 20) * p
@@ -131,18 +131,109 @@ static func windup(fighter: Fighter, move: MoveData, ready: float, clock: float,
 			pose.tail = 0.6 * p
 			pose.open = p
 			_limbs(pose, Vector2(-124, -66.0 + shake) * p, Vector2(78, -136.0 - shake) * p, Vector2(-18, 0) * p, Vector2(18, 0) * p)
-		"Echo second":
-			# Cocks its head, a wing to its ear.
-			pose.lean = 0.18 * p
-			pose.head = Vector2(12, 4) * p
-			pose.head_turn = 0.5 * p
-			_limbs(pose, Vector2(-18, -112) * p, Vector2(-20, 16) * p, Vector2.ZERO, Vector2(8, -12) * p)
+		"Iggy heavy":
+			# Puffs out its throat, chin in the air.
+			pose.shift = Vector2(-18, -6) * p
+			pose.lean = -0.2 * p
+			pose.squash = 1.0 + 0.16 * p
+			pose.belly = 0.5 * p
+			pose.head = Vector2(-10, -30) * p
+			pose.head_turn = -0.5 * p
+			_limbs(pose, Vector2(-66, 6) * p, Vector2(-50, 10) * p)
+		"Iggy first":
+			# Ah... ah...
+			var shiver := sin(clock * 44.0) * 3.0
+			pose.shift = Vector2(-12.0 + shiver, 0) * p
+			pose.lean = -0.4 * p
+			pose.head = Vector2(-14, -10.0 + shiver) * p
+			pose.head_turn = -0.45 * p
+			_limbs(pose, Vector2(-30, -62) * p, Vector2(-14, -58) * p)
+		"Iggy second":
+			# Low down, tail up and waving.
+			pose.shift = Vector2(-16, 18) * p
+			pose.lean = 0.4 * p
+			pose.squash = 1.0 - 0.16 * p
+			pose.head_turn = -0.3 * p
+			pose.tail = 1.0 * p + sin(clock * 26.0) * 0.3
+			_limbs(pose, Vector2(34, 24) * p, Vector2(20, 24) * p, Vector2(-22, 0) * p, Vector2(22, 0) * p)
+		"Pocket heavy":
+			# Swings its long arm back and over.
+			var arm := Vector2.from_angle(lerpf(2.6, 4.4, ready)) * 100.0
+			pose.shift = Vector2(-20, 8) * p
+			pose.lean = -0.3 * p
+			pose.squash = 1.0 - 0.06 * p
+			pose.head_turn = 0.2 * p
+			pose.open = p
+			_limbs(pose, (Vector2(-20, -50) + arm) * p, Vector2(50, -30) * p, Vector2.ZERO, Vector2(14, -20) * p)
+		"Pocket first":
+			# Juggles the bananas first.
+			var turn := sin(clock * 20.0)
+			pose.lean = -0.16 * p
+			pose.head = Vector2(0, -6.0 * absf(turn)) * p
+			pose.head_turn = -0.3 * p
+			pose.open = p
+			_limbs(pose, Vector2(-30, -60.0 + 56.0 * turn) * p, Vector2(10, -60.0 - 56.0 * turn) * p)
+		"Pocket second":
+			# Down on its knuckles.
+			pose.shift = Vector2(-22, 22) * p
+			pose.lean = 0.46 * p
+			pose.squash = 1.0 - 0.18 * p
+			pose.head_turn = -0.4 * p
+			pose.tail = 0.8 * p
+			_limbs(pose, Vector2(-34, 44) * p, Vector2(30, 40) * p, Vector2(-20, 0) * p, Vector2(20, 0) * p)
+		"Velvet heavy":
+			# Rears up with everything spread.
+			var shake := sin(clock * 34.0) * 5.0
+			pose.shift = Vector2(-18, -16) * p
+			pose.lean = -0.5 * p
+			pose.squash = 1.0 + 0.12 * p
+			pose.head_turn = -0.3 * p
+			pose.open = p
+			_limbs(pose, Vector2(-112, -124.0 + shake) * p, Vector2(70, -130.0 - shake) * p, Vector2(30, -26) * p)
+		"Velvet first":
+			# Weaves a net between its paws.
+			var weave := Vector2.from_angle(clock * 18.0) * 30.0
+			pose.lean = -0.14 * p
+			pose.head = Vector2(0, 8) * p
+			pose.head_turn = 0.2 * p
+			pose.open = p
+			_limbs(pose, (Vector2(-16, -40) + weave) * p, (Vector2(30, -40) - weave) * p)
+		"Velvet second":
+			# Turns round to spin.
+			pose.shift = Vector2(-14, 14) * p
+			pose.squash = 1.0 - 0.14 * p
+			pose.flip = smoothstep(0.1, 0.7, ready)
+			pose.lean = -0.2 * p
+			_limbs(pose, Vector2(-70, 20) * p, Vector2(-54, 26) * p)
+		"Matilda heavy":
+			# The glove drops low behind for a big one.
+			pose.shift = Vector2(-26, 20) * p
+			pose.lean = -0.16 * p
+			pose.squash = 1.0 - 0.14 * p
+			pose.head_turn = 0.26 * p
+			pose.tail = 0.3 * p
+			_limbs(pose, Vector2(-112, 30) * p, Vector2(30, -50) * p, Vector2(-24, 0) * p, Vector2(20, 0) * p)
+		"Matilda first":
+			# Sits back on its tail, both feet coming up.
+			pose.shift = Vector2(-26, -20) * p
+			pose.lean = -0.5 * p
+			pose.tail = -0.5 * p
+			pose.head_turn = 0.24 * p
+			_limbs(pose, Vector2(-60, -10) * p, Vector2(-44, -16) * p, Vector2(-4, -44) * p, Vector2(10, -56) * p)
+		"Matilda second":
+			# Bounces and shadow boxes.
+			var beat := sin(clock * 24.0)
+			pose.shift = Vector2(-8, -26.0 * absf(beat)) * p
+			pose.lean = 0.1 * p
+			_limbs(pose, Vector2(46.0 * maxf(0.0, beat), -34) * p, Vector2(46.0 * maxf(0.0, -beat), -44) * p,
+				Vector2(0, -20.0 * absf(beat)) * p, Vector2(0, -20.0 * absf(beat)) * p)
 
 
 ## The blow itself. `hold` is 1 as it lands and falls to 0 while recovering.
 static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, pose: PetRig.Pose) -> void:
 	var key := _key(fighter, move)
-	if key.is_empty():
+	# A wheel or a flurry hits the way it does for everybody.
+	if key.is_empty() or key in ["Peanut second", "Matilda second"]:
 		return
 	pose.clear()
 	match key:
@@ -164,8 +255,8 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 		"Biscuit second":
 			# Skids to a stop on its heels.
 			pose.shift = Vector2(20, 14) * hold
-			pose.lean = -0.34 * hold
-			pose.head_turn = 0.2 * hold
+			pose.lean = -0.6 * hold
+			pose.head_turn = 0.3 * hold
 			pose.tail = 0.6 * hold
 			_limbs(pose, Vector2(56, -40) * hold, Vector2(40, -60) * hold, Vector2(54, 0) * hold, Vector2(40, 0) * hold)
 		"Marmalade heavy":
@@ -203,7 +294,7 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			pose.squash = 1.0 + 0.16 * hold
 			pose.head_turn = -0.3 * hold
 			pose.open = hold
-			_limbs(pose, Vector2(72, -158) * hold, Vector2(-26, 30) * hold, Vector2(4, -34) * hold, Vector2(28, -46) * hold)
+			_limbs(pose, Vector2(112, -92) * hold, Vector2(-26, 30) * hold, Vector2(4, -34) * hold, Vector2(28, -46) * hold)
 		"Peanut first":
 			# Spits with its whole body.
 			pose.shift = Vector2(20, 6) * hold
@@ -214,13 +305,13 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			_limbs(pose, Vector2(-92, 2) * hold, Vector2(-86, -12) * hold, Vector2.ZERO, Vector2(-30, -20) * hold)
 		"Echo heavy":
 			# Both wings come down together.
-			pose.shift = Vector2(34, -14) * hold
-			pose.lean = 0.46 * hold
-			pose.squash = 1.0 - 0.08 * hold
+			pose.shift = Vector2(36, 18) * hold
+			pose.lean = 0.7 * hold
+			pose.squash = 1.0 - 0.2 * hold
 			pose.head_turn = -0.24 * hold
 			pose.tail = -0.6 * hold
 			pose.open = hold
-			_limbs(pose, Vector2(132, 40) * hold, Vector2(112, 8) * hold, Vector2(-16, -20) * hold, Vector2(18, -10) * hold)
+			_limbs(pose, Vector2(112, 72) * hold, Vector2(92, 56) * hold, Vector2(-16, -20) * hold, Vector2(18, -10) * hold)
 		"Echo first":
 			# Throws the whole fan forward.
 			pose.shift = Vector2(20, 0) * hold
@@ -229,16 +320,92 @@ static func strike(fighter: Fighter, move: MoveData, hold: float, clock: float, 
 			pose.tail = -0.4 * hold
 			pose.open = hold
 			_limbs(pose, Vector2(116, -76) * hold, Vector2(96, 4) * hold, Vector2(-14, 0) * hold, Vector2(26, 0) * hold)
-		"Echo second":
-			# Squawks it back, head bobbing and wings flapping.
-			var bob := absf(sin(clock * 22.0))
-			var flap := sin(clock * 30.0) * 30.0
-			pose.shift = Vector2(14, 0) * hold
-			pose.lean = 0.22 * hold
-			pose.head = Vector2(30.0 * bob, -10.0 * bob) * hold
+		"Iggy heavy":
+			# Slams its chin down on the rival.
+			pose.shift = Vector2(56, 16) * hold
+			pose.lean = 0.68 * hold
+			pose.squash = 1.0 - 0.14 * hold
+			pose.head = Vector2(36, 24) * hold
+			pose.head_turn = 0.42 * hold
+			pose.tail = 0.7 * hold
+			_limbs(pose, Vector2(-96, -30) * hold, Vector2(-84, -44) * hold, Vector2(-30, -6) * hold, Vector2(36, 0) * hold)
+		"Iggy first":
+			# CHOO, which knocks it backwards.
+			pose.shift = Vector2(-30, -8) * hold
+			pose.lean = 0.56 * hold
+			pose.squash = 1.0 - 0.16 * hold
+			pose.head = Vector2(44, 16) * hold
+			pose.head_turn = 0.34 * hold
+			_limbs(pose, Vector2(-100, -54) * hold, Vector2(-84, -72) * hold, Vector2(-10, 0) * hold, Vector2(-44, -30) * hold)
+		"Iggy second":
+			# Spins and lashes.
+			pose.shift = Vector2(44, -6) * hold
+			pose.flip = hold
+			pose.lean = 0.34 * hold
+			pose.head_turn = -0.3 * hold
+			pose.tail = -0.9 * hold
+			_limbs(pose, Vector2(30, -70) * hold, Vector2(20, -20) * hold, Vector2(-20, -28) * hold)
+		"Pocket heavy":
+			# Over the top, off its feet.
+			pose.shift = Vector2(44, -22) * hold
+			pose.lean = 0.5 * hold
 			pose.head_turn = -0.24 * hold
+			pose.tail = -0.5 * hold
 			pose.open = hold
-			_limbs(pose, Vector2(-80, -60.0 + flap) * hold, Vector2(-60, -90.0 + flap) * hold, Vector2(-14, 0) * hold, Vector2(20, 0) * hold)
+			_limbs(pose, Vector2(128, -18) * hold, Vector2(-90, -60) * hold, Vector2(-36, -30) * hold, Vector2(20, -34) * hold)
+		"Pocket first":
+			# Both bananas, underarm.
+			pose.shift = Vector2(20, -14) * hold
+			pose.lean = 0.14 * hold
+			pose.squash = 1.0 + 0.1 * hold
+			pose.head_turn = -0.3 * hold
+			pose.open = hold
+			_limbs(pose, Vector2(104, -96) * hold, Vector2(92, -116) * hold, Vector2(0, -20) * hold, Vector2(20, -20) * hold)
+		"Pocket second":
+			# Got it! Hauls it home.
+			pose.shift = Vector2(-20, 6) * hold
+			pose.lean = -0.46 * hold
+			pose.head_turn = 0.3 * hold
+			pose.tail = 0.6 * hold
+			_limbs(pose, Vector2(-48, -72) * hold, Vector2(-30, -66) * hold, Vector2(40, 0) * hold, Vector2(-10, 0) * hold)
+		"Velvet heavy":
+			# Fangs first, the whole spider on top.
+			pose.shift = Vector2(56, 14) * hold
+			pose.lean = 0.76 * hold
+			pose.squash = 1.0 - 0.12 * hold
+			pose.head = Vector2(36, 22) * hold
+			pose.head_turn = 0.3 * hold
+			pose.open = hold
+			_limbs(pose, Vector2(108, 40) * hold, Vector2(86, 8) * hold, Vector2(-44, -18) * hold, Vector2(24, 0) * hold)
+		"Velvet first":
+			# Flings the net wide.
+			pose.shift = Vector2(22, 0) * hold
+			pose.lean = 0.3 * hold
+			pose.head_turn = -0.2 * hold
+			pose.open = hold
+			_limbs(pose, Vector2(118, 20) * hold, Vector2(92, -108) * hold, Vector2(-16, 0) * hold, Vector2(26, 0) * hold)
+		"Velvet second":
+			# Sets the trap down behind itself.
+			pose.shift = Vector2(20, 24) * hold
+			pose.flip = hold
+			pose.squash = 1.0 - 0.2 * hold
+			pose.head_turn = 0.2 * hold
+			_limbs(pose, Vector2(-86, 46) * hold, Vector2(-60, 50) * hold)
+		"Matilda heavy":
+			# A great big hook up into the chin.
+			pose.shift = Vector2(42, -26) * hold
+			pose.lean = 0.3 * hold
+			pose.squash = 1.0 + 0.12 * hold
+			pose.head_turn = -0.3 * hold
+			pose.tail = -0.4 * hold
+			_limbs(pose, Vector2(134, -80) * hold, Vector2(-70, -10) * hold, Vector2(6, -24) * hold, Vector2(30, -10) * hold)
+		"Matilda first":
+			# Both big feet at once.
+			pose.shift = Vector2(34, -34) * hold
+			pose.lean = -0.74 * hold
+			pose.tail = -0.7 * hold
+			pose.head_turn = 0.34 * hold
+			_limbs(pose, Vector2(-70, -40) * hold, Vector2(-50, -56) * hold, Vector2(100, -54) * hold, Vector2(84, -78) * hold)
 
 
 ## In the air, on the way to the rival.
@@ -248,8 +415,8 @@ static func lunge(fighter: Fighter, clock: float, pose: PetRig.Pose) -> void:
 			# Gallops at the rival, front paws then back paws.
 			var beat := sin(clock * 22.0)
 			pose.clear()
-			pose.shift = Vector2(10, -22.0 * absf(beat))
-			pose.lean = 0.56 + 0.2 * beat
+			pose.shift = Vector2(10, -40.0 * absf(beat))
+			pose.lean = 0.9 + 0.2 * beat
 			pose.head_turn = -0.34
 			pose.tail = -0.3 + 0.3 * beat
 			_limbs(pose, Vector2(30.0 + 70.0 * beat, 16.0 - 30.0 * maxf(0.0, beat)), Vector2(16.0 + 66.0 * beat, 8),
@@ -264,3 +431,12 @@ static func lunge(fighter: Fighter, clock: float, pose: PetRig.Pose) -> void:
 			pose.tail = -0.55
 			pose.open = 1.0
 			_limbs(pose, Vector2(122, -40), Vector2(104, -60), Vector2(-60, -34), Vector2(-66, -18))
+		"Pocket second":
+			# One arm stretched as far as it goes.
+			pose.clear()
+			pose.shift = Vector2(20, -6)
+			pose.lean = 0.8
+			pose.head_turn = -0.45
+			pose.tail = -0.6
+			pose.open = 1.0
+			_limbs(pose, Vector2(146, -34), Vector2(-90, -20), Vector2(-56, -26), Vector2(-40, -6))
