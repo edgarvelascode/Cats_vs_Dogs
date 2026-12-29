@@ -117,8 +117,8 @@ func _process(delta: float) -> void:
 	_camera.offset = Vector2(randf_range(-shaken, shaken), randf_range(-shaken, shaken))
 
 
-func _on_boom(at: Vector2, strength: float) -> void:
+func _on_boom(at: Vector2, strength: float, is_main: bool) -> void:
 	_shake = maxf(_shake, 20.0 * strength)
-	FinisherShow.burst(_effects, pet, at, strength)
-	if strength >= 1.0:
+	FinisherShow.burst(_effects, pet, at, strength, is_main)
+	if is_main:
 		Sound.cry(victim, true, 0.88)

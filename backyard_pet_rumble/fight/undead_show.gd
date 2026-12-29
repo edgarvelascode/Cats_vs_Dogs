@@ -1,5 +1,5 @@
 class_name UndeadShow
-extends OwnShow
+extends FinisherShow
 ## The finishers of the undead pets.
 
 const EARTH := Color("5a3a2a")
@@ -11,14 +11,14 @@ const WATER := Color("7cc4a0")
 # ---- Rattles ----
 
 ## He knows every hole in this yard.
-func dig_site(ground: Vector2, fall: float) -> void:
+func dig_site(ground: Vector2) -> void:
 	## When and in which hole the rival comes up.
 	const POPS: Array[Vector2] = [Vector2(0.3, 1), Vector2(0.72, -1), Vector2(1.12, 1), Vector2(1.55, 0)]
 	const STAY := 0.27
 	for i in 3:
-		_oval(ground + Vector2((i - 1) * 128.0, 4), 54.0 * ease(minf(1.0, fall * 1.3), 0.4), EARTH, MUD)
-	if fall < 1.0:
-		_squash(1.0, 1.0 - 0.95 * maxf(0.0, fall - 0.6) / 0.4)
+		_oval(ground + Vector2((i - 1) * 128.0, 4), 54.0 * ease(minf(1.0, _fall * 1.3), 0.4), EARTH, MUD)
+	if _fall < 1.0:
+		_squash(1.0, 1.0 - 0.95 * maxf(0.0, _fall - 0.6) / 0.4)
 		suffering.act_out(Fighter.State.STUNNED)
 		return
 	_bump("in", ground, 0.4)
@@ -62,14 +62,14 @@ func dig_site(ground: Vector2, fall: float) -> void:
 
 
 ## Every bone has a note in it.
-func bone_solo(ground: Vector2, fall: float) -> void:
+func bone_solo(ground: Vector2) -> void:
 	const TUNE: Array[int] = [0, 2, 4, 2, 5, 3, 1, 4, 0, 5, 2]
 	const BEAT := 0.21
 	const BARS := 6
 	const NOTES: Array[float] = [0.7, 0.8, 0.9, 1.05, 1.2, 1.4]
 	var number := mini(int(_since / BEAT), TUNE.size() - 1)
 	var t := fmod(_since, BEAT) / BEAT if _since < BEAT * TUNE.size() else 1.0
-	var out := ease(minf(1.0, fall * 1.3), 0.4)
+	var out := ease(minf(1.0, _fall * 1.3), 0.4)
 	for i in BARS:
 		var hit := (1.0 - t) * float(i == TUNE[number] and _since > 0.0 and t < 1.0)
 		var at := ground + Vector2((i - 2.5) * 54.0 * way, 10.0 + 9.0 * hit)
@@ -81,13 +81,13 @@ func bone_solo(ground: Vector2, fall: float) -> void:
 			_dot(at + arm * side + Vector2(6, 0), 10.0, white)
 			_dot(at + arm * side - Vector2(6, 0), 10.0, white)
 		_line(PackedVector2Array([at - arm, at + arm]), white, 13.0)
-	if fall < 1.0:
-		loser.position.y -= sin(fall * PI) * 90.0
+	if _fall < 1.0:
+		loser.position.y -= sin(_fall * PI) * 90.0
 		return
 	_land(ground)
 	suffering.act_out(Fighter.State.STUNNED)
 	if _since < BEAT * TUNE.size():
-		_keep_striking(MoveData.Motion.SWAT, BEAT * 2.0)
+		_strike(MoveData.Motion.SWAT, HIT + number * BEAT, 0.1, 0.1)
 		if _once("note %d" % number):
 			var bar := ground + Vector2((TUNE[number] - 2.5) * 54.0 * way, 0)
 			Sound.play(preload("res://sounds/bell.wav"), NOTES[TUNE[number]] * 1.3, -9.0)
@@ -103,27 +103,27 @@ func bone_solo(ground: Vector2, fall: float) -> void:
 
 
 ## His head gets carried away.
-func chew_toy(ground: Vector2, fall: float) -> void:
+func chew_toy(ground: Vector2) -> void:
 	const SPIT := 1.35
 	const BACK := 1.75
 	var head: Node2D = winner.get_node("Parts/Head")
-	head.visible = fall <= 0.0 or _since > BACK + 0.25
-	if fall <= 0.0 or _since > BACK + 0.25:
+	head.visible = _fall <= 0.0 or _since > BACK + 0.25
+	if _fall <= 0.0 or _since > BACK + 0.25:
 		loser.position = _spat_out(ground)
 		return
 	var mouth := ground + Vector2(-way * 20.0, -104.0)
 	var from := _home + Vector2(way * 10.0, -150.0)
 	var home := _part(BACK, 0.25)
-	var come := ease(fall, 1.6) * (1.0 - home)
+	var come := ease(_fall, 1.6) * (1.0 - home)
 	var size := lerpf(0.35, 1.25, come)
 	var shake := sin(_since * 24.0) * (1.0 - _part(SPIT - 0.2, 0.15)) * float(_since > 0.12)
 	var at := from.lerp(mouth, come) + Vector2(shake * 46.0, -26.0 * absf(shake))
 	var turn := shake * 0.3
-	var open := 1.0 - fall * fall if _since == 0.0 else 0.18 + _part(SPIT, 0.08) * 0.9 * (1.0 - home)
+	var open := 1.0 - _fall * _fall if _since == 0.0 else 0.18 + _part(SPIT, 0.08) * 0.9 * (1.0 - home)
 	for i in 2:
 		var jaw := _put(["skull_jaw", "skull_top"][i], at + Vector2(0, [38.0, -46.0][i] * open * size).rotated(turn), size, turn + [0.34, -0.3][i] * open * way)
 		jaw.scale.x *= way
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	_land(ground)
 	acting.act_out(Fighter.State.GUARD)
@@ -159,14 +159,14 @@ func _spat_out(ground: Vector2) -> Vector2:
 # ---- Nine ----
 
 ## She's in there somewhere.
-func stop_hitting_yourself(ground: Vector2, fall: float) -> void:
+func stop_hitting_yourself(ground: Vector2) -> void:
 	const BEAT := 0.34
 	const HITS := 5
 	const OUT := BEAT * HITS + 0.1
-	if fall < 1.0:
+	if _fall < 1.0:
 		acting.act_out(Fighter.State.DASH, MoveData.Motion.BITE, 0.0, way * 2.0)
-		winner.position = _home.lerp(ground, fall * fall)
-		winner.modulate.a = 1.0 - 0.8 * fall
+		winner.position = _home.lerp(ground, _fall * _fall)
+		winner.modulate.a = 1.0 - 0.8 * _fall
 		return
 	_bump("in", ground, 0.3)
 	if _since < OUT:
@@ -197,7 +197,7 @@ func stop_hitting_yourself(ground: Vector2, fall: float) -> void:
 
 
 ## All of them, for once in agreement.
-func the_other_eight(ground: Vector2, fall: float) -> void:
+func the_other_eight(ground: Vector2) -> void:
 	const LIFT := 0.35
 	var up := ease(_part(0.0, LIFT), 0.5)
 	var walked := maxf(0.0, _since - LIFT)
@@ -208,12 +208,12 @@ func the_other_eight(ground: Vector2, fall: float) -> void:
 		# Four underneath, and four behind, looking sad about it.
 		var place := Vector2(way * (i - 1.5) * 62.0, -34.0) if is_bearer else Vector2(way * (-190.0 - (i - 4) * 74.0), -40.0 - 46.0 * ((i - 4) % 2))
 		var bob := Vector2(0, absf(sin(walked * 8.0 + i * 0.7)) * -11.0)
-		var late := clampf(fall * 1.5 - i * 0.06, 0.0, 1.0)
+		var late := clampf(_fall * 1.5 - i * 0.06, 0.0, 1.0)
 		var from := _home + Vector2(-way * 420.0, -260.0 - 50.0 * (i % 3))
-		var ghost := _put("res://pets/nine/life_%d.png" % (i + 1), from.lerp(ground + place + Vector2(march, 0), ease(late, 0.5)) + bob, 0.44, 0.06 * sin(_clock * 6.0 + i), not is_bearer)
+		var ghost := _put("nine/life_%d" % (i + 1), from.lerp(ground + place + Vector2(march, 0), ease(late, 0.5)) + bob, 0.44, 0.06 * sin(_clock * 6.0 + i), not is_bearer)
 		ghost.scale.x *= way
 		ghost.modulate.a = 0.92
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	_land(ground)
 	suffering.act_out(Fighter.State.STUNNED if _since < LIFT else Fighter.State.KNOCKED_OUT)
@@ -227,20 +227,20 @@ func the_other_eight(ground: Vector2, fall: float) -> void:
 
 
 ## There was one frame left.
-func hang_in_there(ground: Vector2, fall: float) -> void:
+func hang_in_there(ground: Vector2) -> void:
 	const IN := 0.45
 	const SLIP := 1.3
 	var nail := ground + Vector2(0, -352.0)
-	var drop := SKY * (1.0 - fall * fall)
+	var drop := SKY * (1.0 - _fall * _fall)
 	var swing := 0.22 * exp(-_since * 2.4) * cos(_since * 9.0) if _since > 0.0 else 0.0
 	var slipped := _part(SLIP, 0.12)
 	swing += way * slipped * (0.42 + 0.16 * exp(-(_since - SLIP) * 5.0) * cos((_since - SLIP) * 20.0))
 	var hang := func(down: Vector2) -> Vector2: return nail + down.rotated(swing) - Vector2(0, drop)
-	if fall <= 0.0:
+	if _fall <= 0.0:
 		return
 	_put("portrait_back", hang.call(Vector2(0, 146.0)), 1.0, swing, true)
 	_put("portrait", hang.call(Vector2(0, 146.0)), 1.0, swing)
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	_land(ground)
 	_dot(nail, 6.0, Color("c4cee2"))
@@ -259,7 +259,7 @@ func hang_in_there(ground: Vector2, fall: float) -> void:
 # ---- Bubbles ----
 
 ## Three good pumps.
-func unclogged(ground: Vector2, fall: float) -> void:
+func unclogged(ground: Vector2) -> void:
 	const PUMPS := 3
 	const BEAT := 0.34
 	const POP := BEAT * PUMPS + 0.4
@@ -273,8 +273,8 @@ func unclogged(ground: Vector2, fall: float) -> void:
 		high = 1.0 + 0.95 * ease(_part(BEAT * PUMPS, 0.4), 2.0)
 	var top := -178.0 * high
 	if _since < POP:
-		_put("plunger", ground + Vector2(sin(_clock * 50.0) * 4.0 * float(high > 1.2), top - 88.0 - SKY * (1.0 - fall * fall)), 0.86)
-		if fall < 1.0:
+		_put("plunger", ground + Vector2(sin(_clock * 50.0) * 4.0 * float(high > 1.2), top - 88.0 - SKY * (1.0 - _fall * _fall)), 0.86)
+		if _fall < 1.0:
 			return
 		_land(ground)
 		suffering.act_out(Fighter.State.STUNNED)
@@ -296,7 +296,7 @@ func unclogged(ground: Vector2, fall: float) -> void:
 
 
 ## You could walk away from it. If it weren't for the slime.
-func escargot(ground: Vector2, fall: float) -> void:
+func escargot(ground: Vector2) -> void:
 	const REACH := 1.45
 	const OVER := 0.8
 	var crept := _part(0.0, REACH + OVER)
@@ -304,18 +304,18 @@ func escargot(ground: Vector2, fall: float) -> void:
 	var pulse := sin(_since * 8.0)
 	var start := -way * 330.0
 	var goal := way * 210.0
-	var x := lerpf(start, goal, crept) + pulse * 7.0 - way * 260.0 * (1.0 - fall)
+	var x := lerpf(start, goal, crept) + pulse * 7.0 - way * 260.0 * (1.0 - _fall)
 	var snail := _put("big_snail", ground + Vector2(x, -128.0 + 4.0), 1.0)
 	snail.scale *= Vector2(way * (1.0 + 0.07 * pulse), 1.0 - 0.05 * pulse)
-	if fall <= 0.0:
+	if _fall <= 0.0:
 		return
 	var trail_from := ground + Vector2(start - way * 200.0, 6.0)
 	var trail_to := ground + Vector2(x, 6.0)
 	_floor_drawings.append(func() -> void:
 		_floor.draw_line(trail_from, trail_to, Color(SLIME, 0.8), 17.0, true)
 		_floor.draw_line(trail_from - Vector2(0, 4), trail_to - Vector2(0, 4), Color(1, 1, 1, 0.45), 4.0, true))
-	_oval(ground + Vector2(0, 6), 88.0 * ease(minf(1.0, fall), 0.4), SLIME, Color("6f9f56"), 0.2)
-	if fall < 1.0:
+	_oval(ground + Vector2(0, 6), 88.0 * ease(minf(1.0, _fall), 0.4), SLIME, Color("6f9f56"), 0.2)
+	if _fall < 1.0:
 		return
 	_bump("stuck", ground, 0.4)
 	if _since < REACH:
@@ -340,7 +340,7 @@ func escargot(ground: Vector2, fall: float) -> void:
 
 
 ## Goes off every day at the same time.
-func old_faithful(ground: Vector2, fall: float) -> void:
+func old_faithful(ground: Vector2) -> void:
 	const RUMBLE := 0.55
 	var shaking := _part(0.1, RUMBLE - 0.1) * float(_since < RUMBLE)
 	var jitter := Vector2(sin(_clock * 60.0) * 7.0 * shaking, 0)
@@ -348,10 +348,10 @@ func old_faithful(ground: Vector2, fall: float) -> void:
 	if _since > RUMBLE:
 		var out := _since - RUMBLE
 		high = (195.0 + 34.0 * sin(out * 8.0)) * ease(minf(1.0, out / 0.18), 0.4)
-	if fall > 0.0:
-		_put("toilet_bowl", ground + jitter + Vector2(0, -96.0 - SKY * (1.0 - fall * fall)), 1.1, 0.0, true)
-	if fall < 1.0:
-		loser.position.y -= 84.0 * fall
+	if _fall > 0.0:
+		_put("toilet_bowl", ground + jitter + Vector2(0, -96.0 - SKY * (1.0 - _fall * _fall)), 1.1, 0.0, true)
+	if _fall < 1.0:
+		loser.position.y -= 84.0 * _fall
 		return
 	_bump("sat", ground, 0.6)
 	suffering.act_out(Fighter.State.READY if _since < 0.2 else Fighter.State.STUNNED)
@@ -388,14 +388,14 @@ func old_faithful(ground: Vector2, fall: float) -> void:
 # ---- Count Nibbles ----
 
 ## Use fresh.
-func garlic_press(ground: Vector2, fall: float) -> void:
+func garlic_press(ground: Vector2) -> void:
 	const SQUEEZES: Array[float] = [0.0, 0.5, 1.0]
 	const HIGHS: Array[float] = [0.56, 0.34, 0.16]
 	const OPEN := 1.5
 	var high := 1.0
 	var gap := 1.0
 	for i in SQUEEZES.size():
-		if _since > SQUEEZES[i] and fall >= 1.0:
+		if _since > SQUEEZES[i] and _fall >= 1.0:
 			high = lerpf(high, HIGHS[i], _part(SQUEEZES[i], 0.1))
 			gap = high + 0.2 * _part(SQUEEZES[i] + 0.14, 0.16)
 			if _since > SQUEEZES[i] + 0.1:
@@ -403,13 +403,13 @@ func garlic_press(ground: Vector2, fall: float) -> void:
 	gap += 3.4 * ease(_part(OPEN, 0.4), 2.0)
 	var out := _part(OPEN, 0.3)
 	_put("press_bottom", ground + Vector2(0, -30.0), 1.1, 0.0, true)
-	var lid := ground + Vector2(0, -74.0 - 190.0 * gap - SKY * (1.0 - fall * fall))
-	if fall >= 1.0 and _since < OPEN:
+	var lid := ground + Vector2(0, -74.0 - 190.0 * gap - SKY * (1.0 - _fall * _fall))
+	if _fall >= 1.0 and _since < OPEN:
 		# The hinge.
 		_line(PackedVector2Array([ground + Vector2(way * 122.0, 28.0), ground + Vector2(way * 146.0, -70.0), lid + Vector2(way * 118.0, -34.0)]), Color("c4cee2"), 13.0)
 	_put("press_top", lid, 1.1, way * 0.02 * sin(_clock * 40.0) * float(_since < OPEN)).scale.x *= -way
-	if fall < 1.0:
-		loser.position.y -= 34.0 * fall
+	if _fall < 1.0:
+		loser.position.y -= 34.0 * _fall
 		return
 	_land(ground)
 	acting.act_out(Fighter.State.GUARD if _since < OPEN else Fighter.State.WON)
@@ -428,11 +428,11 @@ func garlic_press(ground: Vector2, fall: float) -> void:
 
 
 ## One size fits nobody.
-func does_not_fit(ground: Vector2, fall: float) -> void:
+func does_not_fit(ground: Vector2) -> void:
 	const SLAMS: Array[float] = [0.0, 0.45]
 	const JUMP := 0.85
 	const SIT := 1.2
-	var open := 1.0 - fall * fall
+	var open := 1.0 - _fall * _fall
 	for slam in SLAMS:
 		if _since > slam and slam + 0.45 > _since:
 			var t := (_since - slam) / 0.45
@@ -443,10 +443,10 @@ func does_not_fit(ground: Vector2, fall: float) -> void:
 		# Somebody would like a word.
 		open += 0.06 * maxf(0.0, sin(_clock * 24.0)) * maxf(0.0, sin(_clock * 4.0))
 	var bed := ground + Vector2(0, -44.0)
-	if fall <= 0.0:
+	if _fall <= 0.0:
 		return
 	_put("coffin_bed", bed, 1.12)
-	var lid := _put("coffin_lid", bed + Vector2(-way * 20.0 * open, -46.0 - 150.0 * open - 420.0 * (1.0 - fall)), 1.12, -way * open * 0.5)
+	var lid := _put("coffin_lid", bed + Vector2(-way * 20.0 * open, -46.0 - 150.0 * open - 420.0 * (1.0 - _fall)), 1.12, -way * open * 0.5)
 	lid.z_index = 1
 	suffering.act_out(Fighter.State.KNOCKED_OUT)
 	loser.position = ground + Vector2(way * 20.0, -58.0)
@@ -461,7 +461,7 @@ func does_not_fit(ground: Vector2, fall: float) -> void:
 		loser.rotation = side * (PI / 2.0 + 0.09 * sin(_clock * 13.0))
 		loser.position = ground + Vector2(side * 52.0, -66.0)
 		_dazed = ground + Vector2(side * 186.0, -150.0)
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	for i in SLAMS.size():
 		if _since > SLAMS[i]:
@@ -480,14 +480,14 @@ func does_not_fit(ground: Vector2, fall: float) -> void:
 
 
 ## They sleep all day. You get used to the smell.
-func hang_out(ground: Vector2, fall: float) -> void:
+func hang_out(ground: Vector2) -> void:
 	const DOGS: Array[String] = ["pug", "beagle", "chihuahua"]
 	const UP := 0.75
 	var perch := ground + Vector2(0, -392.0)
 	var t := ease(_part(0.05, UP), 0.7)
 	var sway := sin(_clock * 2.0) * 0.09 * _part(UP, 0.4)
-	_put("branch", perch + Vector2(0, -260.0 * (1.0 - ease(fall, 0.4))), 1.45, 0.0, true)
-	if fall <= 0.0:
+	_put("branch", perch + Vector2(0, -260.0 * (1.0 - ease(_fall, 0.4))), 1.45, 0.0, true)
+	if _fall <= 0.0:
 		return
 	var body := (ground + Vector2(0, -MIDDLE)).lerp(perch + Vector2(0, 118.0), t)
 	for i in 3:
@@ -495,14 +495,14 @@ func hang_out(ground: Vector2, fall: float) -> void:
 		var flying := _since < UP + 0.15
 		var grip := body + Vector2(side * 84.0, -90.0)
 		var from := _home + Vector2(-way * 380.0, -340.0 + 70.0 * i)
-		var at := from.lerp(grip, ease(minf(1.0, fall * 1.2), 0.6)) if _since == 0.0 else grip
+		var at := from.lerp(grip, ease(minf(1.0, _fall * 1.2), 0.6)) if _since == 0.0 else grip
 		# One on either side, and one that won't let go.
 		var roost := perch + Vector2(side * 122.0 if i != 1 else way * 190.0, 66.0)
 		at = at.lerp(roost, _part(UP + 0.1, 0.35)) + Vector2(0, sin(_clock * 9.0 + i) * 7.0 * float(flying))
-		var bat := _put("res://pets/nibbles/%s_bat.png" % DOGS[i], at, 0.95, PI * _part(UP + 0.2, 0.25) + (sway if not flying else 0.0))
+		var bat := _put("nibbles/%s_bat" % DOGS[i], at, 0.95, PI * _part(UP + 0.2, 0.25) + (sway if not flying else 0.0))
 		bat.hframes = 2
 		bat.frame = int(_clock * 11.0 + i) % 2 if _since < UP + 0.45 else 1
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	_land(ground)
 	var turned := ease(_part(UP - 0.3, 0.35), 0.6)
@@ -515,7 +515,7 @@ func hang_out(ground: Vector2, fall: float) -> void:
 # ---- Patches ----
 
 ## A very good likeness.
-func mini_you(ground: Vector2, fall: float) -> void:
+func mini_you(ground: Vector2) -> void:
 	const SHAKE := 0.6
 	const SPIN := 1.15
 	const SLAM := 1.6
@@ -548,11 +548,11 @@ func mini_you(ground: Vector2, fall: float) -> void:
 		turn = way * dangled * (PI + 0.3 * sin(_since * 4.0))
 	small.position = hand.lerp(_home + Vector2(way * 84.0, 0), _part(SLAM, 0.09) * (1.0 - dangled)) + move_by * 26.0 + Vector2(0, 40.0 * (1.0 - _part(SLAM, 0.09)) - 26.0 * dangled)
 	small.rotation = turn
-	small.scale = Vector2(-way, 1.0) * _tall * 0.36 * size * ease(minf(1.0, fall * 1.5), 0.4)
-	if _since < 0.12 and fall > 0.5:
+	small.scale = Vector2(-way, 1.0) * _tall * 0.36 * size * ease(minf(1.0, _fall * 1.5), 0.4)
+	if _since < 0.12 and _fall > 0.5:
 		# It only hurts a little.
-		_put("needle", small.position + Vector2(-way * lerpf(90.0, 34.0, _part(-0.2, 0.3) if _since > 0.0 else (fall - 0.5) * 2.0), -44.0), 0.44, way * 0.4).scale.x *= way
-	if fall < 1.0:
+		_put("needle", small.position + Vector2(-way * lerpf(90.0, 34.0, _part(-0.2, 0.3) if _since > 0.0 else (_fall - 0.5) * 2.0), -44.0), 0.44, way * 0.4).scale.x *= way
+	if _fall < 1.0:
 		return
 	_bump("poke", ground + Vector2(0, -90.0), 0.4)
 	suffering.act_out(Fighter.State.STUNNED)
@@ -595,15 +595,15 @@ var _doll_rig: PetRig
 
 
 ## She only wanted to help with that.
-func loose_thread(ground: Vector2, fall: float) -> void:
+func loose_thread(ground: Vector2) -> void:
 	const GONE := 1.35
 	var thread := suffering.pet.color.lightened(0.15)
 	var hand := _home + Vector2(way * (54.0 + 26.0 * sin(_since * 22.0) * float(_since < GONE)), -118.0 + 16.0 * cos(_since * 22.0) * float(_since < GONE))
 	var t := _part(0.0, GONE)
 	var left := 1.0 - t
-	if fall < 1.0:
-		var end := hand.lerp(ground + Vector2(-way * 40.0, -30.0), ease(fall, 0.5))
-		if fall > 0.0:
+	if _fall < 1.0:
+		var end := hand.lerp(ground + Vector2(-way * 40.0, -30.0), ease(_fall, 0.5))
+		if _fall > 0.0:
 			_line(PackedVector2Array([hand, end]), thread, 4.0)
 		return
 	_bump("hooked", ground + Vector2(0, -40.0), 0.3)
@@ -633,9 +633,9 @@ func loose_thread(ground: Vector2, fall: float) -> void:
 
 
 ## The instructions were for a lamp.
-func wrong_way_up(ground: Vector2, fall: float) -> void:
+func wrong_way_up(ground: Vector2) -> void:
 	const DONE := 1.05
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	_land(ground)
 	if _since < DONE:

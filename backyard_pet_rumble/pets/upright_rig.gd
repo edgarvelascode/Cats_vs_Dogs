@@ -595,10 +595,10 @@ func _lunge_pose(fighter: Fighter, pose: Pose) -> void:
 			pose.tail = -0.4
 
 
-func _show_face(face: Texture2D) -> void:
-	_head.texture = head_hurt if suffers and head_hurt else face
+func _show_face(usual: Texture2D) -> void:
+	_head.texture = _face_to_show(usual)
 	if tail_attack:
-		var is_out := face == head_attack
+		var is_out := usual == head_attack
 		_tail.texture = tail_attack if is_out else _tail_calm
 		_tail.offset = tail_attack_offset if is_out else _tail_calm_offset
 
@@ -620,7 +620,7 @@ func _place(fighter: Fighter) -> void:
 	# Lean from the hips, and squash towards the ground.
 	var hips := Vector2(0, -46)
 	var body := (
-		Transform2D(0.0, pose.shift + Vector2(0, bob) + hips)
+		Transform2D(0.0, pose.shift + Vector2(0, bob + 34.0 * splits) + hips)
 		* Transform2D(pose.lean + sway, Vector2.ZERO)
 		* Transform2D(0.0, Vector2(2.0 - squash, squash), 0.0, Vector2.ZERO)
 		* Transform2D(0.0, -hips)
@@ -639,6 +639,7 @@ func _place(fighter: Fighter) -> void:
 			var step := _run_step(_phase + (0.5 if i == FOOT_FAR else 0.0)) * Vector2(pace, minf(1.3, pose.gait))
 			# The feet come together under the body while running.
 			var foot := limb.rest * Vector2(1.0 - 0.6 * pace, 1.0) + pose.limbs[i] + step
+			foot.x += 78.0 * splits * (1.0 if i == FOOT_FAR else -1.0)
 			if fighter.y < 1.0:
 				foot.y = minf(foot.y, limb.rest.y)
 			var raised := clampf((limb.rest.y - foot.y) / 40.0, 0.0, 1.0)
@@ -649,6 +650,9 @@ func _place(fighter: Fighter) -> void:
 			var swing := sin((_phase + (0.5 if i == HAND_FAR else 0.0)) * TAU) * 9.0 * pace * float(fighter.state == Fighter.State.READY)
 			var hand := body * limb.rest + pose.limbs[i] + Vector2(swing, 0)
 			var out := clampf(pose.limbs[i].length() / 50.0, 0.0, 1.0)
+			if i == HAND_NEAR and grip != Vector2.INF:
+				hand = _grip_in_parts()
+				out = 1.0
 			limb.open = pose.open > 0.35 and out > 0.6
 			limb.hand_size = 1.0 + 0.28 * pose.open * out
 			limb.reach_for(joint, hand, (hand - joint).angle() * out)

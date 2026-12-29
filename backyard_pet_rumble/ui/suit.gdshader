@@ -1,6 +1,8 @@
 shader_type canvas_item;
 // Draws cloth over a body, or a sleeve over a limb. Outlines stay as they are.
 
+// Everything lower than this is hidden.
+uniform float grass = 100000.0;
 uniform sampler2D cloth : source_color, filter_linear_mipmap;
 // The part of the picture that the body fills.
 uniform vec4 area = vec4(0.0, 0.0, 1.0, 1.0);
@@ -11,9 +13,11 @@ uniform vec4 cuff : source_color = vec4(1.0);
 uniform vec2 ends = vec2(0.72, 0.86);
 
 varying vec4 tint;
+varying float height;
 
 void vertex() {
 	tint = COLOR; // Limbs on the far side are darker.
+	height = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
 }
 
 void fragment() {
@@ -33,5 +37,5 @@ void fragment() {
 		over.rgb *= mix(vec3(0.7, 0.62, 0.78), vec3(1.0), smoothstep(-0.1, 0.12, at.x * 0.8 - (at.y - 0.8)));
 	}
 	over.rgb = mix(over.rgb, vec3(0.17, 0.13, 0.19), min(hem, 1.0));
-	COLOR = vec4(over.rgb * tint.rgb, own.a * over.a * (1.0 - is_ink));
+	COLOR = vec4(over.rgb * tint.rgb, own.a * over.a * (1.0 - is_ink) * step(height, grass));
 }

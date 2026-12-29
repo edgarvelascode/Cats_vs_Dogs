@@ -13,7 +13,6 @@
 [ext_resource type="Texture2D" path="res://pets/velvet/trap.png" id="trap_picture"]
 [ext_resource type="Texture2D" path="res://pets/velvet/web.png" id="web_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/big_web.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -107,19 +106,17 @@ push = 12.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Cocoon"
-kind = 5
-prop = ExtResource("web_picture")
+act = &"cocoon"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Yo-Yo"
-kind = 27
+act = &"yo_yo"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Wall Decoration"
-kind = 28
-prop = ExtResource("finisher_1")
+act = &"wall_decoration"
 
 [resource]
 script = ExtResource("pet")

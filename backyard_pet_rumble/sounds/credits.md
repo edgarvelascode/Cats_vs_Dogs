@@ -70,7 +70,10 @@ a recording holds only one good call, that call at another pitch and pace.
 | `claw` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck |
 | `bite` | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck |
 
-`bell`, `block`, `smack`, `thump` and `whoosh` were made for this game.
+`bell`, `block`, `smack`, `thump` and `whoosh` were made for this game, and so
+were the cartoon sounds of the finishers: `boing`, `chime`, `clang`, `crack`,
+`crunch`, `glug`, `hiss`, `horn`, `pop`, `sad_trombone`, `scrape`, `screech`,
+`sizzle`, `slide_down`, `slide_up`, `splash`, `squeak`, `whistle` and `zip`.
 
 ## Music
 

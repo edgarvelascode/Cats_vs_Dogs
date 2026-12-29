@@ -12,9 +12,6 @@
 [ext_resource type="AudioStream" path="res://sounds/iggy_hurt_3.wav" id="hurt_3"]
 [ext_resource type="Texture2D" path="res://pets/iggy/coconut.png" id="coconut_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/coconut.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/smoothie.png" id="finisher_1"]
-[ext_resource type="Texture2D" path="res://art/finishers/sun.png" id="finisher_2"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -102,20 +99,17 @@ push = 12.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Coco Loco"
-kind = 15
-prop = ExtResource("finisher_0")
+act = &"coco_loco"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Iced Coconut"
-kind = 1
-prop = ExtResource("finisher_1")
+act = &"iced_coconut"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "No Sunscreen"
-kind = 21
-prop = ExtResource("finisher_2")
+act = &"no_sunscreen"
 
 [resource]
 script = ExtResource("pet")

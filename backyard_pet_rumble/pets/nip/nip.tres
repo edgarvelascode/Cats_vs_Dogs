@@ -106,19 +106,16 @@ breaks_guard = true
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Checked Twice"
-kind = 29
 act = &"checked_twice"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "In the Sack"
-kind = 29
 act = &"in_the_sack"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "All Lit Up"
-kind = 29
 act = &"lit_up"
 
 [resource]

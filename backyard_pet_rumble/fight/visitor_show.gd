@@ -1,5 +1,5 @@
 class_name VisitorShow
-extends OwnShow
+extends FinisherShow
 ## The finishers of the holiday visitors.
 
 const SNOT := Color("b9e07a")
@@ -9,12 +9,12 @@ const WATER := Color("6cc0f0")
 # ---- Sniffles ----
 
 ## The rival catches it, and takes off like a leaky balloon.
-func contagious(ground: Vector2, fall: float) -> void:
+func contagious(ground: Vector2) -> void:
 	const SNEEZES: Array[float] = [0.42, 0.86]
 	const OFF := 1.3
 	const FLIGHT := 1.5
-	if fall < 1.0:
-		_add_effect("puff", _home.lerp(ground, fall) + Vector2(0, randf_range(-150.0, -60.0)), SNOT, randf_range(1.4, 2.6), 0.6)
+	if _fall < 1.0:
+		_add_effect("puff", _home.lerp(ground, _fall) + Vector2(0, randf_range(-150.0, -60.0)), SNOT, randf_range(1.4, 2.6), 0.6)
 		return
 	_land(ground)
 	var sick := _part(0.0, 0.3)
@@ -51,15 +51,15 @@ func contagious(ground: Vector2, fall: float) -> void:
 
 
 ## The thermometer goes all the way up.
-func say_aah(ground: Vector2, fall: float) -> void:
+func say_aah(ground: Vector2) -> void:
 	const POP := 1.45
 	var mouth := ground + Vector2(-way * 26.0, -128.0)
 	if _since < POP:
 		var from := _home + Vector2(way * 40.0, -330.0)
 		var turn := -way * 2.05
 		var shiver := sin(_clock * 50.0) * 4.0 * _part(0.5, 0.9)
-		_put("thermometer", from.lerp(mouth + Vector2(-way * 82.0, -36.0 + shiver), ease(fall, 0.4)), 0.85, turn * fall)
-	if fall < 1.0:
+		_put("thermometer", from.lerp(mouth + Vector2(-way * 82.0, -36.0 + shiver), ease(_fall, 0.4)), 0.85, turn * _fall)
+	if _fall < 1.0:
 		return
 	_bump("in", mouth, 0.3)
 	suffering.act_out(Fighter.State.STUNNED if _since < POP else Fighter.State.DIZZY)
@@ -89,7 +89,7 @@ func say_aah(ground: Vector2, fall: float) -> void:
 
 
 ## Crumpled up in a tissue, and thrown away. Nearly.
-func wastebasket(ground: Vector2, fall: float) -> void:
+func wastebasket(ground: Vector2) -> void:
 	const THROW := 0.45
 	const RIM := 1.0
 	const IN := 1.45
@@ -97,7 +97,7 @@ func wastebasket(ground: Vector2, fall: float) -> void:
 	var bin_at := middle + Vector2(0, -98.0)
 	var ball := ground + Vector2(0, -70.0)
 	var bin_turn := 0.0
-	var size := lerpf(0.4, 0.95, ease(fall, 0.5)) * (1.0 + 0.09 * sin(_clock * 44.0) * (1.0 - _part(0.2, 0.2)))
+	var size := lerpf(0.4, 0.95, ease(_fall, 0.5)) * (1.0 + 0.09 * sin(_clock * 44.0) * (1.0 - _part(0.2, 0.2)))
 	if _since > THROW:
 		var t := _part(THROW, RIM - THROW)
 		ball = ground.lerp(middle + Vector2(way * 66.0, -130.0), t) + Vector2(0, -70.0 * (1.0 - t) - sin(t * PI) * 280.0)
@@ -110,11 +110,11 @@ func wastebasket(ground: Vector2, fall: float) -> void:
 	if _since > IN:
 		_land(bin_at)
 		bin_turn = 0.1 * exp(-(_since - IN) * 4.0) * cos((_since - IN) * 26.0)
-	var hidden := fall > 0.75 and _since < IN
+	var hidden := _fall > 0.75 and _since < IN
 	if hidden:
 		loser.modulate.a = 0.0
 	else:
-		_squash(1.0 - 0.6 * fall * float(_since == 0.0), 1.0 - 0.5 * fall * float(_since == 0.0))
+		_squash(1.0 - 0.6 * _fall * float(_since == 0.0), 1.0 - 0.5 * _fall * float(_since == 0.0))
 	if _since > IN:
 		# Comes up for air, with a hat.
 		suffering.act_out(Fighter.State.DIZZY)
@@ -122,7 +122,7 @@ func wastebasket(ground: Vector2, fall: float) -> void:
 		_squash(0.7, 0.7)
 		loser.position = middle + Vector2(0, -20.0 - 92.0 * up + 4.0 * sin(_clock * 6.0))
 		_put("tissue_ball", loser.position + Vector2(sin(_clock * 3.4) * 9.0, -132.0), 0.36, sin(_clock * 3.4) * 0.2)
-	elif fall > 0.0:
+	elif _fall > 0.0:
 		_put("tissue_ball", ball, size, _since * 7.0 * way * float(_since > THROW))
 	if _since > 0.0:
 		var drop := _part(0.0, 0.3)
@@ -134,19 +134,19 @@ func wastebasket(ground: Vector2, fall: float) -> void:
 # ---- Flurry ----
 
 ## With the carrot and everything.
-func snowman(ground: Vector2, fall: float) -> void:
+func snowman(ground: Vector2) -> void:
 	const HAT := 0.95
-	var lift := 142.0 * ease(fall, 0.5)
+	var lift := 142.0 * ease(_fall, 0.5)
 	var shiver := sin(_clock * 42.0) * 2.5 * _part(HAT + 0.3, 0.3)
-	if fall <= 0.0:
+	if _fall <= 0.0:
 		return
-	var grow := ease(fall, 0.5) * (1.0 + 0.12 * exp(-_since * 6.0) * cos(_since * 24.0) if _since > 0.0 else 1.0)
+	var grow := ease(_fall, 0.5) * (1.0 + 0.12 * exp(-_since * 6.0) * cos(_since * 24.0) if _since > 0.0 else 1.0)
 	loser.position = ground + Vector2(shiver, -lift)
 	_squash(0.86, 0.86)
 	_put("snow_body", ground + Vector2(shiver, 8.0 - 96.0 * grow), 0.8 * grow)
-	if randf() < 0.6 and fall < 1.0:
+	if randf() < 0.6 and _fall < 1.0:
 		_add_effect("puff", ground + Vector2(randf_range(-100.0, 100.0), randf_range(-140.0, 0.0)), Color.WHITE, 1.8, 0.4)
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	_land(ground)
 	suffering.act_out(Fighter.State.STUNNED if _since < 0.7 else Fighter.State.DIZZY)
@@ -167,15 +167,15 @@ func snowman(ground: Vector2, fall: float) -> void:
 
 
 ## A boot, first.
-func ice_fishing(ground: Vector2, fall: float) -> void:
+func ice_fishing(ground: Vector2) -> void:
 	const BOOT := 0.55
 	const FISH := 1.35
 	const LAKE := Color("2f6fa8")
 	acting.act_out(Fighter.State.READY)
-	if fall > 0.3:
-		_oval(ground + Vector2(0, 4), 96.0 * ease(minf(1.0, fall), 0.4), LAKE, Color("eafaff"))
-	if fall < 1.0:
-		_squash(1.0, 1.0 - 0.95 * maxf(0.0, fall - 0.6) / 0.4)
+	if _fall > 0.3:
+		_oval(ground + Vector2(0, 4), 96.0 * ease(minf(1.0, _fall), 0.4), LAKE, Color("eafaff"))
+	if _fall < 1.0:
+		_squash(1.0, 1.0 - 0.95 * maxf(0.0, _fall - 0.6) / 0.4)
 		suffering.act_out(Fighter.State.STUNNED)
 		return
 	_land(ground)
@@ -220,14 +220,14 @@ func ice_fishing(ground: Vector2, fall: float) -> void:
 
 
 ## Right on the button.
-func curling(ground: Vector2, fall: float) -> void:
+func curling(ground: Vector2) -> void:
 	const SECOND := 1.25
 	var house := Vector2(_in_view(ground.x + way * 190.0, 170.0), ground.y + 4.0)
 	var rings: Array = [[92.0, Color("5fa8e8")], [66.0, Color.WHITE], [42.0, Color("e8433f")], [18.0, Color.WHITE]]
 	for ring: Array in rings:
-		_oval(house, ring[0] * ease(minf(1.0, fall * 1.4), 0.4), ring[1])
+		_oval(house, ring[0] * ease(minf(1.0, _fall * 1.4), 0.4), ring[1])
 	var slide := 1.0 - pow(1.0 - _part(0.0, 1.1), 2.4)
-	var stone := (_home + Vector2(way * 70.0, 0)).lerp(ground, fall * fall) if _since == 0.0 else ground.lerp(house, slide)
+	var stone := (_home + Vector2(way * 70.0, 0)).lerp(ground, _fall * _fall) if _since == 0.0 else ground.lerp(house, slide)
 	var turn := _since * (1.0 - slide) * 9.0
 	var hit := maxf(0.0, _since - SECOND)
 	if hit > 0.0:
@@ -238,9 +238,9 @@ func curling(ground: Vector2, fall: float) -> void:
 			_bump("fence", stone, 0.7)
 			_dazed = stone + Vector2(0, -270.0)
 			turn = 0.0
-	if fall > 0.0:
+	if _fall > 0.0:
 		_put("curling_stone", stone + Vector2(0, -40.0), 0.7, 0.03 * sin(_clock * 30.0) * (1.0 - slide))
-	if fall < 1.0:
+	if _fall < 1.0:
 		_keep_sweeping()
 		return
 	_land(ground)
@@ -267,14 +267,14 @@ func _keep_sweeping() -> void:
 # ---- Crumbs ----
 
 ## Until the dough is thin enough.
-func rolled_out(ground: Vector2, fall: float) -> void:
+func rolled_out(ground: Vector2) -> void:
 	const DONE := 1.3
 	var side := sin(_since * 9.5) * 105.0 * _part(0.0, 0.2) * (1.0 - _part(DONE, 0.1))
 	var away := _part(DONE + 0.1, 0.35)
 	var thick := lerpf(0.34, 0.09, _part(0.0, DONE))
-	_put("rolling_pin", ground + Vector2(side, -30.0 - 190.0 * thick - SKY * (1.0 - fall * fall) - 700.0 * away * away),
+	_put("rolling_pin", ground + Vector2(side, -30.0 - 190.0 * thick - SKY * (1.0 - _fall * _fall) - 700.0 * away * away),
 		1.15, 0.05 * sin(_since * 19.0))
-	if fall < 1.0:
+	if _fall < 1.0:
 		return
 	_land(ground)
 	acting.act_out(Fighter.State.GUARD if _since < DONE else Fighter.State.WON)
@@ -289,12 +289,12 @@ func rolled_out(ground: Vector2, fall: float) -> void:
 
 
 ## One of a dozen.
-func cookie_cutter(ground: Vector2, fall: float) -> void:
+func cookie_cutter(ground: Vector2) -> void:
 	const STAY := 0.4
 	const TIP := 0.95
 	var lift := _part(STAY, 0.3)
-	_put("cookie_cutter", ground + Vector2(0, -108.0 - SKY * (1.0 - fall * fall) - 760.0 * lift * lift), 0.98)
-	if fall < 1.0:
+	_put("cookie_cutter", ground + Vector2(0, -108.0 - SKY * (1.0 - _fall * _fall) - 760.0 * lift * lift), 0.98)
+	if _fall < 1.0:
 		return
 	_land(ground)
 	if _once("flour"):
@@ -319,7 +319,7 @@ func cookie_cutter(ground: Vector2, fall: float) -> void:
 
 
 ## With a cherry.
-func icing(ground: Vector2, fall: float) -> void:
+func icing(ground: Vector2) -> void:
 	const TIERS: Array = [[-24.0, 1.12], [-74.0, 0.88], [-120.0, 0.64]]
 	const EACH := 0.32
 	var done := EACH * TIERS.size()
@@ -328,8 +328,8 @@ func icing(ground: Vector2, fall: float) -> void:
 	var gone := _part(done, 0.3)
 	var swirl := Vector2(cos(_since * 20.0) * 90.0 * TIERS[layer][1] * float(_since < done and _since > 0.0), 0)
 	if gone < 1.0:
-		_put("icing_bag", ground + swirl + Vector2(0, top - 160.0 - SKY * (1.0 - ease(fall, 0.4)) - 600.0 * gone), 0.9, swirl.x * 0.003)
-	if fall < 1.0:
+		_put("icing_bag", ground + swirl + Vector2(0, top - 160.0 - SKY * (1.0 - ease(_fall, 0.4)) - 600.0 * gone), 0.9, swirl.x * 0.003)
+	if _fall < 1.0:
 		return
 	_land(ground)
 	suffering.act_out(Fighter.State.STUNNED if _since < done else Fighter.State.DIZZY)
@@ -355,12 +355,12 @@ func icing(ground: Vector2, fall: float) -> void:
 # ---- Saint Nip ----
 
 ## The first stamp was a mistake.
-func checked_twice(ground: Vector2, fall: float) -> void:
+func checked_twice(ground: Vector2) -> void:
 	const AGAIN := 0.85
 	var beside := ground + Vector2(-way * 128.0, 0)
 	var over := ground
 	var at := beside
-	var high := 1.0 - fall * fall
+	var high := 1.0 - _fall * _fall
 	if _since > 0.0:
 		high = _part(0.2, 0.25)
 		at = beside.lerp(over, _part(0.4, 0.25))
@@ -369,13 +369,13 @@ func checked_twice(ground: Vector2, fall: float) -> void:
 		if _since > AGAIN + 0.3:
 			high = _part(AGAIN + 0.3, 0.35) * 2.2
 	_put("rubber_stamp", at + Vector2(0, -92.0 - 380.0 * high), 0.95)
-	if fall >= 1.0:
+	if _fall >= 1.0:
 		_bump("first", beside, 0.6)
 		if _since < AGAIN + 0.4 and high > 0.15 or _since > AGAIN + 0.3:
 			_stamp_words("NICE", ground + Vector2(0, -196.0) if _since > AGAIN else beside + Vector2(0, -4), Color("5fc07a"), -0.06, true)
 	suffering.act_out(Fighter.State.STUNNED if _since < 0.35 or _since > AGAIN else Fighter.State.READY)
 	if _since < AGAIN:
-		loser.suffers = _since < 0.35
+		loser.face = PetRig.Face.HURT if _since < 0.35 else PetRig.Face.CALM
 		return
 	_land(ground)
 	var curl := _part(AGAIN + 0.7, 0.5)
@@ -384,29 +384,16 @@ func checked_twice(ground: Vector2, fall: float) -> void:
 		_stamp_words("NAUGHTY", ground + Vector2(0, -118.0), Color("ff5a4a"), -0.1, false)
 
 
-func _stamp_words(words: String, at: Vector2, color: Color, turn: float, is_crossed: bool) -> void:
-	var said := tr(words)
-	_drawings.append(func() -> void:
-		var wide := FONT.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-		draw_set_transform(at, turn, Vector2.ONE)
-		draw_string_outline(FONT, Vector2(-wide / 2.0, 0), said, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 16, Style.INK)
-		draw_string(FONT, Vector2(-wide / 2.0, 0), said, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, color)
-		if is_crossed:
-			draw_line(Vector2(-wide / 2.0 - 12.0, -2.0), Vector2(wide / 2.0 + 12.0, -30.0), Style.INK, 13.0, true)
-			draw_line(Vector2(-wide / 2.0 - 9.0, -3.0), Vector2(wide / 2.0 + 9.0, -29.0), Color("ff5a4a"), 6.0, true)
-		draw_set_transform(Vector2.ZERO))
-
-
 ## Left, right, left.
-func in_the_sack(ground: Vector2, fall: float) -> void:
+func in_the_sack(ground: Vector2) -> void:
 	const BEAT := 0.42
 	const SLAMS := 4
 	var rest := ground + Vector2(0, -92.0)
-	if fall < 1.0:
-		if fall > 0.0:
-			_put("sack", _home.lerp(ground, ease(fall, 0.5)) + Vector2(0, -92.0 - sin(fall * PI) * 120.0), 0.4 + 0.5 * fall, way * fall * TAU)
-			_squash(1.0 - 0.6 * fall, 1.0 - 0.6 * fall)
-			loser.modulate.a = 1.0 if fall < 0.8 else 0.0
+	if _fall < 1.0:
+		if _fall > 0.0:
+			_put("sack", _home.lerp(ground, ease(_fall, 0.5)) + Vector2(0, -92.0 - sin(_fall * PI) * 120.0), 0.4 + 0.5 * _fall, way * _fall * TAU)
+			_squash(1.0 - 0.6 * _fall, 1.0 - 0.6 * _fall)
+			loser.modulate.a = 1.0 if _fall < 0.8 else 0.0
 		return
 	_land(ground)
 	var total := BEAT * SLAMS
@@ -437,19 +424,19 @@ func in_the_sack(ground: Vector2, fall: float) -> void:
 
 
 ## Plugged in.
-func lit_up(ground: Vector2, fall: float) -> void:
+func lit_up(ground: Vector2) -> void:
 	const STAR := 0.4
 	const PLUG := 0.85
 	const POP := 1.75
 	const BULBS: Array[Color] = [Color("ff5a4a"), Color("ffd23e"), Color("5fb0ff"), Color("8fe07a"), Color("ff8ad0")]
-	if fall <= 0.0:
+	if _fall <= 0.0:
 		return
 	var is_on := _since > PLUG and _since < POP
-	if fall >= 1.0:
+	if _fall >= 1.0:
 		_bump("wrapped", ground, 0.4)
 		suffering.act_out(Fighter.State.GUARD)
 		loser.is_frozen = _since > 0.15 and _since < POP
-	var wrapped := fall if _since == 0.0 else 1.0
+	var wrapped := _fall if _since == 0.0 else 1.0
 	if _since <= PLUG:
 		loser.modulate = Color.WHITE.lerp(Color(0.62, 1.0, 0.6), wrapped)
 	elif is_on:
@@ -479,16 +466,16 @@ func lit_up(ground: Vector2, fall: float) -> void:
 		_bump("star", middle + Vector2(0, -200.0), 0.25)
 	if _since > POP:
 		_bump("pop", ground, 0.8)
-		_soot(ground + Vector2(0, -205.0))
+		_soot()
 
 
 # ---- Fizz ----
 
 ## All the fun of the fair.
-func catherine_wheel(ground: Vector2, fall: float) -> void:
-	var hub := ground + Vector2(0, -178.0 - SKY * (1.0 - fall * fall) * float(fall < 1.0))
+func catherine_wheel(ground: Vector2) -> void:
+	var hub := ground + Vector2(0, -178.0 - SKY * (1.0 - _fall * _fall) * float(_fall < 1.0))
 	var post := _part(0.0, 0.01)
-	if fall <= 0.0:
+	if _fall <= 0.0:
 		return
 	# Faster and faster, and then it runs out, the wrong way up.
 	var time := minf(_since, 2.1)
@@ -510,14 +497,14 @@ func catherine_wheel(ground: Vector2, fall: float) -> void:
 
 
 ## Everybody says ooh.
-func name_in_lights(ground: Vector2, fall: float) -> void:
+func name_in_lights(ground: Vector2) -> void:
 	const BURST := 0.5
 	const BACK := 2.2
 	var sky := ground + Vector2(0, -360.0)
-	if fall < 1.0:
-		if fall > 0.0:
+	if _fall < 1.0:
+		if _fall > 0.0:
 			_add_effect("ray", ground + Vector2(randf_range(-40.0, 40.0), -6.0), Style.SUN, 1.3, 0.3)
-			loser.position.x += sin(_clock * 60.0) * 5.0 * fall
+			loser.position.x += sin(_clock * 60.0) * 5.0 * _fall
 			suffering.act_out(Fighter.State.GUARD)
 		return
 	_bump("lift", ground, 0.6)
@@ -571,7 +558,7 @@ func _portrait_in_lights() -> Sprite2D:
 
 
 ## It's a long fuse.
-func wait_for_it(ground: Vector2, fall: float) -> void:
+func wait_for_it(ground: Vector2) -> void:
 	const BURNT := 0.85
 	const BOOM := 1.8
 	var fuse := PackedVector2Array()
@@ -583,11 +570,11 @@ func wait_for_it(ground: Vector2, fall: float) -> void:
 			var turn := (t - 0.35) / 0.3 * TAU
 			loop = Vector2(sin(turn) * 34.0, -34.0 * (1.0 - cos(turn)))
 		fuse.append(from.lerp(ground + Vector2(-way * 6.0, -4.0), t) + loop * Vector2(way, 1.0))
-	var burnt := 0.35 * fall if _since == 0.0 else 0.35 + 0.65 * _part(0.0, BURNT)
+	var burnt := 0.35 * _fall if _since == 0.0 else 0.35 + 0.65 * _part(0.0, BURNT)
 	var left := fuse.slice(int(burnt * 60.0))
 	if left.size() > 1:
 		_line(left, Color("e6c79a"), 5.0)
-		if fall > 0.0:
+		if _fall > 0.0:
 			_add_effect("ray", left[0], Style.SUN, randf_range(0.7, 1.3), 0.2)
 	if _since == 0.0:
 		return
@@ -602,7 +589,7 @@ func wait_for_it(ground: Vector2, fall: float) -> void:
 			_add_effect("puff", ground, Color(0.6, 0.57, 0.6), 1.2, 0.7)
 			_bump("pfft", ground, 0.1)
 		suffering.act_out(Fighter.State.READY)
-		loser.suffers = false
+		loser.face = PetRig.Face.CALM
 		# Is that it?
 		if _since > BURNT + 0.35 and _once("huh"):
 			_say("?", ground + Vector2(-10.0, -215.0), Style.PAPER, 0.5)
@@ -613,4 +600,4 @@ func wait_for_it(ground: Vector2, fall: float) -> void:
 		for i in 3:
 			effects.add("flame", ground + Vector2(randf_range(-110.0, 110.0), randf_range(-140.0, 0.0)), Color("ff6a2e"), randf_range(1.6, 2.8), 0.4)
 			effects.add("ray", ground + Vector2(randf_range(-150.0, 150.0), randf_range(-240.0, 0.0)), Color.from_hsv(randf(), 0.6, 1.0), 1.5, 0.5)
-	_soot(ground + Vector2(0, -205.0))
+	_soot()

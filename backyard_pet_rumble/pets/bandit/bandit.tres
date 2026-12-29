@@ -10,11 +10,8 @@
 [ext_resource type="AudioStream" path="res://sounds/bandit_attack_3.wav" id="attack_3"]
 [ext_resource type="AudioStream" path="res://sounds/bandit_hurt_2.wav" id="hurt_2"]
 [ext_resource type="AudioStream" path="res://sounds/bandit_hurt_3.wav" id="hurt_3"]
-[ext_resource type="Texture2D" path="res://pets/bandit/can.png" id="can_picture"]
 [ext_resource type="Texture2D" path="res://pets/bandit/lid.png" id="lid_picture"]
 [ext_resource type="Script" path="res://core/finisher_data.gd" id="finisher"]
-[ext_resource type="Texture2D" path="res://art/finishers/garbage_truck.png" id="finisher_0"]
-[ext_resource type="Texture2D" path="res://art/finishers/cell.png" id="finisher_1"]
 
 [sub_resource type="Resource" id="quick"]
 script = ExtResource("move")
@@ -106,20 +103,17 @@ push = 16.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Trash Day"
-kind = 1
-prop = ExtResource("can_picture")
+act = &"trash_day"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Pickup Day"
-kind = 7
-prop = ExtResource("finisher_0")
+act = &"pickup_day"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Took the Blame"
-kind = 25
-prop = ExtResource("finisher_1")
+act = &"took_the_blame"
 
 [resource]
 script = ExtResource("pet")

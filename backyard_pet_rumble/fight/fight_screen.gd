@@ -769,6 +769,7 @@ func _process(delta: float) -> void:
 		_closeness = move_toward(_closeness, 1.0, delta * 3.0)
 		_rigs[fight.last_winner].scale = Vector2(signf(_rigs[fight.last_winner].scale.x), 1.0) * lerpf(PET_SIZE, FINISHER_SIZE, smoothstep(0.0, 1.0, _closeness)) * Twist.pet_size(twist)
 		_show.play(fight.finisher_share() if fight.phase == Fight.Phase.FINISHER else 1.0, delta)
+		_clear_the_stage(delta)
 	_show_big_move(delta)
 	_show_tosses(delta, blend)
 	_show_traps()
@@ -778,6 +779,16 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 60.0)
 	var shaken := _shake if Sound.shake else 0.0
 	_camera.offset = Vector2(randf_range(-shaken, shaken), randf_range(-shaken, shaken))
+
+
+## A finisher needs neither life bars nor buttons.
+func _clear_the_stage(delta: float) -> void:
+	var left := move_toward(_hud.modulate.a, 0.0, delta * 5.0)
+	_hud.modulate.a = left
+	_pause_button.modulate.a = left
+	_note.modulate.a = left
+	if _panel == null:
+		_touches.modulate.a = minf(_touches.modulate.a, left)
 
 
 ## The yard goes dark and the camera comes closer, until the Big Move has landed.
@@ -840,6 +851,8 @@ func _remember_places() -> void:
 
 ## Tells the buttons where the pets are, so that none of them hides one.
 func _fade_buttons() -> void:
+	if _show:
+		return
 	var places: Array[Rect2] = []
 	for rig in _rigs:
 		var tall := 270.0 * absf(rig.scale.y)
@@ -858,8 +871,12 @@ func _fade_buttons() -> void:
 func _follow(delta: float) -> void:
 	var middle := (_rigs[0].position.x + _rigs[1].position.x) / 2.0
 	var apart := absf(_rigs[0].position.x - _rigs[1].position.x)
+	if _show:
+		# Whoever gets thrown far away doesn't take the camera along.
+		middle = _show.middle()
+		apart = 340.0
 	var zoom := clampf(get_viewport_rect().size.x / (apart + 900.0), FAR_ZOOM, NEAR_ZOOM)
-	var rest := FEET_AT_END if fight.phase == Fight.Phase.MATCH_OVER else FEET_WITH_BUTTONS if _uses_touch() else FEET
+	var rest := FEET_AT_END if fight.phase == Fight.Phase.MATCH_OVER else FEET_WITH_BUTTONS if _uses_touch() and not _show else FEET
 	_feet = lerpf(_feet, rest, 1.0 - exp(-5.0 * delta)) if _feet > 0.0 else rest
 	var feet := _feet
 	if _big > 0.0:
@@ -1299,7 +1316,14 @@ func _on_finisher_started(winner: int) -> void:
 	_hide_choice()
 	if not lockstep and not watched or winner == _my_side():
 		Ladder.remember_once("finisher", Scenes.finisher_id(pet, fight.finisher))
-	_banner.text = tr("%s!") % tr(move.title)
+	_banner.text = ""
+	_leave_title()
+	var title := BigTitle.new()
+	_title = title
+	title.title = tr("%s!") % tr(move.title)
+	title.color = Effects.color_of(pet.element).darkened(0.12)
+	title.way = fight.pets[winner].facing
+	_overlay.add_child(title)
 	_show = FinisherShow.for_move(move)
 	_show.effects = _effects
 	add_child(_show)
@@ -1309,10 +1333,10 @@ func _on_finisher_started(winner: int) -> void:
 	Sound.cry(pet, false, 1.0)
 
 
-func _on_finisher_boom(at: Vector2, strength: float, pet: PetData) -> void:
+func _on_finisher_boom(at: Vector2, strength: float, is_main: bool, pet: PetData) -> void:
 	_shake = maxf(_shake, 20.0 * strength)
-	FinisherShow.burst(_effects, pet, at, strength)
-	if strength < 1.0:
+	FinisherShow.burst(_effects, pet, at, strength, is_main)
+	if not is_main:
 		return
 	Sound.rumble(1.0)
 	Sound.cry(fight.pets[1 - fight.last_winner].pet, true, 0.88)
@@ -1353,7 +1377,11 @@ func _on_round_ended(winner: int) -> void:
 	_tell_round(winner)
 	var loser := fight.pets[1 - winner]
 	if _show:
+		# Under their feet, to leave the end of the show in view.
 		_banner.text = tr("%s wins!") % fight.pets[winner].pet.name
+		_banner.add_theme_font_size_override("font_size", 64)
+		_banner.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_banner.offset_bottom = -14
 	elif loser.life > 0.0:
 		_banner.text = tr("Time! %s wins") % fight.pets[winner].pet.name
 	else:

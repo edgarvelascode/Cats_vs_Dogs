@@ -104,19 +104,16 @@ push = 18.0
 [sub_resource type="Resource" id="finisher_1"]
 script = ExtResource("finisher")
 title = "Unclogged"
-kind = 29
 act = &"unclogged"
 
 [sub_resource type="Resource" id="finisher_2"]
 script = ExtResource("finisher")
 title = "Escar-Go"
-kind = 29
 act = &"escargot"
 
 [sub_resource type="Resource" id="finisher_3"]
 script = ExtResource("finisher")
 title = "Old Faithful"
-kind = 29
 act = &"old_faithful"
 
 [resource]
