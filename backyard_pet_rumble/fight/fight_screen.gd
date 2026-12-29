@@ -756,6 +756,9 @@ func _process(delta: float) -> void:
 			if _drop_in[i] <= 0.0:
 				_rigs[i].bounce(2.6)
 		_rigs[i].position = to_screen(at.x, at.y) + Vector2(_elbow_room(i, delta) + _reach_in(i), 0)
+		# Whoever is landing a blow is drawn in front, so their face is seen.
+		if _reach_in(i) != 0.0 and _rigs[i].get_index() < _rigs[1 - i].get_index():
+			move_child(_rigs[i], _rigs[1 - i].get_index())
 		if fight.freeze > 0 and fighter.state == Fighter.State.STUNNED:
 			_rigs[i].position.x += randf_range(-5.0, 5.0)
 		# Hold the pose while a hit freezes the action. After the round, that
