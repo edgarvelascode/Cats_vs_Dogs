@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bl1ltetdpvi2l"
+path="res://.godot/imported/sad_trombone.wav-74b210e4484a4904392e53c655667478.sample"
 
 [deps]
 
 source_file="res://sounds/sad_trombone.wav"
+dest_files=["res://.godot/imported/sad_trombone.wav-74b210e4484a4904392e53c655667478.sample"]
 
 [params]
 

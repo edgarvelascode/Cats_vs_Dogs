@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://clvxglhlvu7xl"
+path="res://.godot/imported/candle.png-6cbd844161af26a64b731155656e1e39.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/candle.png"
+dest_files=["res://.godot/imported/candle.png-6cbd844161af26a64b731155656e1e39.ctex"]
 
 [params]
 

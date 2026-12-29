@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dcritqiv8e1ws"
+path="res://.godot/imported/parcel.png-adc53ddd4b52f95160f1a5e020dadfd4.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/parcel.png"
+dest_files=["res://.godot/imported/parcel.png-adc53ddd4b52f95160f1a5e020dadfd4.ctex"]
 
 [params]
 

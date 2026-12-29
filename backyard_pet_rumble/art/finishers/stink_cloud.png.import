@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b3062844jvnet"
+path="res://.godot/imported/stink_cloud.png-c64a7b735da6d7c6b03851f3fd8fa0d9.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/stink_cloud.png"
+dest_files=["res://.godot/imported/stink_cloud.png-c64a7b735da6d7c6b03851f3fd8fa0d9.ctex"]
 
 [params]
 

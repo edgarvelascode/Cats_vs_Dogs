@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://brapf8ecmtstd"
+path="res://.godot/imported/horn.wav-d593d2e140d5b72193a96bb3f5ad26da.sample"
 
 [deps]
 
 source_file="res://sounds/horn.wav"
+dest_files=["res://.godot/imported/horn.wav-d593d2e140d5b72193a96bb3f5ad26da.sample"]
 
 [params]
 

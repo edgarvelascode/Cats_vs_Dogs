@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b8uxljy5y5asn"
+path="res://.godot/imported/bin_lid.png-aeb697cce1b2f972255970a6ac64673f.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/bin_lid.png"
+dest_files=["res://.godot/imported/bin_lid.png-aeb697cce1b2f972255970a6ac64673f.ctex"]
 
 [params]
 

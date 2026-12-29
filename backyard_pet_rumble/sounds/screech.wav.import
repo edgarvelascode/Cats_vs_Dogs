@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bt6ja6ljdlltr"
+path="res://.godot/imported/screech.wav-ac245ac06b453de87957f34d9ef97d96.sample"
 
 [deps]
 
 source_file="res://sounds/screech.wav"
+dest_files=["res://.godot/imported/screech.wav-ac245ac06b453de87957f34d9ef97d96.sample"]
 
 [params]
 

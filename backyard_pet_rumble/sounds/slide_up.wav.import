@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://3jtqa5g1uvo6"
+path="res://.godot/imported/slide_up.wav-edd318857eae60f8b9bce16077c8770a.sample"
 
 [deps]
 
 source_file="res://sounds/slide_up.wav"
+dest_files=["res://.godot/imported/slide_up.wav-edd318857eae60f8b9bce16077c8770a.sample"]
 
 [params]
 

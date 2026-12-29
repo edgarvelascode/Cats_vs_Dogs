@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://clt0ifi3hc64s"
+path="res://.godot/imported/crack.wav-4328d417d45034a624f47ae46d54ee6f.sample"
 
 [deps]
 
 source_file="res://sounds/crack.wav"
+dest_files=["res://.godot/imported/crack.wav-4328d417d45034a624f47ae46d54ee6f.sample"]
 
 [params]
 

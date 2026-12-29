@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://c8q3px1bd7xs3"
+path="res://.godot/imported/bow.png-ed85bcc3786e038d09bb5063c50a0f01.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/bow.png"
+dest_files=["res://.godot/imported/bow.png-ed85bcc3786e038d09bb5063c50a0f01.ctex"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cu0debtjhfllo"
+path="res://.godot/imported/hiss.wav-a65f0ea891de032aeea52e9f896499fb.sample"
 
 [deps]
 
 source_file="res://sounds/hiss.wav"
+dest_files=["res://.godot/imported/hiss.wav-a65f0ea891de032aeea52e9f896499fb.sample"]
 
 [params]
 

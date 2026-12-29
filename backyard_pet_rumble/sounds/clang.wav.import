@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ctfufg6g18qlo"
+path="res://.godot/imported/clang.wav-ce508f8ed0798c9178c55b917bb1dfa7.sample"
 
 [deps]
 
 source_file="res://sounds/clang.wav"
+dest_files=["res://.godot/imported/clang.wav-ce508f8ed0798c9178c55b917bb1dfa7.sample"]
 
 [params]
 

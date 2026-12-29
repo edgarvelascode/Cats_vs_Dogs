@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ck4f1sjrym1ed"
+path="res://.godot/imported/rain_cloud.png-8d2170a1142238c52eb33bb9facde485.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/rain_cloud.png"
+dest_files=["res://.godot/imported/rain_cloud.png-8d2170a1142238c52eb33bb9facde485.ctex"]
 
 [params]
 

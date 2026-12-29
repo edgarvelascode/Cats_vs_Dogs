@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dsavqf733oi23"
+path="res://.godot/imported/whistle.png-5da4e23a8ef9de3ddaffbd1260a7bef7.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/whistle.png"
+dest_files=["res://.godot/imported/whistle.png-5da4e23a8ef9de3ddaffbd1260a7bef7.ctex"]
 
 [params]
 

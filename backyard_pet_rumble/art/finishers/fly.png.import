@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bl4jxa7qmjnoo"
+path="res://.godot/imported/fly.png-bcf84be21e255ddaa6eba60cbedc3110.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/fly.png"
+dest_files=["res://.godot/imported/fly.png-bcf84be21e255ddaa6eba60cbedc3110.ctex"]
 
 [params]
 

@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ofm4mymmodfr"
+path="res://.godot/imported/brush.png-a83f2a5cc87e0c85299f612bd4afe6ca.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/brush.png"
+dest_files=["res://.godot/imported/brush.png-a83f2a5cc87e0c85299f612bd4afe6ca.ctex"]
 
 [params]
 

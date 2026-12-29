@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://sktxe33wkluj"
+path="res://.godot/imported/smore_top.png-0247e35def7c7cfd0624f061e523492d.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/smore_top.png"
+dest_files=["res://.godot/imported/smore_top.png-0247e35def7c7cfd0624f061e523492d.ctex"]
 
 [params]
 

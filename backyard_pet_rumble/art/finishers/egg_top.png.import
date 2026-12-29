@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cw2b2vomf1tk5"
+path="res://.godot/imported/egg_top.png-9936f8c2468981a5148cf52e8d588417.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/egg_top.png"
+dest_files=["res://.godot/imported/egg_top.png-9936f8c2468981a5148cf52e8d588417.ctex"]
 
 [params]
 

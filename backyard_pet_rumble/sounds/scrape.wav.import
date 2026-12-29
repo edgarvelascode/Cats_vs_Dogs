@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bla12pprq3bin"
+path="res://.godot/imported/scrape.wav-4318f00630e03e6fc781965827b7dada.sample"
 
 [deps]
 
 source_file="res://sounds/scrape.wav"
+dest_files=["res://.godot/imported/scrape.wav-4318f00630e03e6fc781965827b7dada.sample"]
 
 [params]
 

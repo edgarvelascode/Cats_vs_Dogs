@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://w54x6pl0vivs"
+path="res://.godot/imported/boing.wav-12a7abcdba7efa849d1291c1177388df.sample"
 
 [deps]
 
 source_file="res://sounds/boing.wav"
+dest_files=["res://.godot/imported/boing.wav-12a7abcdba7efa849d1291c1177388df.sample"]
 
 [params]
 

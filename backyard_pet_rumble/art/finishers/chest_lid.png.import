@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bkavq32vcfha1"
+path="res://.godot/imported/chest_lid.png-5b5a3bf56436e4c2cc7cd4679fa674c6.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/chest_lid.png"
+dest_files=["res://.godot/imported/chest_lid.png-5b5a3bf56436e4c2cc7cd4679fa674c6.ctex"]
 
 [params]
 

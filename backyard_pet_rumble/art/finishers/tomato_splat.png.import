@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ge2frf5x4607"
+path="res://.godot/imported/tomato_splat.png-a04970309a16e5b6ad94e4a90a7cf01f.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/tomato_splat.png"
+dest_files=["res://.godot/imported/tomato_splat.png-a04970309a16e5b6ad94e4a90a7cf01f.ctex"]
 
 [params]
 

@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bfinxg0oh6lnf"
+path="res://.godot/imported/cocoon.png-f5bd098538b1e062e9cfbe3f003d8ea0.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/cocoon.png"
+dest_files=["res://.godot/imported/cocoon.png-f5bd098538b1e062e9cfbe3f003d8ea0.ctex"]
 
 [params]
 

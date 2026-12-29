@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://djuyum8gl24do"
+path="res://.godot/imported/car_tree.png-69d8c1796a519ec92018817db2db7428.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/car_tree.png"
+dest_files=["res://.godot/imported/car_tree.png-69d8c1796a519ec92018817db2db7428.ctex"]
 
 [params]
 

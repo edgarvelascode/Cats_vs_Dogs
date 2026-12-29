@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cmnnpgkgsfhml"
+path="res://.godot/imported/ice_block.png-3cad0f87a205a2bf6136e6527e9c9bff.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/ice_block.png"
+dest_files=["res://.godot/imported/ice_block.png-3cad0f87a205a2bf6136e6527e9c9bff.ctex"]
 
 [params]
 

@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://qqi02145ca8v"
+path="res://.godot/imported/head_scared.png-261f81d596fefcd60ea5877d261327b7.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://pets/patches/head_scared.png"
+dest_files=["res://.godot/imported/head_scared.png-261f81d596fefcd60ea5877d261327b7.ctex"]
 
 [params]
 

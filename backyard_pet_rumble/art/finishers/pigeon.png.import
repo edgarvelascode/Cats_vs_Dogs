@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://d4b6nnxah2jf5"
+path="res://.godot/imported/pigeon.png-2541102992a5f502c88bd34a8e0329d2.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/pigeon.png"
+dest_files=["res://.godot/imported/pigeon.png-2541102992a5f502c88bd34a8e0329d2.ctex"]
 
 [params]
 

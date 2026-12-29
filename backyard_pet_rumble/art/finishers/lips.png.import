@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://2isg52nl5dx3"
+path="res://.godot/imported/lips.png-53d1006ffa44a0adf246cdc2580a3017.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/lips.png"
+dest_files=["res://.godot/imported/lips.png-53d1006ffa44a0adf246cdc2580a3017.ctex"]
 
 [params]
 

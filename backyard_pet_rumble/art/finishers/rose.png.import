@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dxg8gs2ydr0u0"
+path="res://.godot/imported/rose.png-5589e7f19bab80116f61ecb4d308d152.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/rose.png"
+dest_files=["res://.godot/imported/rose.png-5589e7f19bab80116f61ecb4d308d152.ctex"]
 
 [params]
 

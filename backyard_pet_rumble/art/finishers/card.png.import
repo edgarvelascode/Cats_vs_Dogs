@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bfvsocfo5aysv"
+path="res://.godot/imported/card.png-1f8a30a0cc7873779706002c583fda4a.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/card.png"
+dest_files=["res://.godot/imported/card.png-1f8a30a0cc7873779706002c583fda4a.ctex"]
 
 [params]
 

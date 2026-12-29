@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://vu4fshv54clr"
+path="res://.godot/imported/seed_heap.png-6928b50861205a41905ae5a2557a747e.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/seed_heap.png"
+dest_files=["res://.godot/imported/seed_heap.png-6928b50861205a41905ae5a2557a747e.ctex"]
 
 [params]
 

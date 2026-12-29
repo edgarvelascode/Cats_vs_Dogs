@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b2xr4n48c1brt"
+path="res://.godot/imported/palm.png-63114ff151d08187378d2f18fdccab2d.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/palm.png"
+dest_files=["res://.godot/imported/palm.png-63114ff151d08187378d2f18fdccab2d.ctex"]
 
 [params]
 

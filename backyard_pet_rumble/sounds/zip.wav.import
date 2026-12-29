@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dasikst7hmkqc"
+path="res://.godot/imported/zip.wav-aba3fe135389febbfe4541948c1cb36c.sample"
 
 [deps]
 
 source_file="res://sounds/zip.wav"
+dest_files=["res://.godot/imported/zip.wav-aba3fe135389febbfe4541948c1cb36c.sample"]
 
 [params]
 

@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b6o0shyufeq62"
+path="res://.godot/imported/price_tag.png-0ad3cbb8f7da37c3ebe2929595cba1e1.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/price_tag.png"
+dest_files=["res://.godot/imported/price_tag.png-0ad3cbb8f7da37c3ebe2929595cba1e1.ctex"]
 
 [params]
 

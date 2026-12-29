@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cebpcbf7p45x2"
+path="res://.godot/imported/daisy_wilted.png-ff6bd0c82737e6aa1d8a06cc711b92c5.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/daisy_wilted.png"
+dest_files=["res://.godot/imported/daisy_wilted.png-ff6bd0c82737e6aa1d8a06cc711b92c5.ctex"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://coidqkqve8v1b"
+path="res://.godot/imported/sizzle.wav-44810251c62f04b3bd9d52f6f261d909.sample"
 
 [deps]
 
 source_file="res://sounds/sizzle.wav"
+dest_files=["res://.godot/imported/sizzle.wav-44810251c62f04b3bd9d52f6f261d909.sample"]
 
 [params]
 

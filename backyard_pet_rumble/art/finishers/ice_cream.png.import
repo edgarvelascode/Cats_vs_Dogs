@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bmojdm1c7pblt"
+path="res://.godot/imported/ice_cream.png-61c58dd3dad00a2e7985df65ba1f0f6f.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/ice_cream.png"
+dest_files=["res://.godot/imported/ice_cream.png-61c58dd3dad00a2e7985df65ba1f0f6f.ctex"]
 
 [params]
 

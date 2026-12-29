@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bdxkej7fe0jl4"
+path="res://.godot/imported/pop.wav-caea051cf3692d1fea44d2218ecc425e.sample"
 
 [deps]
 
 source_file="res://sounds/pop.wav"
+dest_files=["res://.godot/imported/pop.wav-caea051cf3692d1fea44d2218ecc425e.sample"]
 
 [params]
 

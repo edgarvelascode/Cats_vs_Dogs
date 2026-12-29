@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dt3s4bdhqcv0o"
+path="res://.godot/imported/whistle.wav-ccf02c7e60d770e656dd7105194cd814.sample"
 
 [deps]
 
 source_file="res://sounds/whistle.wav"
+dest_files=["res://.godot/imported/whistle.wav-ccf02c7e60d770e656dd7105194cd814.sample"]
 
 [params]
 

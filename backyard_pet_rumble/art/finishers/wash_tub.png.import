@@ -2,10 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cxrvpawpd1eae"
+path="res://.godot/imported/wash_tub.png-848a9afc6050c22cedadf55845fcd094.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://art/finishers/wash_tub.png"
+dest_files=["res://.godot/imported/wash_tub.png-848a9afc6050c22cedadf55845fcd094.ctex"]
 
 [params]
 
